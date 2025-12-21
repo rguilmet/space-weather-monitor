@@ -117,9 +117,9 @@ const PHYSICS_CONSTANTS = {
 
 // Application Defaults
 const USER_DEFAULTS = {
-    LAT: 43.732535,
-    LON: -70.623923,
-    ADDRESS: "11 Johannas Lane, Standish, ME, 04084"
+    LAT: 43.77157710230111, 
+    LON: -70.50461946207763,
+    ADDRESS: "Sebago Lake Scenic Overlook"
 };
 
 // [NEW] SCOPE SENSITIVE GLOBAL STATE
