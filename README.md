@@ -127,15 +127,15 @@ Licensed under the [MIT License](https://www.google.com/search?q=LICENSE).
 
 ![Solar Weather Monitor -  Test Mode.](https://github.com/rguilmet/space-weather-monitor/blob/main/images/Solar%20Weather%20Monitor%20-%20TEST%20Mode.png)
 
-![Solar Weather Monitor -  Settings Location.]https://github.com/rguilmet/space-weather-monitor/blob/main/images/Solar%20Weather%20Monitor%20-%20Settings%20-%20Location.png
+![Solar Weather Monitor -  Settings Location.](https://github.com/rguilmet/space-weather-monitor/blob/main/images/Solar%20Weather%20Monitor%20-%20Settings%20-%20Location.png)
 
-![Solar Weather Monitor -  Settings Secrets.]https://github.com/rguilmet/space-weather-monitor/blob/main/images/Solar%20Weather%20Monitor%20-%20Settings%20-%20Secrets.png
+![Solar Weather Monitor -  Settings Secrets.](https://github.com/rguilmet/space-weather-monitor/blob/main/images/Solar%20Weather%20Monitor%20-%20Settings%20-%20Secrets.png)
 
-![Solar Weather Monitor -  Settings Raw Data.]https://github.com/rguilmet/space-weather-monitor/blob/main/images/Solar%20Weather%20Monitor%20-%20Settings%20-%20Raw%20Data.png
+![Solar Weather Monitor -  Settings Raw Data.](https://github.com/rguilmet/space-weather-monitor/blob/main/images/Solar%20Weather%20Monitor%20-%20Settings%20-%20Raw%20Data.png)
 
-![Solar Weather Monitor -  Settings Diagnistics.]https://github.com/rguilmet/space-weather-monitor/blob/main/images/Solar%20Weather%20Monitor%20-%20Settings%20-%20Diagnstics.png
+![Solar Weather Monitor -  Settings Diagnistics.](https://github.com/rguilmet/space-weather-monitor/blob/main/images/Solar%20Weather%20Monitor%20-%20Settings%20-%20Diagnstics.png}
 
-![Solar Weather Monitor -  Settings Manifest.]https://github.com/rguilmet/space-weather-monitor/blob/main/images/Solar%20Weather%20Monitor%20-%20Settings%20-%20Manifest.png
+![Solar Weather Monitor -  Settings Manifest.](https://github.com/rguilmet/space-weather-monitor/blob/main/images/Solar%20Weather%20Monitor%20-%20Settings%20-%20Manifest.png)
 
 
 
