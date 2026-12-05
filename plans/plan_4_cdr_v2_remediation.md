@@ -19,6 +19,11 @@
 
 ### Wave B — Repo, Test & Doc Sync *(Planned)*
 
+- **Cross-Project `.agents/` Support (from `RTK-Rover`):**
+  - Add `.agents/hyper-context-anchor.md`: compact, stable architectural and operational anchor for cold-start sessions (Symmetric MVC data flows, card registry layout, API endpoints/cadences, verification commands, Windows PowerShell 5.1 shell notes, privacy rules, and live invariants).
+  - Add `.agents/session-handoff.md`: rolling end-of-session checkpoint tracking current release/commit baseline, recently completed work, active plan wave, open issues/decisions, and next-session pickup prompt (survives usage resets, model switches, and new chats).
+  - Update `AGENTS.md` to reference reading `.agents/hyper-context-anchor.md` + `.agents/session-handoff.md` at session start and refreshing `.agents/session-handoff.md` at wrap-up, matching the cross-project layout in `RTK-Rover` (mirror exact headings/frontmatter if the `RTK-Rover/.agents/` template path is provided at execution time).
+  - Ensure `.agents/*.md` is tracked cleanly in Git (not excluded by `.gitignore`), scanned by `scripts/check_secrets.py` (zero API keys, personal GPS coordinates, or local filesystem paths), and checked by `scripts/verify_docs.py`.
 - Sync `README.md`, `plans/README.md` (`Plan 1` completion status), and `src/config/swm-config.js` `MODULE_MANIFEST`.
 - Strip dead `.btn-ai` / `.dynamic-time` CSS from `src/styles/main.css`.
 - Strip `api_key` query parameters from `public/sw.js` cache keys; resolve Node `DEP0190` in `scripts/verify.mjs`; silence jsdom `localStorage` test stderr spam with Vitest `setupFiles`; un-nest/split `tests/plan2-card-ux.test.js`; create annotated SemVer Git tags.
