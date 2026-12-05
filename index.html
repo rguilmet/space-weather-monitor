@@ -59,8 +59,6 @@
             <div class="radar-views">
               <div class="radar-box" id="radar-ecliptic">
                 <div id="stars-ecliptic" class="star-layer"></div>
-                <div id="cme-radar-hud" class="absolute top-1.5 left-2 z-20 flex items-center gap-1.5 flex-wrap pointer-events-none"></div>
-                <div id="cme-target-bullseye" class="absolute bottom-1.5 left-2 z-20 pointer-events-none"></div>
                 <div class="radar-label">ECLIPTIC (TOP DOWN)</div>
                 <svg id="svg-ecliptic" class="radar-svg" viewBox="0 0 800 300" preserveAspectRatio="xMidYMid meet">
                   <defs>
@@ -81,6 +79,11 @@
                   <circle cx="768" cy="140" r="3" fill="#94a3b8" />
                   <path id="bowshock-ecliptic" class="bowshock-path" d="" />
                 </svg>
+              </div>
+              <div id="cme-radar-bridge" class="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 py-1.5 bg-gray-950/75 border border-gray-800 rounded-lg">
+                <div id="cme-radar-hud" class="flex flex-col items-start gap-1 min-w-0"></div>
+                <div id="cme-target-bullseye" class="flex justify-center"></div>
+                <div id="cme-radar-geo" class="flex flex-col items-start sm:items-end gap-0.5 text-[10px] font-mono text-gray-300"></div>
               </div>
               <div class="radar-box" id="radar-meridional">
                 <div id="stars-meridional" class="star-layer"></div>

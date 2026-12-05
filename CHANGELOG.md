@@ -4,6 +4,11 @@ All notable changes to **Space Weather Monitor (SWM)** will be documented in thi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.4.1] - 2026-12-05
+
+### Fixed
+- **Unobstructed Radar Views via Centered Bridge (`index.html`, `src/views/cme-view.js`):** Moved `#cme-target-bullseye`, `#cme-radar-hud`, and `#cme-radar-geo` out of `#radar-ecliptic` into a dedicated `#cme-radar-bridge` row centered between the Ecliptic and Meridional radar views so the Sun and `ECLIPTIC (TOP DOWN)` label never get covered.
+
 ## [8.4.0] - 2026-12-05
 
 ### Added

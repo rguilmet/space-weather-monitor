@@ -733,4 +733,21 @@ describe('v8.4.0 CME Radar Lifecycle, Plasma Shell, Guides & Bullseye', () => {
     expect(document.querySelectorAll('#svg-ecliptic .cme-shell-path').length).toBe(0);
     expect(document.getElementById('cme-radar-hud').textContent).toContain('PAST EVENT');
   });
+
+  it('places #cme-target-bullseye and #cme-radar-hud in #cme-radar-bridge between radar views instead of overlapping #radar-ecliptic', () => {
+    const html = readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const ecliptic = doc.getElementById('radar-ecliptic');
+    const bridge = doc.getElementById('cme-radar-bridge');
+    const bullseye = doc.getElementById('cme-target-bullseye');
+    const hud = doc.getElementById('cme-radar-hud');
+    const geo = doc.getElementById('cme-radar-geo');
+
+    expect(bridge).not.toBeNull();
+    expect(ecliptic.contains(bullseye)).toBe(false);
+    expect(ecliptic.contains(hud)).toBe(false);
+    expect(bridge.contains(bullseye)).toBe(true);
+    expect(bridge.contains(hud)).toBe(true);
+    expect(bridge.contains(geo)).toBe(true);
+  });
 });

@@ -595,22 +595,28 @@ function _drawShockwave(svgId, record, earthX, centerY) {
 
 function _renderRadarHud(record, radarState) {
   const hudEl = document.getElementById('cme-radar-hud');
-  if (!hudEl) return;
+  const geoEl = document.getElementById('cme-radar-geo');
   if (!record || !radarState) {
-    hudEl.innerHTML = '';
+    if (hudEl) hudEl.innerHTML = '';
+    if (geoEl) geoEl.innerHTML = '';
     return;
   }
-  const speedTxt = Number.isFinite(record.speed) ? `${Math.round(record.speed)} km/s` : '-- km/s';
-  const geo = record.geometry;
-  const geoTxt = geo
-    ? `Lon ${Math.round(geo.longitude)}° • Lat ${Math.round(geo.latitude)}° • ±${Math.round(geo.halfAngle)}°`
-    : 'No Cone Geometry';
-  const typeTxt = record.impactType || 'MISS';
 
-  hudEl.innerHTML = `
-    <span class="px-2 py-0.5 rounded border text-[9px] font-mono font-bold tracking-wider ${radarState.badgeClass}">${escapeHtml(radarState.statusLabel)}</span>
-    <span class="px-2 py-0.5 rounded bg-black/60 border border-gray-800 text-[9px] font-mono text-gray-300">${escapeHtml(speedTxt)} &bull; ${escapeHtml(geoTxt)} &bull; ${escapeHtml(typeTxt)}</span>
-  `;
+  const speedTxt = Number.isFinite(record.speed) ? `${Math.round(record.speed)} km/s` : '-- km/s';
+  const typeTxt = record.impactType || 'MISS';
+  if (hudEl) {
+    hudEl.innerHTML = `
+      <span class="px-2 py-0.5 rounded border text-[9px] font-mono font-bold tracking-wider ${radarState.badgeClass}">${escapeHtml(radarState.statusLabel)}</span>
+      <span class="text-[10px] font-mono text-gray-300">${escapeHtml(speedTxt)} &bull; <span class="text-blue-300">${escapeHtml(typeTxt)}</span></span>
+    `;
+  }
+
+  if (geoEl) {
+    const geo = record.geometry;
+    geoEl.innerHTML = geo
+      ? `<span>Lon ${escapeHtml(Math.round(geo.longitude))}° &bull; Lat ${escapeHtml(Math.round(geo.latitude))}°</span><span class="text-gray-400">Half-Angle ±${escapeHtml(Math.round(geo.halfAngle))}°</span>`
+      : '<span class="text-gray-500">No Cone Geometry</span>';
+  }
 }
 
 function _renderTargetBullseye(record, radarState, colorStr) {
@@ -629,9 +635,9 @@ function _renderTargetBullseye(record, radarState, colorStr) {
   const fillAlpha = radarState?.phase === 'IMPACTING' ? 0.34 : radarState?.phase === 'PASSED' ? 0.12 : 0.24;
 
   box.innerHTML = `
-    <div class="bg-black/75 border border-gray-800 rounded-lg p-1 backdrop-blur-sm shadow-lg">
+    <div class="flex flex-col items-center">
       <div class="text-[7px] font-mono text-gray-400 text-center uppercase tracking-wider mb-0.5">Sun → Earth Hit Cone</div>
-      <svg width="68" height="68" viewBox="-60 -60 120 120" xmlns="http://www.w3.org/2000/svg">
+      <svg width="56" height="56" viewBox="-60 -60 120 120" xmlns="http://www.w3.org/2000/svg">
         <circle cx="0" cy="0" r="56" fill="#090d16" stroke="#1e293b" stroke-width="1" />
         <circle cx="0" cy="0" r="30" fill="none" stroke="#1e293b" stroke-width="0.8" stroke-dasharray="2,2" />
         <line x1="-56" y1="0" x2="56" y2="0" stroke="#1e293b" stroke-width="0.8" />
