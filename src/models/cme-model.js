@@ -161,7 +161,7 @@ export const CMEModel = (() => {
     state.isStale = state.dataAgeHours > 48;
   }
 
-  function selectEvent(id, forceTest = true) {
+  function selectEvent(id, forceTest = false) {
     const evt = state.unifiedMasterList.find((e) => e.activityID === id);
     if (evt) {
       state.currentRecord = evt;
@@ -266,7 +266,7 @@ export const CMEModel = (() => {
     let newIndex = currentIdx + direction;
     if (newIndex >= state.activeThreats.length) newIndex = 0;
     if (newIndex < 0) newIndex = state.activeThreats.length - 1;
-    selectEvent(state.activeThreats[newIndex].activityID, true);
+    selectEvent(state.activeThreats[newIndex].activityID, state.isTestMode);
     return state;
   }
 

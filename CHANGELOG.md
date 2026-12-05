@@ -4,6 +4,19 @@ All notable changes to **Space Weather Monitor (SWM)** will be documented in thi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.1.1] - 2026-12-05
+
+### Added
+- **On-Screen Version Indicator (`index.html`, `src/views/swm-view-chrome.js`, `src/main.js`):** Added `#app-version-badge` pill next to the main header title and `#footer-version` in the footer, dynamically synced to `APP_VERSION` (`v8.1.1`) with build timestamp tooltips via `SWMViewChrome.renderVersion()`.
+- **v8.1.1 Regression Tests (`tests/phase3-physics-and-cards.test.js`):** Added tests for LIVE-mode CME cycling, `v8.0.0 -> v8.1.x` saved card layout migration and opt-out persistence, and version indicator rendering.
+
+### Changed
+- **Saved Card Layout Migration (`src/core/card-registry.js`):** Updated `_normalizeLayout()` and `createCardRegistry()` so existing users with a saved `v8.0.0` `swm_card_layout_v1` in `localStorage` automatically receive newly added `defaultEnabled: true` cards (`aurora-power`, `sky-watch`) while preserving subsequent manual toggles.
+- **Service Worker HTML Navigation (`public/sw.js`):** Switched same-origin HTML navigation requests (`request.mode === 'navigate'`) to network-first with offline cache fallback (`swm-v8.1.1`) so deployments take effect immediately on reload.
+
+### Fixed
+- **Active CME Scrolling Preserves LIVE Mode (`src/models/cme-model.js`, `src/main.js`, `src/views/swm-view-chrome.js`):** Stopped `CMEModel.selectEvent()`, `CMEModel.cycleEvent()`, and `handleCycle()` from forcing TEST/SIM mode when pressing the CME navigation arrows (`◀` / `▶`) in LIVE mode.
+
 ## [8.1.0] - 2026-12-05
 
 ### Added

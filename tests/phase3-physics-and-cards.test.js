@@ -1,11 +1,15 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { APP_VERSION } from '../src/config/swm-config.js';
+import { LAYOUT_STORAGE_KEY, createCardRegistry } from '../src/core/card-registry.js';
+import { CMEModel } from '../src/models/cme-model.js';
 import { generateScenarioTape, parseSolarWindPayload } from '../src/models/swm-model.js';
 import { extractOvationProbability, parseHpiText } from '../src/models/swm-model-aurora.js';
 import { computeSkyWatchEvents } from '../src/models/swm-model-astro-events.js';
 import { SWMViewAstro } from '../src/views/swm-view-astro.js';
+import { SWMViewChrome } from '../src/views/swm-view-chrome.js';
 import { SWMViewScope } from '../src/views/swm-view-scope.js';
 import { computeFlareDialCoords, downsampleMinMax } from '../src/views/swm-view-telemetry.js';
 
@@ -159,5 +163,156 @@ describe('Phase 3 New Modular Cards (HPI/OVATION & Sky Watch)', () => {
     expect(events.nextFullMoon).toBeInstanceOf(Date);
     expect(events.darkWindow.start).toBeInstanceOf(Date);
     expect(events.darkWindow.end).toBeInstanceOf(Date);
+  });
+});
+
+function createMemoryStorage(initial = null) {
+  const map = new Map();
+  if (initial) {
+    for (const [k, v] of Object.entries(initial)) {
+      map.set(k, JSON.stringify(v));
+    }
+  }
+  return {
+    get: (k) => (map.has(k) ? map.get(k) : null),
+    set: (k, v) => {
+      map.set(k, String(v));
+      return true;
+    },
+    remove: (k) => map.delete(k),
+    getJson: (k, fb = null) => (map.has(k) ? JSON.parse(map.get(k)) : fb),
+    setJson: (k, v) => {
+      map.set(k, JSON.stringify(v));
+      return true;
+    },
+  };
+}
+
+describe('v8.1.1 Regressions (CME Cycling, Card Migration, Version UI)', () => {
+  it('CMEModel.cycleEvent cycles through activeThreats in LIVE mode without switching to TEST mode', async () => {
+    const origFetch = globalThis.fetch;
+    const mockRaw = [
+      {
+        activityID: 'CME-ALPHA',
+        startTime: '2026-12-04T06:00:00Z',
+        cmeAnalyses: [
+          {
+            isMostAccurate: true,
+            speed: 950,
+            latitude: 2,
+            longitude: -3,
+            halfAngle: 40,
+            enlilList: [
+              {
+                kp_18: 5,
+                kp_90: 7,
+                impactList: [{ location: 'Earth', arrivalTime: '2026-12-06T06:00:00Z', isGlancingBlow: false }],
+              },
+            ],
+          },
+        ],
+      },
+      {
+        activityID: 'CME-BETA',
+        startTime: '2026-12-04T12:00:00Z',
+        cmeAnalyses: [
+          {
+            isMostAccurate: true,
+            speed: 780,
+            latitude: 5,
+            longitude: 12,
+            halfAngle: 35,
+            enlilList: [
+              {
+                kp_18: 4,
+                kp_90: 5,
+                impactList: [{ location: 'Earth', arrivalTime: '2026-12-07T00:00:00Z', isGlancingBlow: true }],
+              },
+            ],
+          },
+        ],
+      },
+    ];
+
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => mockRaw,
+    });
+
+    try {
+      await CMEModel.updateData('TEST_KEY');
+      const s0 = CMEModel.getState();
+      expect(s0.isTestMode).toBe(false);
+      expect(s0.visualTotal).toBe(2);
+      const firstId = s0.currentRecord.activityID;
+
+      CMEModel.cycleEvent(1);
+      const s1 = CMEModel.getState();
+      expect(s1.isTestMode).toBe(false);
+      expect(s1.currentRecord.activityID).not.toBe(firstId);
+
+      CMEModel.cycleEvent(-1);
+      const s2 = CMEModel.getState();
+      expect(s2.isTestMode).toBe(false);
+      expect(s2.currentRecord.activityID).toBe(firstId);
+
+      CMEModel.refreshSimulation(new Date('2026-12-05T12:00:00Z'), true);
+      CMEModel.cycleEvent(1);
+      const sTest = CMEModel.getState();
+      expect(sTest.isTestMode).toBe(true);
+    } finally {
+      CMEModel.refreshSimulation(new Date(), false);
+      globalThis.fetch = origFetch;
+    }
+  });
+
+  it('createCardRegistry migrates legacy v8.0.0 saved layouts to auto-enable new default cards and persists manual opt-out', () => {
+    const legacy14 = [
+      'tactical-hud',
+      'north-scope',
+      'cme-radar',
+      'kp',
+      'bz',
+      'bt',
+      'density',
+      'speed',
+      'temp',
+      'solar-cycle',
+      'l1-transit',
+      'local-weather',
+      'sun',
+      'moon',
+    ];
+
+    const storagePreset = createMemoryStorage({
+      [LAYOUT_STORAGE_KEY]: { presetId: 'aurora-chase', order: legacy14, enabled: legacy14 },
+    });
+    const regPreset = createCardRegistry(storagePreset);
+    expect(regPreset.getEnabledCardIds().has('aurora-power')).toBe(true);
+    expect(regPreset.getEnabledCardIds().has('sky-watch')).toBe(true);
+
+    const storageCustom = createMemoryStorage({
+      [LAYOUT_STORAGE_KEY]: {
+        presetId: 'custom',
+        order: legacy14,
+        enabled: ['tactical-hud', 'kp', 'sun'],
+      },
+    });
+    const regCustom = createCardRegistry(storageCustom);
+    expect(regCustom.getEnabledCardIds().has('aurora-power')).toBe(true);
+    expect(regCustom.getEnabledCardIds().has('sky-watch')).toBe(true);
+
+    expect(regCustom.toggleCard('aurora-power')).toBe(true);
+    const regReloaded = createCardRegistry(storageCustom);
+    expect(regReloaded.getEnabledCardIds().has('aurora-power')).toBe(false);
+    expect(regReloaded.getEnabledCardIds().has('sky-watch')).toBe(true);
+  });
+
+  it('SWMViewChrome.renderVersion populates header badge and footer version with APP_VERSION', () => {
+    document.body.innerHTML = '<span id="app-version-badge"></span><span id="footer-version"></span>';
+    SWMViewChrome.renderVersion('UTC');
+    expect(document.getElementById('app-version-badge').textContent).toBe(APP_VERSION);
+    expect(document.getElementById('footer-version').textContent).toBe(APP_VERSION);
   });
 });

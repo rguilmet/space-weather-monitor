@@ -297,6 +297,7 @@ function toggleTimezone(tz) {
   store.state.timezone = tz;
   safeStorage.set('auroraAppTimezone', tz);
   SWMViewChrome.updateTimezoneUI(tz);
+  SWMViewChrome.renderVersion(tz);
   SWMViewChrome.renderManifest(tz);
   store.markDirty('all');
   tick(true);
@@ -526,15 +527,14 @@ function bindEvents() {
 
   const handleCycle = (dir) => {
     CMEModel.cycleEvent(dir);
-    store.state.mode = 'SIM';
-    store.state.isSimulationMode = true;
     const newState = CMEModel.getState();
-    if (newState.isTestMode && newState.scenarioStartTime) {
+    if (store.state.isSimulationMode && newState.scenarioStartTime) {
       syncSimTime(newState.scenarioStartTime, 0);
       SWMViewChrome.updateOffsetDisplay(store.state.offsetMs);
+      store.markDirty('all');
+    } else {
+      store.markDirty('telemetry', 'cme', 'chrome');
     }
-    SWMViewChrome.updateHeaderUI(true);
-    store.markDirty('all');
     tick(true);
   };
   document.getElementById('cmd-prev')?.addEventListener('click', () => handleCycle(-1));
@@ -624,6 +624,7 @@ function init() {
 
   cardRegistry.applyToDom(document);
   SWMViewChrome.renderCardsManager(cardRegistry);
+  SWMViewChrome.renderVersion(store.state.timezone);
   SWMViewChrome.renderManifest(store.state.timezone);
   CMEView.setup();
   SWMModel.init(store.state.location);

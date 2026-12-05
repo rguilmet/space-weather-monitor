@@ -1,4 +1,4 @@
-import { APP_BUILD_DT, MODULE_MANIFEST } from '../config/swm-config.js';
+import { APP_BUILD_DT, APP_VERSION, MODULE_MANIFEST } from '../config/swm-config.js';
 import { CARD_CATEGORIES, LAYOUT_PRESETS } from '../core/card-registry.js';
 import { escapeHtml } from '../utils/sanitize.js';
 import { formatBuildTimestamp, getLocalTimezoneLabel } from '../utils/time.js';
@@ -111,12 +111,19 @@ export const SWMViewChrome = {
     statusEl.className = 'text-[10px] font-mono w-16 text-center cursor-pointer hover:text-white transition-colors';
     statusEl.title = 'Click to Auto-Select Priority Threat';
 
-    if (!cmeState.isTestMode) {
-      if (prevBtn) prevBtn.style.opacity = idx <= 1 ? '0.5' : '1';
-      if (nextBtn) nextBtn.style.opacity = idx >= total ? '0.5' : '1';
-    } else {
-      if (prevBtn) prevBtn.style.opacity = '1';
-      if (nextBtn) nextBtn.style.opacity = '1';
+    const btnOpacity = total > 1 ? '1' : '0.4';
+    if (prevBtn) prevBtn.style.opacity = btnOpacity;
+    if (nextBtn) nextBtn.style.opacity = btnOpacity;
+  },
+
+  renderVersion(timezone = 'UTC') {
+    const buildTitle = `Build: ${formatBuildTimestamp(APP_BUILD_DT, timezone)}`;
+    for (const id of ['app-version-badge', 'footer-version']) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.textContent = APP_VERSION;
+        el.title = buildTitle;
+      }
     }
   },
 

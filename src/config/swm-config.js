@@ -2,12 +2,12 @@
  * Central configuration, endpoints, visual vocabulary, and physics profiles.
  */
 
-export const APP_VERSION = 'v8.1.0';
-export const APP_BUILD_DT = '2026-12-05T08:30:00-05:00';
+export const APP_VERSION = 'v8.1.1';
+export const APP_BUILD_DT = '2026-12-05T08:45:00-05:00';
 
 export const MODULE_MANIFEST = [
-  { key: 'swm-config', file: 'src/config/swm-config.js', version: 'v8.1.0' },
-  { key: 'card-registry', file: 'src/core/card-registry.js', version: 'v8.1.0' },
+  { key: 'swm-config', file: 'src/config/swm-config.js', version: 'v8.1.1' },
+  { key: 'card-registry', file: 'src/core/card-registry.js', version: 'v8.1.1' },
   { key: 'store', file: 'src/core/store.js', version: 'v8.0.0' },
   { key: 'swm-utils', file: 'src/views/swm-view-utils.js', version: 'v8.0.0' },
   { key: 'swm-diagnostics', file: 'src/diagnostics/swm-diagnostics.js', version: 'v8.0.0' },
@@ -15,7 +15,7 @@ export const MODULE_MANIFEST = [
   { key: 'aurora-model', file: 'src/models/swm-model-aurora.js', version: 'v8.1.0' },
   { key: 'astro-events-model', file: 'src/models/swm-model-astro-events.js', version: 'v8.1.0' },
   { key: 'weather-model', file: 'src/models/swm-model-weather.js', version: 'v8.0.0' },
-  { key: 'cme-model', file: 'src/models/cme-model.js', version: 'v8.0.0' },
+  { key: 'cme-model', file: 'src/models/cme-model.js', version: 'v8.1.1' },
   { key: 'solar-model', file: 'src/models/swm-model-solar.js', version: 'v8.0.0' },
   { key: 'swm-telemetry', file: 'src/views/swm-view-telemetry.js', version: 'v8.1.0' },
   { key: 'aurora-view', file: 'src/views/swm-view-aurora.js', version: 'v8.1.0' },
@@ -24,7 +24,7 @@ export const MODULE_MANIFEST = [
   { key: 'swm-weather', file: 'src/views/swm-view-weather.js', version: 'v8.0.0' },
   { key: 'swm-scope', file: 'src/views/swm-view-scope.js', version: 'v8.1.0' },
   { key: 'cme-view', file: 'src/views/cme-view.js', version: 'v8.0.0' },
-  { key: 'swm-chrome', file: 'src/views/swm-view-chrome.js', version: 'v8.0.0' },
+  { key: 'swm-chrome', file: 'src/views/swm-view-chrome.js', version: 'v8.1.1' },
   { key: 'chassis', file: 'index.html + src/main.js', version: APP_VERSION },
 ];
 

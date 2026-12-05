@@ -1,4 +1,4 @@
-const CACHE_NAME = 'swm-v8.1.0';
+const CACHE_NAME = 'swm-v8.1.1';
 const STATIC_SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 const API_HOSTS = ['services.swpc.noaa.gov', 'api.nasa.gov', 'api.open-meteo.com'];
 
@@ -42,6 +42,22 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (url.origin === self.location.origin) {
+    if (request.mode === 'navigate') {
+      // Network-first for HTML navigations so deployed index.html updates load immediately
+      event.respondWith(
+        fetch(request)
+          .then((res) => {
+            if (res && res.ok) {
+              const copy = res.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+            }
+            return res;
+          })
+          .catch(() => caches.match(request))
+      );
+      return;
+    }
+
     event.respondWith(
       caches.match(request).then(
         (cached) =>

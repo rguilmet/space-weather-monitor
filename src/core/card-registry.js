@@ -60,7 +60,15 @@ function _normalizeLayout(raw) {
   const def = _defaultLayout();
   if (!raw || typeof raw !== 'object') return def;
 
-  const rawOrder = Array.isArray(raw.order) ? raw.order.filter((id) => KNOWN_IDS.has(id)) : [];
+  const hasSavedOrder = Array.isArray(raw.order);
+  const rawOrder = hasSavedOrder ? raw.order.filter((id) => KNOWN_IDS.has(id)) : [];
+  const savedOrderSet = new Set(rawOrder);
+  const savedEnabledSet = new Set(Array.isArray(raw.enabled) ? raw.enabled : []);
+
+  const newlyIntroducedIds = hasSavedOrder
+    ? DEFAULT_CARDS.filter((c) => c.defaultEnabled && !savedOrderSet.has(c.id) && !savedEnabledSet.has(c.id)).map((c) => c.id)
+    : [];
+
   const orderSet = new Set(rawOrder);
   for (const id of def.order) {
     if (!orderSet.has(id)) {
@@ -69,23 +77,48 @@ function _normalizeLayout(raw) {
     }
   }
 
-  const rawEnabled = Array.isArray(raw.enabled)
-    ? [...new Set(raw.enabled.filter((id) => KNOWN_IDS.has(id)))]
-    : def.enabled;
-
   const presetId =
     typeof raw.presetId === 'string' && (raw.presetId === 'custom' || LAYOUT_PRESETS[raw.presetId])
       ? raw.presetId
       : 'custom';
 
-  return { presetId, order: rawOrder, enabled: rawEnabled };
+  const rawEnabled = Array.isArray(raw.enabled)
+    ? [...new Set(raw.enabled.filter((id) => KNOWN_IDS.has(id)))]
+    : [...def.enabled];
+
+  if (newlyIntroducedIds.length > 0) {
+    if (presetId !== 'custom' && LAYOUT_PRESETS[presetId]) {
+      const presetEnabledSet = new Set(LAYOUT_PRESETS[presetId].enabled);
+      for (const id of newlyIntroducedIds) {
+        if (presetEnabledSet.has(id) && !rawEnabled.includes(id)) {
+          rawEnabled.push(id);
+        }
+      }
+    } else {
+      for (const id of newlyIntroducedIds) {
+        if (!rawEnabled.includes(id)) {
+          rawEnabled.push(id);
+        }
+      }
+    }
+  }
+
+  const enabledSet = new Set(rawEnabled);
+  const orderedEnabled = rawOrder.filter((id) => enabledSet.has(id));
+
+  return { presetId, order: rawOrder, enabled: orderedEnabled };
 }
 
 export function createCardRegistry(storage = safeStorage) {
-  let layout = _normalizeLayout(storage.getJson(LAYOUT_STORAGE_KEY, null));
+  const storedRaw = storage.getJson(LAYOUT_STORAGE_KEY, null);
+  let layout = _normalizeLayout(storedRaw);
 
   function _save() {
     storage.setJson(LAYOUT_STORAGE_KEY, layout);
+  }
+
+  if (storedRaw && JSON.stringify(layout) !== JSON.stringify(storedRaw)) {
+    _save();
   }
 
   function getLayout() {
