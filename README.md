@@ -103,8 +103,8 @@ To solve the "Context Window" problem, the application carries its own history:
 
 ### **Prerequisites**
 
-* A modern web browser (Chrome, Firefox, Edge, Safari).  
-* An active internet connection.
+* A modern web browser (Chrome, Firefox, Edge, Safari) or the hosted GitHub Pages app: `https://rguilmet.github.io/space-weather-monitor/`
+* **Node.js LTS** (for local Vite dev/build & Vitest testing)
 
 ### **Installation & Running Locally**
 
@@ -113,14 +113,19 @@ To solve the "Context Window" problem, the application carries its own history:
    git clone https://github.com/rguilmet/space-weather-monitor.git
    cd space-weather-monitor
    ```
-2. Start a local static HTTP server (Python 3):
+2. Install dependencies and start the Vite development server:
    ```bash
-   python -m http.server 8000
+   npm install
+   npm run dev
    ```
-3. Open `http://localhost:8000/src/Solar%20Weather%20Monitor-v7.11.0.html` in your browser.
-4. Open **Settings** to set your observing coordinates and *(optional)* NASA API Key for higher DONKI rate limits.
+3. Or build the static production bundle (`dist/`) and preview locally:
+   ```bash
+   npm run build
+   npm run preview
+   ```
+4. Open **Settings** (`Location` and `Cards`) to configure your observing location, customize visible cards/presets, and *(optional)* set a NASA API Key for higher DONKI rate limits.
 
-*(See [CONTRIBUTING.md](CONTRIBUTING.md) for local security hook setup and upcoming Vite + GitHub Pages instructions.)*
+*(See [CONTRIBUTING.md](CONTRIBUTING.md) for local security hook setup, `npm test` verification, and CI/GitHub Pages details.)*
 
 ## **📜 License & Credits**
 

@@ -6,18 +6,20 @@ Thank you for contributing to **Space Weather Monitor**! This project is open-so
 
 ### Prerequisites
 * **Git** (`2.40+`)
-* **Python 3.10+** (for local static HTTP serving, `scripts/check_secrets.py`, and Phase 1 verification tests)
-* **Node.js LTS** (planned for Phase 2 Vite + Tailwind + Vitest build pipeline)
+* **Node.js LTS** (`20+` / `22+` / `26+`) for Vite build, Tailwind CSS compilation, and Vitest unit/DOM tests
+* **Python 3.10+** for `scripts/check_secrets.py` and `scripts/verify_docs.py`
 
-### Running Locally (Current Baseline)
-Because browsers restrict certain features over `file://`, serve the repository over a local HTTP server:
-
+### Running Locally
 ```powershell
-python -m http.server 8000
+npm install
+npm run dev
 ```
 
-Then open:
-`http://localhost:8000/src/Solar%20Weather%20Monitor-v7.11.0.html`
+To build and preview the production static bundle (`dist/`):
+```powershell
+npm run build
+npm run preview
+```
 
 ### Installing Git Security Hooks (Recommended)
 Install the local `pre-push` secret and privacy scanner before committing/pushing:
@@ -35,7 +37,9 @@ Copy `sample.secrets.local` to `.secrets.local` (gitignored) and add any private
 3. Follow `AGENTS.md` (Symmetric MVC, no unescaped external `innerHTML`, `safeStorage` persistence).
 4. Run verification checks before pushing:
    ```powershell
+   npm test
+   npm run build
    python scripts/check_secrets.py
-   python scripts/verify_phase1.py
+   python scripts/verify_docs.py
    ```
 5. Update `CHANGELOG.md` and relevant `plans/` milestones for user-facing changes.

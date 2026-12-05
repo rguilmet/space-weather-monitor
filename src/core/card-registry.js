@@ -1,0 +1,240 @@
+import { safeStorage } from '../utils/storage.js';
+
+export const LAYOUT_STORAGE_KEY = 'swm_card_layout_v1';
+
+export const CARD_CATEGORIES = [
+  { id: 'space-weather', label: 'Space Weather' },
+  { id: 'local-weather', label: 'Local Weather & PWS' },
+  { id: 'astro', label: 'Astronomical Events' },
+  { id: 'ai-brief', label: 'AI Sky Brief (Planned)' },
+];
+
+export const DEFAULT_CARDS = [
+  { id: 'tactical-hud', title: 'Tactical HUD & CME Summary', category: 'space-weather', section: 'hero', defaultEnabled: true },
+  { id: 'north-scope', title: 'Horizon Aurora Scope', category: 'space-weather', section: 'hero', defaultEnabled: true },
+  { id: 'cme-radar', title: 'Dual-View CME Radar', category: 'space-weather', section: 'hero', defaultEnabled: true },
+  { id: 'kp', title: 'Planetary Kp Index', category: 'space-weather', section: 'grid', defaultEnabled: true },
+  { id: 'bz', title: 'Bz (IMF Direction)', category: 'space-weather', section: 'grid', defaultEnabled: true },
+  { id: 'bt', title: 'Bt (Total IMF)', category: 'space-weather', section: 'grid', defaultEnabled: true },
+  { id: 'density', title: 'Solar Wind Density', category: 'space-weather', section: 'grid', defaultEnabled: true },
+  { id: 'speed', title: 'Solar Wind Speed', category: 'space-weather', section: 'grid', defaultEnabled: true },
+  { id: 'temp', title: 'Solar Wind Temperature', category: 'space-weather', section: 'grid', defaultEnabled: true },
+  { id: 'solar-cycle', title: 'Solar Cycle (X-Ray / SSN / F10.7)', category: 'space-weather', section: 'grid', defaultEnabled: true },
+  { id: 'l1-transit', title: 'L1 to Earth Transit', category: 'space-weather', section: 'grid', defaultEnabled: true },
+  { id: 'local-weather', title: 'Local Conditions (Weather)', category: 'local-weather', section: 'grid', defaultEnabled: true },
+  { id: 'sun', title: 'Sun Data (Twilight & Daylight)', category: 'astro', section: 'astro', defaultEnabled: true },
+  { id: 'moon', title: 'Moon Data (Phase & Interference)', category: 'astro', section: 'astro', defaultEnabled: true },
+];
+
+const KNOWN_IDS = new Set(DEFAULT_CARDS.map((c) => c.id));
+
+export const LAYOUT_PRESETS = {
+  'aurora-chase': {
+    id: 'aurora-chase',
+    label: 'Aurora Chase (Full Flight Deck)',
+    enabled: DEFAULT_CARDS.map((c) => c.id),
+  },
+  'compact-tactical': {
+    id: 'compact-tactical',
+    label: 'Compact Tactical',
+    enabled: ['tactical-hud', 'north-scope', 'cme-radar', 'kp', 'bz', 'speed', 'local-weather'],
+  },
+  'local-sky': {
+    id: 'local-sky',
+    label: 'Local Sky & PWS Foundation',
+    enabled: ['tactical-hud', 'local-weather', 'kp', 'solar-cycle', 'sun', 'moon'],
+  },
+};
+
+function _defaultLayout() {
+  return {
+    presetId: 'aurora-chase',
+    order: DEFAULT_CARDS.map((c) => c.id),
+    enabled: DEFAULT_CARDS.filter((c) => c.defaultEnabled).map((c) => c.id),
+  };
+}
+
+function _normalizeLayout(raw) {
+  const def = _defaultLayout();
+  if (!raw || typeof raw !== 'object') return def;
+
+  const rawOrder = Array.isArray(raw.order) ? raw.order.filter((id) => KNOWN_IDS.has(id)) : [];
+  const orderSet = new Set(rawOrder);
+  for (const id of def.order) {
+    if (!orderSet.has(id)) {
+      rawOrder.push(id);
+      orderSet.add(id);
+    }
+  }
+
+  const rawEnabled = Array.isArray(raw.enabled)
+    ? [...new Set(raw.enabled.filter((id) => KNOWN_IDS.has(id)))]
+    : def.enabled;
+
+  const presetId =
+    typeof raw.presetId === 'string' && (raw.presetId === 'custom' || LAYOUT_PRESETS[raw.presetId])
+      ? raw.presetId
+      : 'custom';
+
+  return { presetId, order: rawOrder, enabled: rawEnabled };
+}
+
+export function createCardRegistry(storage = safeStorage) {
+  let layout = _normalizeLayout(storage.getJson(LAYOUT_STORAGE_KEY, null));
+
+  function _save() {
+    storage.setJson(LAYOUT_STORAGE_KEY, layout);
+  }
+
+  function getLayout() {
+    return {
+      presetId: layout.presetId,
+      order: [...layout.order],
+      enabled: [...layout.enabled],
+    };
+  }
+
+  function getEnabledCardIds() {
+    return new Set(layout.enabled);
+  }
+
+  function getCards() {
+    const byId = new Map(DEFAULT_CARDS.map((c) => [c.id, c]));
+    const enabledSet = new Set(layout.enabled);
+    return layout.order
+      .map((id) => byId.get(id))
+      .filter(Boolean)
+      .map((card) => ({
+        ...card,
+        enabled: enabledSet.has(card.id),
+      }));
+  }
+
+  function applyPreset(presetId) {
+    const preset = LAYOUT_PRESETS[presetId];
+    if (!preset) return false;
+    layout = _normalizeLayout({
+      presetId,
+      order: DEFAULT_CARDS.map((c) => c.id),
+      enabled: [...preset.enabled],
+    });
+    _save();
+    return true;
+  }
+
+  function toggleCard(cardId) {
+    if (!KNOWN_IDS.has(cardId)) return false;
+    const enabledSet = new Set(layout.enabled);
+    if (enabledSet.has(cardId)) {
+      enabledSet.delete(cardId);
+    } else {
+      enabledSet.add(cardId);
+    }
+    layout = {
+      ...layout,
+      presetId: 'custom',
+      enabled: layout.order.filter((id) => enabledSet.has(id)),
+    };
+    _save();
+    return true;
+  }
+
+  function moveCard(cardId, delta) {
+    const idx = layout.order.indexOf(cardId);
+    if (idx === -1 || !Number.isInteger(delta) || delta === 0) return false;
+    const cardMeta = DEFAULT_CARDS.find((c) => c.id === cardId);
+    if (!cardMeta) return false;
+
+    const sectionIds = layout.order.filter((id) => {
+      const m = DEFAULT_CARDS.find((c) => c.id === id);
+      return m && m.section === cardMeta.section;
+    });
+    const secIdx = sectionIds.indexOf(cardId);
+    const targetSecIdx = secIdx + delta;
+    if (targetSecIdx < 0 || targetSecIdx >= sectionIds.length) return false;
+
+    const swapId = sectionIds[targetSecIdx];
+    const swapIdx = layout.order.indexOf(swapId);
+    const nextOrder = [...layout.order];
+    nextOrder[idx] = swapId;
+    nextOrder[swapIdx] = cardId;
+
+    layout = {
+      ...layout,
+      presetId: 'custom',
+      order: nextOrder,
+    };
+    _save();
+    return true;
+  }
+
+  function exportLayoutJson() {
+    return JSON.stringify({ version: 1, ...getLayout() }, null, 2);
+  }
+
+  function importLayoutJson(jsonStr) {
+    if (typeof jsonStr !== 'string') return { ok: false, error: 'Invalid input' };
+    try {
+      const parsed = JSON.parse(jsonStr);
+      if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.enabled)) {
+        return { ok: false, error: 'JSON must contain an "enabled" card list' };
+      }
+      const validEnabled = parsed.enabled.filter((id) => KNOWN_IDS.has(id));
+      if (validEnabled.length === 0) {
+        return { ok: false, error: 'No recognized card IDs found in layout JSON' };
+      }
+      layout = _normalizeLayout(parsed);
+      _save();
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: e.message || 'Malformed JSON' };
+    }
+  }
+
+  function applyToDom(rootDoc = typeof document !== 'undefined' ? document : null) {
+    if (!rootDoc) return;
+    const enabledSet = getEnabledCardIds();
+
+    // Toggle visibility on all [data-card-id] elements
+    rootDoc.querySelectorAll('[data-card-id]').forEach((el) => {
+      const id = el.getAttribute('data-card-id');
+      if (enabledSet.has(id)) {
+        el.classList.remove('hidden');
+      } else {
+        el.classList.add('hidden');
+      }
+    });
+
+    // Keep hero left stack wrapper hidden if both tactical-hud and north-scope are disabled
+    const heroLeft = rootDoc.getElementById('hero-left-stack');
+    if (heroLeft) {
+      const showLeft = enabledSet.has('tactical-hud') || enabledSet.has('north-scope');
+      heroLeft.classList.toggle('hidden', !showLeft);
+    }
+
+    // Reorder cards cleanly within #card-grid and #astro-grid
+    const gridEl = rootDoc.getElementById('card-grid');
+    const astroEl = rootDoc.getElementById('astro-grid');
+    for (const card of getCards()) {
+      const el = rootDoc.querySelector(`[data-card-id="${card.id}"]`);
+      if (!el) continue;
+      if (card.section === 'grid' && gridEl && el.parentElement === gridEl) {
+        gridEl.appendChild(el);
+      } else if (card.section === 'astro' && astroEl && el.parentElement === astroEl) {
+        astroEl.appendChild(el);
+      }
+    }
+  }
+
+  return {
+    getLayout,
+    getCards,
+    getEnabledCardIds,
+    applyPreset,
+    toggleCard,
+    moveCard,
+    exportLayoutJson,
+    importLayoutJson,
+    applyToDom,
+  };
+}

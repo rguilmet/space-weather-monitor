@@ -36,5 +36,5 @@ This file defines the repository-native engineering, security, and AI collaborat
 * **Surgical Edits over Full-File Regeneration:** Use targeted diffs on existing files. Never burn SemVer numbers on intermediate retries or duplicate versioned `.html` filenames.
 * **Semantic Versioning & Changelog:** Bump versions per SemVer on releases and record user-visible changes in `CHANGELOG.md`.
 * **Verification Before Done:**
-  * Run `python scripts/check_secrets.py` and `python scripts/verify_phase1.py` (and `npm test` / Playwright smoke tests once Phase 2/4 are active) after edits and report exact observed pass/fail output.
+  * Run `npm test`, `npm run build`, `python scripts/check_secrets.py`, and `python scripts/verify_docs.py` after edits and report exact observed pass/fail output.
   * Track roadmap work in `plans/` and archive completed plans to `plans/archive/`.
