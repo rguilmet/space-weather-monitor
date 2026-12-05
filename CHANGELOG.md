@@ -4,6 +4,15 @@ All notable changes to **Space Weather Monitor (SWM)** will be documented in thi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.12.0] - 2026-12-05
+
+### Fixed
+- **Viewing Conditions reported 0% cloud while other sources showed partly cloudy (`src/config/swm-config.js`, `src/models/swm-model-weather.js`)**: Open-Meteo's default `best_match` model (GFS/HRRR) returned exactly 0% cloud in every layer while ECMWF, ICON, and GEM showed 5–35% for the same hour. The card now requests `gfs_seamless`, `ecmwf_ifs025`, `icon_seamless`, and `gem_seamless` together and uses the **median** across models for total/low/mid/high cloud, the 12h trend, and the weather code.
+
+### Added
+- **Model Disagreement Indicator (`src/views/swm-view-weather.js`)**: New `Models: min–max% (n)` badge with a per-model tooltip; turns amber as `Models disagree` when the spread is `>= 30` points, and the verdict becomes `Uncertain Sky` instead of `Optimal Sky` when the median is clear but models disagree.
+- **Precipitation Consensus**: If at least half of the models report drizzle/rain/snow/storm, the card reports that weather code and rates the sky `Obscured` instead of `Clear`.
+
 ## [8.11.0] - 2026-12-05
 
 ### Added

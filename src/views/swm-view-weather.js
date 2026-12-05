@@ -316,6 +316,20 @@ export const SWMViewWeather = (() => {
       const visCls = visKm >= 16 ? 'text-emerald-300 border-emerald-800/70 bg-emerald-950/20' : visKm >= 10 ? 'text-blue-300 border-blue-800/70 bg-blue-950/20' : 'text-amber-300 border-amber-700/70 bg-amber-950/30';
       skyBadges.push(`<span class="px-1.5 py-0.5 rounded border text-[10px] font-mono ${visCls}">Vis: ${escapeHtml(visVal)} (${visTag})</span>`);
     }
+    if (Number.isFinite(data.model_count) && data.model_count >= 2 && Number.isFinite(data.cloud_cover_min) && Number.isFinite(data.cloud_cover_max)) {
+      const mMin = Math.round(data.cloud_cover_min);
+      const mMax = Math.round(data.cloud_cover_max);
+      const modelCls = data.models_disagree
+        ? 'text-amber-300 border-amber-700/70 bg-amber-950/30'
+        : 'text-slate-300 border-slate-700/80 bg-slate-900/50';
+      const modelTip = (data.model_clouds || [])
+        .map((m) => `${m.label}: ${Math.round(m.cloud_cover)}%`)
+        .join(' \u2022 ');
+      const modelRange = mMin === mMax ? `${mMin}%` : `${mMin}\u2013${mMax}%`;
+      skyBadges.push(
+        `<span class="px-1.5 py-0.5 rounded border text-[10px] font-mono ${modelCls}" title="${escapeHtml(modelTip)}">${data.models_disagree ? 'Models disagree' : 'Models'}: ${escapeHtml(modelRange)} (${data.model_count})</span>`
+      );
+    }
     const skyBadgesHtml = skyBadges.length ? `<div class="flex flex-wrap items-center gap-1.5">${skyBadges.join('')}</div>` : '';
 
     const status = rating.status;

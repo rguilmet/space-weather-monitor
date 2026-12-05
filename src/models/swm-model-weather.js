@@ -15,6 +15,63 @@ function _optNum(arr, idx) {
   return Number.isFinite(n) ? n : null;
 }
 
+function _finiteOrNull(v) {
+  if (v === null || v === undefined || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+function _median(values) {
+  const vals = values.filter((v) => Number.isFinite(v)).sort((a, b) => a - b);
+  if (vals.length === 0) return null;
+  const mid = Math.floor(vals.length / 2);
+  return vals.length % 2 ? vals[mid] : (vals[mid - 1] + vals[mid]) / 2;
+}
+
+/**
+ * Collects one hourly variable across every forecast model (`<base>_<model>` keys from a multi-model
+ * Open-Meteo response) or falls back to the plain `<base>` array for single-model payloads.
+ */
+function _hourlyEnsemble(hourly, base, idx) {
+  const models = WEATHER_CONFIG.MODELS || [];
+  const labels = WEATHER_CONFIG.MODEL_LABELS || {};
+  const perModel = [];
+  for (const model of models) {
+    const arr = hourly[`${base}_${model}`];
+    if (!Array.isArray(arr)) continue;
+    const value = _finiteOrNull(arr[idx]);
+    if (value !== null) perModel.push({ model, label: labels[model] || model, value });
+  }
+  if (perModel.length === 0 && Array.isArray(hourly[base])) {
+    const value = _finiteOrNull(hourly[base][idx]);
+    if (value !== null) perModel.push({ model: 'default', label: 'Default', value });
+  }
+  const values = perModel.map((p) => p.value);
+  const med = _median(values);
+  return {
+    perModel,
+    count: values.length,
+    median: med === null ? null : Math.round(med * 10) / 10,
+    min: values.length ? Math.min(...values) : null,
+    max: values.length ? Math.max(...values) : null,
+  };
+}
+
+function _consensusWeatherCode(codes, cloudMedian) {
+  const valid = codes.filter((c) => Number.isFinite(c));
+  if (valid.length === 0) return null;
+  const half = valid.length / 2;
+  const precip = valid.filter((c) => c >= 51);
+  if (precip.length > 0 && precip.length >= half) return Math.max(...precip);
+  const fog = valid.filter((c) => c === 45 || c === 48);
+  if (fog.length > 0 && fog.length >= half) return Math.max(...fog);
+  if (!Number.isFinite(cloudMedian)) return _median(valid) !== null ? Math.round(_median(valid)) : null;
+  if (cloudMedian <= 10) return 0;
+  if (cloudMedian <= 30) return 1;
+  if (cloudMedian <= 65) return 2;
+  return 3;
+}
+
 export function computeClearingSummary(current, next12hClouds = []) {
   if (!current || !Array.isArray(next12hClouds) || next12hClouds.length === 0) {
     return null;
@@ -85,6 +142,18 @@ export function generateChaserRating(current) {
     status.description = `Partial View Risk: ${clouds}% Cloud Cover.`;
   }
 
+  const precipCode = Number(current.weather_code);
+  if (Number.isFinite(precipCode) && precipCode >= 51 && status.status !== 'red') {
+    const wmoLabel = WEATHER_CONFIG.WMO_CODES?.[precipCode]?.description || 'Precipitation';
+    status.status = 'red';
+    status.description = `Obscured: ${wmoLabel}.`;
+  }
+
+  if (current.models_disagree && status.status === 'green') {
+    status.status = 'yellow';
+    status.description = `Uncertain Sky: forecast models disagree (${Math.round(current.cloud_cover_min)}–${Math.round(current.cloud_cover_max)}% cloud).`;
+  }
+
   if (wind >= thresholds.WIND_CHILL_KPH && status.status !== 'red') {
     status.status = 'orange';
     status.description = `Cold Comfort Risk: High Wind (${wind.toFixed(0)} km/h).`;
@@ -114,11 +183,43 @@ export function parseOpenMeteoResponse(rawData, now = new Date()) {
   if (closestIndex === -1) return null;
 
   const cur = rawData.current && rawData.current.time ? rawData.current : null;
-  const tempC = cur && Number.isFinite(cur.temperature_2m) ? cur.temperature_2m : hourly.temperature_2m[closestIndex];
+  const idx0 = closestIndex;
+  const cloudEns = _hourlyEnsemble(hourly, 'cloud_cover', idx0);
+  const lowEns = _hourlyEnsemble(hourly, 'cloud_cover_low', idx0);
+  const midEns = _hourlyEnsemble(hourly, 'cloud_cover_mid', idx0);
+  const highEns = _hourlyEnsemble(hourly, 'cloud_cover_high', idx0);
+  const codeEns = _hourlyEnsemble(hourly, 'weather_code', idx0);
+  const precipEns = _hourlyEnsemble(hourly, 'precipitation_probability', idx0);
+  const useEnsemble = cloudEns.count >= 2;
+
+  const pick = (ens, curKey) => {
+    if (useEnsemble && ens.median !== null) return ens.median;
+    if (cur && Number.isFinite(cur[curKey])) return cur[curKey];
+    return ens.median;
+  };
+
+  const cloudMedian = useEnsemble
+    ? cloudEns.median
+    : cur && Number.isFinite(cur.cloud_cover)
+      ? cur.cloud_cover
+      : cloudEns.median;
+  const cloudMin = useEnsemble ? cloudEns.min : cloudMedian;
+  const cloudMax = useEnsemble ? cloudEns.max : cloudMedian;
+  const spreadLimit = WEATHER_CONFIG.THRESHOLDS.MODEL_DISAGREE_SPREAD ?? 30;
+  const modelsDisagree = useEnsemble && cloudMax - cloudMin >= spreadLimit;
+
+  const curCode = cur && Number.isFinite(cur.weather_code) ? cur.weather_code : null;
+  const weatherCode = useEnsemble && codeEns.count >= 2
+    ? _consensusWeatherCode(codeEns.perModel.map((p) => p.value), cloudMedian)
+    : curCode ?? _optNum(hourly.weather_code, closestIndex);
+
+  const tempC = cur && Number.isFinite(cur.temperature_2m) ? cur.temperature_2m : _hourlyEnsemble(hourly, 'temperature_2m', idx0).median;
   const relHum =
-    cur && Number.isFinite(cur.relative_humidity_2m) ? cur.relative_humidity_2m : hourly.relative_humidity_2m[closestIndex];
+    cur && Number.isFinite(cur.relative_humidity_2m)
+      ? cur.relative_humidity_2m
+      : _hourlyEnsemble(hourly, 'relative_humidity_2m', idx0).median;
   const rawDew =
-    cur && Number.isFinite(cur.dew_point_2m) ? cur.dew_point_2m : _optNum(hourly.dew_point_2m, closestIndex);
+    cur && Number.isFinite(cur.dew_point_2m) ? cur.dew_point_2m : _hourlyEnsemble(hourly, 'dew_point_2m', idx0).median;
   const dewPointC = Number.isFinite(rawDew) ? rawDew : _estimateDewPointC(tempC, relHum);
 
   const currentWeather = {
@@ -128,39 +229,46 @@ export function parseOpenMeteoResponse(rawData, now = new Date()) {
     apparent_temperature: cur && Number.isFinite(cur.apparent_temperature) ? cur.apparent_temperature : null,
     relative_humidity_2m: relHum,
     dew_point_2m: dewPointC,
-    wind_speed_10m: cur && Number.isFinite(cur.wind_speed_10m) ? cur.wind_speed_10m : hourly.wind_speed_10m[closestIndex],
+    wind_speed_10m:
+      cur && Number.isFinite(cur.wind_speed_10m) ? cur.wind_speed_10m : _hourlyEnsemble(hourly, 'wind_speed_10m', idx0).median,
     wind_direction_10m:
       cur && Number.isFinite(cur.wind_direction_10m)
         ? cur.wind_direction_10m
-        : _optNum(hourly.wind_direction_10m, closestIndex),
+        : _hourlyEnsemble(hourly, 'wind_direction_10m', idx0).median,
     wind_gusts_10m:
-      cur && Number.isFinite(cur.wind_gusts_10m) ? cur.wind_gusts_10m : _optNum(hourly.wind_gusts_10m, closestIndex),
-    weather_code: cur && Number.isFinite(cur.weather_code) ? cur.weather_code : hourly.weather_code[closestIndex],
-    precipitation_probability: _optNum(hourly.precipitation_probability, closestIndex) ?? 0,
-    cloud_cover: cur && Number.isFinite(cur.cloud_cover) ? cur.cloud_cover : hourly.cloud_cover[closestIndex],
-    cloud_cover_low:
-      cur && Number.isFinite(cur.cloud_cover_low) ? cur.cloud_cover_low : _optNum(hourly.cloud_cover_low, closestIndex),
-    cloud_cover_mid:
-      cur && Number.isFinite(cur.cloud_cover_mid) ? cur.cloud_cover_mid : _optNum(hourly.cloud_cover_mid, closestIndex),
-    cloud_cover_high:
-      cur && Number.isFinite(cur.cloud_cover_high) ? cur.cloud_cover_high : _optNum(hourly.cloud_cover_high, closestIndex),
-    visibility: cur && Number.isFinite(cur.visibility) ? cur.visibility : _optNum(hourly.visibility, closestIndex),
+      cur && Number.isFinite(cur.wind_gusts_10m) ? cur.wind_gusts_10m : _hourlyEnsemble(hourly, 'wind_gusts_10m', idx0).median,
+    weather_code: weatherCode,
+    precipitation_probability: precipEns.count > 0 ? precipEns.max : 0,
+    cloud_cover: cloudMedian,
+    cloud_cover_min: cloudMin,
+    cloud_cover_max: cloudMax,
+    model_count: useEnsemble ? cloudEns.count : 1,
+    model_clouds: useEnsemble ? cloudEns.perModel.map((p) => ({ model: p.model, label: p.label, cloud_cover: p.value })) : [],
+    models_disagree: modelsDisagree,
+    cloud_cover_low: pick(lowEns, 'cloud_cover_low'),
+    cloud_cover_mid: pick(midEns, 'cloud_cover_mid'),
+    cloud_cover_high: pick(highEns, 'cloud_cover_high'),
+    visibility:
+      cur && Number.isFinite(cur.visibility) ? cur.visibility : _hourlyEnsemble(hourly, 'visibility', idx0).median,
   };
 
   const forecastArray = times.map((t, i) => ({
     time: parseUtcTimestamp(t),
-    cloud_cover: hourly.cloud_cover[i],
+    cloud_cover: _hourlyEnsemble(hourly, 'cloud_cover', i).median,
   }));
 
   const next12hClouds = times.slice(closestIndex, closestIndex + 12).map((t, offset) => {
     const idx = closestIndex + offset;
+    const c = _hourlyEnsemble(hourly, 'cloud_cover', idx);
     return {
       time: parseUtcTimestamp(t),
-      cloud_cover: hourly.cloud_cover[idx],
-      cloud_cover_low: _optNum(hourly.cloud_cover_low, idx),
-      cloud_cover_mid: _optNum(hourly.cloud_cover_mid, idx),
-      cloud_cover_high: _optNum(hourly.cloud_cover_high, idx),
-      precipitation_probability: _optNum(hourly.precipitation_probability, idx),
+      cloud_cover: c.median,
+      cloud_cover_min: c.min,
+      cloud_cover_max: c.max,
+      cloud_cover_low: _hourlyEnsemble(hourly, 'cloud_cover_low', idx).median,
+      cloud_cover_mid: _hourlyEnsemble(hourly, 'cloud_cover_mid', idx).median,
+      cloud_cover_high: _hourlyEnsemble(hourly, 'cloud_cover_high', idx).median,
+      precipitation_probability: _hourlyEnsemble(hourly, 'precipitation_probability', idx).max,
     };
   });
 

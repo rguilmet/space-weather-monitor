@@ -120,11 +120,14 @@ export const SCOPE_CONFIG = {
 export const WEATHER_CONFIG = {
   ENDPOINT: API_ENDPOINTS.OPEN_METEO_BASE,
   PARAMETERS:
-    'current=temperature_2m,relative_humidity_2m,dew_point_2m,apparent_temperature,weather_code,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,wind_speed_10m,wind_direction_10m,wind_gusts_10m,visibility&hourly=temperature_2m,relative_humidity_2m,dew_point_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,weather_code,precipitation_probability,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,visibility&forecast_days=2&timezone=GMT',
+    'current=temperature_2m,relative_humidity_2m,dew_point_2m,apparent_temperature,weather_code,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,wind_speed_10m,wind_direction_10m,wind_gusts_10m,visibility&hourly=temperature_2m,relative_humidity_2m,dew_point_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,weather_code,precipitation_probability,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,visibility&forecast_days=2&timezone=GMT&models=gfs_seamless,ecmwf_ifs025,icon_seamless,gem_seamless',
+  MODELS: ['gfs_seamless', 'ecmwf_ifs025', 'icon_seamless', 'gem_seamless'],
+  MODEL_LABELS: { gfs_seamless: 'GFS/HRRR', ecmwf_ifs025: 'ECMWF', icon_seamless: 'ICON', gem_seamless: 'GEM' },
   THRESHOLDS: {
     CLOUDS_OBSCURE_RISK: 50,
     CLOUDS_GOOD_PCT: 10,
     WIND_CHILL_KPH: 30,
+    MODEL_DISAGREE_SPREAD: 30,
   },
   WMO_CODES: {
     0: { description: 'Clear Sky', icon: '☀️', type: 'Clear' },

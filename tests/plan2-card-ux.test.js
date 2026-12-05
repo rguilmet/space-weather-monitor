@@ -1074,4 +1074,114 @@ describe('v8.8.0 Viewing Conditions (Local Sky) Nowcast, Layers & Tooltips', () 
       }
     });
   });
+
+  describe('v8.12.0 Multi-Model Sky Consensus', () => {
+    const mkHourly = (cloudByModel, codeByModel = {}) => {
+      const hourly = { time: ['2026-12-05T22:00', '2026-12-05T23:00', '2026-12-06T00:00'] };
+      for (const [model, arr] of Object.entries(cloudByModel)) {
+        hourly[`cloud_cover_${model}`] = arr;
+        hourly[`cloud_cover_low_${model}`] = arr;
+        hourly[`weather_code_${model}`] = codeByModel[model] || arr.map(() => 0);
+        hourly[`precipitation_probability_${model}`] = arr.map(() => 0);
+        hourly[`temperature_2m_${model}`] = arr.map(() => 7);
+        hourly[`relative_humidity_2m_${model}`] = arr.map(() => 80);
+        hourly[`wind_speed_10m_${model}`] = arr.map(() => 10);
+      }
+      return hourly;
+    };
+
+    it('parseOpenMeteoResponse uses the multi-model median instead of the optimistic first model and flags disagreement', () => {
+      const raw = {
+        // Unsuffixed current block mimics Open-Meteo returning the first model (GFS/HRRR) = 0% cloud
+        current: { time: '2026-12-05T22:00', temperature_2m: 6.9, cloud_cover: 0, weather_code: 0, wind_speed_10m: 10 },
+        hourly: mkHourly({
+          gfs_seamless: [0, 0, 0],
+          ecmwf_ifs025: [35, 38, 38],
+          icon_seamless: [17, 4, 56],
+          gem_seamless: [5, 0, 0],
+        }),
+      };
+      const parsed = parseOpenMeteoResponse(raw, new Date('2026-12-05T22:01:00Z'));
+      const cw = parsed.currentWeather;
+      expect(cw.model_count).toBe(4);
+      expect(cw.cloud_cover).toBeCloseTo(11, 0);
+      expect(cw.cloud_cover_min).toBe(0);
+      expect(cw.cloud_cover_max).toBe(35);
+      expect(cw.models_disagree).toBe(true);
+      expect(cw.model_clouds.map((m) => m.label)).toContain('ECMWF');
+      expect(parsed.next12hClouds[2].cloud_cover).toBeCloseTo(19, 0);
+
+      const rating = generateChaserRating(cw);
+      expect(rating.status).not.toBe('green');
+    });
+
+    it('flags Uncertain Sky when median is clear but models disagree, and Obscured when most models report drizzle/rain', () => {
+      const uncertain = generateChaserRating({
+        cloud_cover: 5,
+        cloud_cover_min: 0,
+        cloud_cover_max: 40,
+        models_disagree: true,
+        wind_speed_10m: 5,
+        weather_code: 0,
+      });
+      expect(uncertain.status).toBe('yellow');
+      expect(uncertain.description).toContain('models disagree');
+
+      const raw = {
+        hourly: mkHourly(
+          {
+            gfs_seamless: [10, 10, 10],
+            ecmwf_ifs025: [20, 20, 20],
+            icon_seamless: [15, 15, 15],
+            gem_seamless: [12, 12, 12],
+          },
+          {
+            gfs_seamless: [0, 0, 0],
+            ecmwf_ifs025: [51, 51, 51],
+            icon_seamless: [53, 53, 53],
+            gem_seamless: [3, 3, 3],
+          }
+        ),
+      };
+      const parsed = parseOpenMeteoResponse(raw, new Date('2026-12-05T22:00:00Z'));
+      expect(parsed.currentWeather.weather_code).toBe(53);
+      const rating = generateChaserRating(parsed.currentWeather);
+      expect(rating.status).toBe('red');
+      expect(rating.description).toContain('Drizzle');
+    });
+
+    it('SWMViewWeather renders a model-range badge with per-model tooltip and amber styling on disagreement', () => {
+      document.body.innerHTML = '<div id="local-conditions-container"></div>';
+      const currentWeather = {
+        time: new Date('2026-12-05T22:00:00Z'),
+        isLiveNowcast: true,
+        temperature_2m: 7,
+        wind_speed_10m: 10,
+        dew_point_2m: 3,
+        relative_humidity_2m: 78,
+        weather_code: 1,
+        precipitation_probability: 0,
+        cloud_cover: 11,
+        cloud_cover_min: 0,
+        cloud_cover_max: 35,
+        model_count: 4,
+        models_disagree: true,
+        model_clouds: [
+          { model: 'gfs_seamless', label: 'GFS/HRRR', cloud_cover: 0 },
+          { model: 'ecmwf_ifs025', label: 'ECMWF', cloud_cover: 35 },
+        ],
+      };
+      SWMViewWeather.renderWeatherCard(
+        { isStale: false, currentWeather, rating: generateChaserRating(currentWeather), next12hClouds: [] },
+        { timezone: 'UTC', now: new Date('2026-12-05T22:01:00Z') }
+      );
+      const badge = [...document.querySelectorAll('#local-conditions-container span')].find((el) =>
+        el.textContent.includes('Models disagree')
+      );
+      expect(badge).toBeDefined();
+      expect(badge.textContent).toContain('0\u201335%');
+      expect(badge.className).toContain('text-amber-300');
+      expect(badge.getAttribute('title')).toContain('ECMWF: 35%');
+    });
+  });
 });
