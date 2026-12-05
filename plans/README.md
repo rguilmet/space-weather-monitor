@@ -11,10 +11,10 @@ This directory tracks active, gated execution roadmaps for **Space Weather Monit
 
 | Document | Status | Scope |
 | :--- | :---: | :--- |
-| [`plan_4_cdr_v2_remediation.md`](plan_4_cdr_v2_remediation.md) | **Wave A Complete (`v8.13.0`)** | CDR `v2.0.0` remediation: Wave A (`v8.13.0`: `F-1`–`F-7`, 15m multi-model `minutely_15=` nowcast & fetch timeouts) complete; Wave B adds `.agents/` (`hyper-context-anchor.md`, `session_handoff.md`, `skills/`), doc/test sync; Waves C–D planned. |
+| [`plan_4_cdr_v2_remediation.md`](plan_4_cdr_v2_remediation.md) | **Waves A–B Complete (`v8.14.0`)** | CDR `v2.0.0` remediation: Wave A (`v8.13.0`: `F-1`–`F-7`, 15m `minutely_15=` nowcast & fetch timeouts) + Wave B (`v8.14.0`: tracked `.agents/`, 3 skills, SW key scrub, test split/`setup.js`, `verify_docs.py` expansion, docs/manifest sync & tags) complete; Waves C–D planned. |
 | [`plan_3_cme_list_and_flight_deck_polish.md`](plan_3_cme_list_and_flight_deck_polish.md) | **Complete (`v8.10.0`)** | Option C LIVE-mode CME list scoping (closest Earth-directed impact first + in-transit misses / 7d recent fallback) and semantic Flight Deck `cmd-status` button polish (`v8.10.0`). |
 | [`plan_2_card_ux_and_observatory_polish.md`](plan_2_card_ux_and_observatory_polish.md) | **Complete (`v8.7.0`)** | Card-by-card UX, telemetry integrity & observatory polish across Waves A (`v8.5.0`), B (`v8.6.0`), and C (`v8.7.0`). |
-| [`plan_1_swm_hardening_and_modernization.md`](plan_1_swm_hardening_and_modernization.md) | **Draft / Awaiting Sign-Off** | CDR remediation: Repo/Security baseline, P0/P1 live API & logic fixes, ES module & DOM modernization, physics/UI polish, automated test + CI gate. |
+| [`plan_1_swm_hardening_and_modernization.md`](plan_1_swm_hardening_and_modernization.md) | **Complete (`v8.2.0`)** | CDR `v1.0.0` remediation delivered across `v8.0.0`–`v8.2.0`: Repo/Security baseline, P0/P1 live API & logic fixes, ES module & DOM modernization, physics/UI polish, automated test + CI gate. |
 | [`../doc/critical_design_review_v2.md`](../doc/critical_design_review_v2.md) | **Complete (`v2.0.0`)** | Updated Critical Design Review of `SWM v8.12.0` (`main @ 334af47`), CDR `v1.0.0` closure verification, and Plan 4 candidates. |
 | [`../doc/critical_design_review.md`](../doc/critical_design_review.md) | **Complete (`v1.0.0`)** | Full Critical Design Review of `SWM v7.11.0` (`main @ d2237c4`). |
 

@@ -1,7 +1,5 @@
 import { spawnSync } from 'node:child_process';
 
-const npmCmd = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-
 function runStep(label, cmd, args, opts = {}) {
   console.log(`\n=== ${label} ===`);
   const res = spawnSync(cmd, args, { stdio: 'inherit', ...opts });
@@ -13,8 +11,18 @@ function runStep(label, cmd, args, opts = {}) {
   return res;
 }
 
-runStep('Vitest Unit & DOM Tests', npmCmd, ['test'], { shell: true });
-runStep('Vite Production Build', npmCmd, ['run', 'build'], { shell: true });
+function runNpm(label, scriptArgs) {
+  if (process.env.npm_execpath) {
+    return runStep(label, process.execPath, [process.env.npm_execpath, ...scriptArgs]);
+  }
+  if (process.platform === 'win32') {
+    return runStep(label, process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', `npm.cmd ${scriptArgs.join(' ')}`]);
+  }
+  return runStep(label, 'npm', scriptArgs);
+}
+
+runNpm('Vitest Unit & DOM Tests', ['test']);
+runNpm('Vite Production Build', ['run', 'build']);
 
 let secRes = runStep('Secrets & Privacy Scan', 'python', ['scripts/check_secrets.py']);
 if (secRes.error && secRes.error.code === 'ENOENT') {

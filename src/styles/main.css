@@ -75,10 +75,6 @@ body {
 .btn-live:hover { background-color: rgba(16, 185, 129, 0.2); }
 .btn-test { background-color: #a855f7; border: 1px solid #a855f7; color: #ffffff; box-shadow: 0 0 10px rgba(168, 85, 247, 0.4); }
 .btn-test:hover { background-color: #9333ea; }
-.btn-ai { background-color: rgba(59, 130, 246, 0.1); border: 1px solid #3b82f6; color: #60a5fa; font-size: 0.75rem; padding: 0.25rem 0.75rem; border-radius: 0.25rem; transition: all 0.2s; cursor: pointer; }
-.btn-ai:hover { background-color: rgba(59, 130, 246, 0.3); }
-
-.dynamic-time { color: #93c5fd; font-weight: bold; border-bottom: 1px dotted #60a5fa; cursor: help; }
 
 /* Dialog */
 dialog::backdrop { background-color: rgba(0, 0, 0, 0.8); backdrop-filter: blur(4px); }

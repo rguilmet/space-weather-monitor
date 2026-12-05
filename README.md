@@ -4,27 +4,28 @@
 
 ## **📖 About The Project**
 
-**Space Weather Monitor** is a professional-grade, zero-dependency web application designed to help users track real-time space weather conditions and predict Aurora Borealis visibility.
+**Space Weather Monitor** is a modular Vite + Tailwind CSS progressive web application designed to help users track real-time space weather conditions and predict Aurora Borealis visibility.
 
-Originally developed to monitor conditions from **Standish, Maine**, the project has evolved into a comprehensive "Flight Deck" for space weather. It aggregates complex data from NOAA, NASA, local weather sources, and celestial calculations into a clean, tactical interface.
+Originally developed to monitor conditions from **Standish, Maine**, the project has evolved into a comprehensive "Flight Deck" for space weather. It aggregates complex data from NOAA SWPC, NASA DONKI, 4-model Open-Meteo sky forecasts, and celestial calculations into a customizable tactical dashboard.
 
 It allows users to answer the ultimate question: *"Is there an aurora right now, is the sky clear, and is it dark enough to see it?"*
 
-### **The Evolution (v7.11.0)**
+### **Current Release (`v8.14.0`)**
 
-This version marks a significant milestone, converging distinct monitoring tracks into a unified **Symmetric MVC** application:
+Modernized on **Symmetric MVC** with a reconfigurable 17-card workspace and PWA support (`dist/sw.js`):
 
-1. **The Core Monitor:** Real-time solar wind/IMF tracking.  
-2. **The CME Radar:** A Dual-View (Ecliptic/Meridional) visualization of NASA's Enlil spiral.  
-3. **The Flight Recorder:** A diagnostics module for exporting telemetry data.  
-4. **The Time Machine:** A temporal engine for simulating historical or future events.
+1. **The Core Monitor & Tactical HUD:** Real-time solar wind/IMF tracking, HPI/OVATION auroral oval, dynamic `°M` aurora reach, and calibrated verdict states.
+2. **The CME Radar:** A Dual-View (Ecliptic/Meridional) visualization of NASA's Enlil spiral with moving plasma shell, hit-cone bullseye, and Plan 3 LIVE threat prioritization.
+3. **Viewing Conditions & Sky Panorama:** 4-model (`GFS/HRRR`, `ECMWF`, `ICON`, `GEM`) 15-minute `minutely_15=` sky consensus + 15-pip egg timer, diurnal Sun/Moon arcs, custom horizon mask, and Auto Day/Night panorama photo lighting.
+4. **The Flight Recorder & Time Machine:** Diagnostics CSV/bundle exports alongside temporal replay/planning using the Inverse Physics Engine.
 
 ## **📚 Documentation**
 
 * [**Flight Manual (v2)**](doc/FLIGHT%20MANUAL%20%5Bv2%5D.pdf) — Detailed user guide, science primers, and troubleshooting tips.
-* [**Critical Design Review (v2.0.0)**](doc/critical_design_review_v2.md) — Updated engineering audit of `v8.12.0` (`main @ 334af47`), `v1.0.0` closure status, and Plan 4 recommendations.
+* [**Critical Design Review (v2.0.0)**](doc/critical_design_review_v2.md) — Updated engineering audit of `v8.12.0` (`main @ 334af47`), CDR `v1.0.0` closure verification, and Plan 4 remediation waves.
 * [**Critical Design Review (v1.0.0)**](doc/critical_design_review.md) — Historical baseline audit of `v7.11.0` and modernization roadmap.
-* [**Engineering Plans**](plans/plan_1_swm_hardening_and_modernization.md) — Active roadmap toward `v8.0.0` (Vite + Tailwind + reconfigurable card dashboard + GitHub Pages).
+* [**Engineering Plans**](plans/README.md) — Active roadmap ([**Plan 4**](plans/plan_4_cdr_v2_remediation.md): Waves A–B complete at `v8.14.0`, Waves C–D planned; historical [**Plan 1**](plans/plan_1_swm_hardening_and_modernization.md) complete at `v8.2.0`).
+* [**Engineering Charter**](AGENTS.md) & [**Changelog**](CHANGELOG.md) — Repository architecture rules, tiered docs discipline, and SemVer release history.
 
 ## **✨ Key Features**
 
@@ -61,44 +62,33 @@ This version marks a significant milestone, converging distinct monitoring track
 
 ## **🛠 Technology Stack**
 
-* **Core:** HTML5, CSS3, Vanilla JavaScript (ES6+).  
-* **Architecture:** **Symmetric MVC** (Model-View-Controller).  
-  * *Models* handle physics and data parsing.  
-  * *Views* handle the "Flight Deck" visualization.  
-  * *Controller* manages the Time Bridge between Live and Simulated states.  
+* **Core & Build:** HTML5, Vanilla ES6+ modules, **Vite 6**, **Tailwind CSS v4**, PWA Service Worker (`public/sw.js`).
+* **Testing & Quality:** **Vitest 3** (`jsdom` + `tests/setup.js`), offline API fixtures, `scripts/check_secrets.py`, `scripts/verify_docs.py`.
+* **Architecture:** **Symmetric MVC** (Model-View-Controller) with dirty-flag selective rendering (`src/core/store.js`).
+  * *Models* (`src/models/`) handle fetching (`fetchWithTimeout`), normalization, and physics.
+  * *Views* (`src/views/`) handle the "Flight Deck" DOM & SVG visualization.
+  * *Controller / Registry* (`src/main.js`, `src/core/card-registry.js`, `src/ui/settings-controller.js`) manages timers, Time Bridge, and layout presets.
 * **Data Sources:**  
-  * [**NOAA SWPC**](https://www.swpc.noaa.gov/)**:** Real-time solar wind/magnetic field.  
-  * [**NASA DONKI**](https://kauai.ccmc.gsfc.nasa.gov/DONKI/)**:** CME and Enlil Simulation data.  
-  * [**Open-Meteo**](https://open-meteo.com/)**:** Local weather/cloud cover.  
-  * [**SunCalc**](https://github.com/mourner/suncalc)**:** Celestial calculations.
+  * [**NOAA SWPC**](https://www.swpc.noaa.gov/)**:** Real-time solar wind/IMF, Kp forecast, GOES X-ray, HPI, and OVATION aurora oval.
+  * [**NASA DONKI**](https://kauai.ccmc.gsfc.nasa.gov/DONKI/)**:** CME and WSA-Enlil Simulation data.
+  * [**Open-Meteo**](https://open-meteo.com/)**:** 4-model (`gfs_seamless`, `ecmwf_ifs025`, `icon_seamless`, `gem_seamless`) 15-minute/hourly sky consensus.
+  * [**SunCalc**](https://github.com/mourner/suncalc)**:** Celestial twilight, solar/lunar arcs, and illumination calculations.
 
-## **🔮 Roadmap (Future Vectors)**
+## **🔮 Roadmap (Active Plan 4 Vectors)**
 
-The **Space Weather Monitor** is evolving per [`plans/plan_1_swm_hardening_and_modernization.md`](plans/plan_1_swm_hardening_and_modernization.md) toward a **Personal Weather Station & Sky Observatory Dashboard** (`v8.0.0+`):
+Roadmap execution is tracked in [`plans/plan_4_cdr_v2_remediation.md`](plans/plan_4_cdr_v2_remediation.md) (`Waves A–B` complete at `v8.14.0`):
 
-* **Reconfigurable Card Dashboard:** Selectable cards across Local Weather / PWS hardware, Space Weather, and Astronomical Events with saved workspace profiles (standalone mobile/GitHub Pages + PC dashboard).
-* **Hemispheric Power Index (HPI) & OVATION:** Real-time auroral oval energy deposition and viewing probability.
-* **The Long Watch (Solar Cycles):** Strategic tracking of the 11-year solar cycle, sunspots, and flare trends.
-* **Sky Watch & AI Brief:** Dark-sky astronomical events (meteor showers, eclipses, planetary alignments) plus an opt-in AI Sky & Aurora Brief summarizing viewing likelihood.
+* **Completed Foundations (`v8.0.0`–`v8.14.0`):** Vite/Tailwind modularization, 17-card Card Registry, HPI & OVATION oval, Sky Watch events, Sky Panorama + Auto Day/Night photo lighting & horizon CLI, 4-model 15-minute weather consensus, Plan 3 LIVE CME prioritization, and CDR `v2.0.0` Waves A–B remediation.
+* **Wave C (Planned — Observed Sky Ground Truth):** Optional nearest NWS/METAR (`api.weather.gov`) airport observation line on Viewing Conditions and/or manual `"Report Local Sky"` override.
+* **Wave D (Planned — Structural Refactor & Linting):** Split `swm-view-telemetry.js` and `swm-view-sky.js`, and add ESLint to `npm run verify`.
 
-## **🤝 Development History & AI Collaboration**
+## **🤝 Development Workflow & AI Collaboration**
 
-This project utilizes a unique **"Flight Director"** development workflow between the Human Architect and **Gemini** (Google AI).
+SWM uses a repository-native engineering workflow defined in [`AGENTS.md`](AGENTS.md):
 
-### **The Collaboration Protocol**
-
-We operate under a strict **"Golden Session" Protocol**:
-
-1. **Forward Baseline Strategy:** Version numbers are immutable. We never "patch" a file; we iterate forward (e.g., v7.10 \-\> v7.11).  
-2. **Context Preservation:** We utilize a "Startup Prompt" that acts as a handshake, establishing the AI's role as "Lead Engineer" and the Human's role as "Flight Director."
-
-### **"Application DNA" (Manifesto.js)**
-
-To solve the "Context Window" problem, the application carries its own history:
-
-* **The Manifesto:** A specialized file (manifesto.js) embedded in the app.  
-* It contains the **Architectural Constitution** (Design Patterns, CSS Rules, Physics Profiles).  
-* This allows the AI to "read the mind" of the application instantly at the start of any new session, ensuring architectural consistency across months of development.
+* **Architectural Charter & Context:** [`AGENTS.md`](AGENTS.md), `.agents/hyper-context-anchor.md`, and `.agents/session_handoff.md` provide a compact architectural baseline and rolling handoff state without bloating the production bundle.
+* **On-Demand Skills & Quality Gates:** `.agents/skills/` houses standard runbooks (`swm-release-verify`, `swm-horizon-panorama`, `swm-api-diagnostics`), backed by `npm run verify` (Vitest, Vite build, secret scan, and doc link verification).
+* **Historical Origin:** The original December 2025 "Golden Session" web-chat prompts and `manifesto.js` workflow are preserved for reference under [`doc/archive/protocol/`](doc/archive/protocol/).
 
 ## **🚀 Getting Started**
 

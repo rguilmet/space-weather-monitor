@@ -4,6 +4,24 @@ All notable changes to **Space Weather Monitor (SWM)** will be documented in thi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.14.0] - 2026-12-05
+
+### Added
+- **Cross-Project `.agents/` Context & Skills:** Added tracked, secret-scanned `.agents/hyper-context-anchor.md`, `.agents/session_handoff.md`, `.agents/archive/README.md`, and 3 runbook skills under `.agents/skills/` (`swm-release-verify`, `swm-horizon-panorama`, `swm-api-diagnostics`), and updated `AGENTS.md` with tiered documentation sync, model-transition rule audit, code preservation, and escalation discipline.
+- **Test Setup & Split Coverage (`tests/setup.js`, `tests/plan4-wave-b.test.js`):** Added deterministic in-memory `localStorage` Vitest setup (eliminating jsdom `[Storage]` stderr warnings), split `tests/plan2-card-ux.test.js` into 4 focused suites (`plan2-card-ux`, `weather-viewing-conditions`, `hud-and-plan3-cme`, `sky-photo-lighting`), and added regression tests for `public/sw.js` key scrubbing and `MODULE_MANIFEST` coverage.
+
+### Changed
+- **Documentation, Manifest & Release Sync:** Updated `README.md` (`v8.14.0` baseline and repo-native workflow), `plans/README.md` (`Plan 1` marked Complete), `src/config/swm-config.js` `MODULE_MANIFEST` (`30` modules aligned to `APP_VERSION`), and expanded `scripts/verify_docs.py` (`v1.1.0`) to check `16` active Markdown documents; cut annotated SemVer Git tags `v8.1.0`–`v8.14.0`.
+
+### Removed
+- **Dead CSS (`src/styles/main.css`):** Removed unused `.btn-ai` and `.dynamic-time` rules.
+
+### Fixed
+- **Runner Warning (`scripts/verify.mjs`):** Replaced `{ shell: true }` invocation with `process.env.npm_execpath` / Windows `cmd.exe` fallback to eliminate Node `DEP0190` deprecation warnings.
+
+### Security
+- **Service Worker Cache Key Scrub (`public/sw.js`):** Added `toSafeCacheKey()` to strip `api_key`, `apikey`, `key`, and `token` query parameters before writing or matching entries in Cache Storage while keeping outbound API requests intact.
+
 ## [8.13.0] - 2026-12-05
 
 ### Added

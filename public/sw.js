@@ -1,6 +1,17 @@
-const CACHE_NAME = 'swm-v8.2.0';
+const CACHE_NAME = 'swm-v8.14.0';
 const STATIC_SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 const API_HOSTS = ['services.swpc.noaa.gov', 'api.nasa.gov', 'api.open-meteo.com'];
+const SENSITIVE_PARAMS = new Set(['api_key', 'apikey', 'key', 'token']);
+
+function toSafeCacheKey(requestUrl) {
+  const safeUrl = new URL(requestUrl.href);
+  for (const param of [...safeUrl.searchParams.keys()]) {
+    if (SENSITIVE_PARAMS.has(param.toLowerCase())) {
+      safeUrl.searchParams.delete(param);
+    }
+  }
+  return safeUrl.toString();
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -26,17 +37,18 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
   if (API_HOSTS.includes(url.hostname)) {
+    const cacheKey = toSafeCacheKey(url);
     // Network-first with offline cache fallback for live telemetry
     event.respondWith(
       fetch(request)
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+            caches.open(CACHE_NAME).then((cache) => cache.put(cacheKey, copy));
           }
           return res;
         })
-        .catch(() => caches.match(request))
+        .catch(() => caches.match(cacheKey))
     );
     return;
   }

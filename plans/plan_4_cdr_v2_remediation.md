@@ -1,6 +1,6 @@
 # Plan 4: CDR `v2.0.0` Remediation & Sky Truth Enhancements
 
-**Status:** Wave A Complete (`v8.13.0`) • Waves B–D Planned  
+**Status:** Waves A–B Complete (`v8.14.0`) • Waves C–D Planned  
 **Source Audit:** [`../doc/critical_design_review_v2.md`](../doc/critical_design_review_v2.md) (`v2.0.0`)  
 **Baseline:** `main @ 334af47` (`v8.12.0`)
 
@@ -17,33 +17,17 @@
 - **`F-2`, `F-5`, `F-6` Fetch Scheduling & Timestamp Integrity (`src/main.js`, `src/models/swm-model-solar.js`, `src/models/cme-model.js`, `src/ui/settings-controller.js`):** Changed background fetcher callbacks from `tick(true)` to `tick(false)` to restore dirty-flag selective rendering; gated `ts-cme-raw`, `ts-solar`, and location-change `ts-weather` footer timestamps on actual fetch success; increased `CONFIG.REFRESH_RATES.LOCAL_WEATHER` to `1800000` (30m fallback alongside 15m rollover sync).
 - **Gate (`v8.13.0`):** `tests/plan4-wave-a.test.js`, full `npm run verify`, and live Open-Meteo `minutely_15` smoke check.
 
-### Wave B — Repo, Test & Doc Sync *(Planned)*
+### Wave B (`v8.14.0`) — Repo, Test & Doc Sync ✅ Complete
 
-- **Cross-Project `.agents/` & Skills Support (aligned with `RTK_Rover`):**
-  - Add `.agents/hyper-context-anchor.md` *(hyphens, ~25–35 lines, no YAML frontmatter)* mirroring `RTK_Rover`'s ultra-dense single-page layout: `# Hyper-Context Anchor: Space Weather Monitor (`vX.Y.Z`)` followed by 4 tight bullet groups:
-    1. **Core Stack, APIs & Cadences** (Symmetric MVC data flows, NASA DONKI, NOAA SWPC solar wind / HPI / OVATION, Open-Meteo 4-model `minutely_15=`/`hourly=` consensus, poll intervals).
-    2. **UI, Card Deck & Config Architecture** (`card-registry.js`, `store.js` dirty flags, `safeStorage` keys, `swm-config.js` single-source thresholds).
-    3. **Hard Roadblocks (Zero-Tolerance):** numbered invariants (strict CSP / no inline `on*=`, `escapeHtml()` + `safeExternalUrl()`, CSV formula neutralization, model/view separation, `safeStorage` boundary, no secrets/personal coordinates/user paths).
-    4. **Build, Verification & Git Gates:** exact PowerShell 5.1 verification commands (`npm run verify`, `check_secrets.py`, `verify_docs.py`), repo ownership, and active plan links.
-  - Add `.agents/session_handoff.md` *(underscore — matches `RTK_Rover`, ~45–60 lines, no YAML frontmatter)* with `# Session Handoff & Context Baseline`, key-value metadata block (`Last Updated`, `Baseline` version/`HEAD`/test count/build status, script versions, shell note), and 4 sections:
-    1. `## 1. Completed Verification Milestones`
-    2. `## 2. Active Workspace State & Cleanups (`YYYY-MM-DD`)`
-    3. `## 3. Immediate Next Priorities`
-    4. `## 4. Authoritative Reference Links` (relative links to `CHANGELOG.md`, active/archived `plans/`, `doc/`, `AGENTS.md`, `hyper-context-anchor.md`).
-  - Reserve `.agents/archive/` for retiring historical one-off prompts or reviews out of active context (matches `RTK_Rover/.agents/archive/`).
-  - Add repo-local `.agents/skills/<skill-name>/SKILL.md` runbooks *(YAML frontmatter `name` + `description`, imperative numbered sections, optional `scripts/` subfolder; mirrors `Arduino/.agents/skills/` inside this standalone repo for automatic workspace discovery)*:
-    - `swm-release-verify` — version bump (`package.json`), MVC/CSP/XSS/storage pre-flight audit, `npm run verify` gate, tiered doc sync, annotated SemVer Git tag & push.
-    - `swm-horizon-panorama` — end-to-end horizon silhouette and 360° panorama photo workflow via `scripts/build_horizon_panorama.py` (keeping personal photos under `.gitignore`'d `images/panorama/`).
-    - `swm-api-diagnostics` *(optional)* — live feed triage and offline fixture verification for NASA DONKI, NOAA SWPC, and Open-Meteo 4-model `minutely_15=` consensus.
-  - Update `AGENTS.md` with cross-project rules distilled from `RTK_Rover`:
-    - Session start/wrap-up references to `.agents/hyper-context-anchor.md` and `.agents/session_handoff.md`.
-    - **Tiered Documentation Sync Cadence:** routine patch (`vX.Y.Z`) updates `CHANGELOG.md`, `README.md` version badge, and only directly affected domain docs (skip `.agents/*.md`); minor (`vX.Y.0`) / architectural updates also sync `README.md`, `doc/`, `plans/`, and `MODULE_MANIFEST`; update `.agents/*.md` only at milestone boundaries or session handoffs — **never duplicate `CHANGELOG.md` inside `.agents/`**.
-    - **Model-Transition Rule Audit** (prune obsolete model-specific workarounds; promote recurring multi-step workflows into `.agents/skills/`), **Code Preservation & Chat Token Discipline** (zero `// ...` truncation placeholders in edits, preserve inline comments), and **Escalation Gate** (return to Plan Mode if `npm run verify` fails twice on the same issue or an unexpected architectural conflict arises).
-  - **Git-Tracking Policy *(confirm before Wave B execution)*:** `RTK_Rover` lists `.agents/` in `.gitignore` (local-only, allowing machine-specific paths/ports), whereas SWM tracks `AGENTS.md` in Git. Choose: **(A, Recommended)** track sanitized `.agents/` (zero user paths, keys, or personal coordinates, gated by `scripts/check_secrets.py`), **(B)** `.gitignore` `.agents/` to match `RTK_Rover`, or **(C)** hybrid (track `.agents/skills/` + `hyper-context-anchor.md`, ignore `session_handoff.md` + `archive/`).
-- Expand `scripts/verify_docs.py` `MD_FILES` (currently hardcoded to 6 files, omitting `doc/critical_design_review_v2.md`, `plans/plan_2_*.md`, `plans/plan_3_*.md`, `plans/plan_4_*.md`, and any tracked `.agents/*.md`) so all active relative Markdown links are checked.
-- Sync `README.md`, `plans/README.md` (`Plan 1` completion status), and `src/config/swm-config.js` `MODULE_MANIFEST`.
-- Strip dead `.btn-ai` / `.dynamic-time` CSS from `src/styles/main.css`.
-- Strip `api_key` query parameters from `public/sw.js` cache keys; resolve Node `DEP0190` in `scripts/verify.mjs`; silence jsdom `localStorage` test stderr spam with Vitest `setupFiles`; un-nest/split `tests/plan2-card-ux.test.js`; create annotated SemVer Git tags.
+- **Cross-Project `.agents/` & Skills Support (Option A — tracked sanitized `.agents/`):**
+  - Added `.agents/hyper-context-anchor.md` *(hyphens, no YAML frontmatter)* and `.agents/session_handoff.md` *(underscore, no YAML frontmatter)* plus `.agents/archive/README.md` matching `RTK_Rover` conventions, gated cleanly by `scripts/check_secrets.py`.
+  - Created all 3 repo-local skills under `.agents/skills/`: `swm-release-verify`, `swm-horizon-panorama`, and `swm-api-diagnostics`.
+  - Updated `AGENTS.md` with session start/wrap-up links, `.agents/skills/` index, Tiered Documentation Sync Cadence, Model-Transition Rule Audit, Code Preservation & Chat Token Discipline, and the Escalation Gate.
+- **Security, Tooling & Test Hygiene:**
+  - Scrubbed sensitive query params (`api_key`, `apikey`, `key`, `token`) via `toSafeCacheKey()` in `public/sw.js`.
+  - Replaced `{ shell: true }` in `scripts/verify.mjs` to eliminate Node `DEP0190`; expanded `scripts/verify_docs.py` (`v1.1.0`) to check all 16 active Markdown docs, plans, `.agents/`, and skill files.
+  - Added `tests/setup.js` in `vite.config.js` to provide in-memory `localStorage` cleanly without Node/jsdom `[Storage]` stderr warnings; un-nested and split `tests/plan2-card-ux.test.js` (`34` tests) across `plan2-card-ux.test.js` (`16`), `weather-viewing-conditions.test.js` (`7`), `hud-and-plan3-cme.test.js` (`8`), and `sky-photo-lighting.test.js` (`3`), plus `tests/plan4-wave-b.test.js` (`3`).
+- **Docs, Manifest, CSS & Tags:** Synced `README.md`, `plans/README.md` (`Plan 1` marked Complete), `src/config/swm-config.js` `MODULE_MANIFEST` (`30` modules at `APP_VERSION`), stripped dead `.btn-ai` / `.dynamic-time` rules from `src/styles/main.css`, and cut annotated SemVer tags `v8.1.0`–`v8.14.0`.
 
 ### Wave C — Optional Observed Sky Ground Truth *(Planned)*
 
