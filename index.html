@@ -15,7 +15,7 @@
       <div class="text-center md:text-left">
         <div class="flex items-baseline justify-center md:justify-start gap-3 flex-wrap">
           <h1 class="text-4xl md:text-5xl font-extrabold text-green-400">Space Weather Monitor</h1>
-          <span id="app-version-badge" class="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-gray-800/90 text-blue-300 border border-gray-700 tracking-wide">v8.1.2</span>
+          <span id="app-version-badge" class="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-gray-800/90 text-blue-300 border border-gray-700 tracking-wide">%APP_VERSION%</span>
         </div>
         <p class="text-lg text-gray-400 mt-2">Dynamic Conditions for Northern Lights Visibility</p>
       </div>
@@ -101,7 +101,7 @@
       </div>
     </div>
 
-    <div id="card-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4 mb-4">
+    <div id="card-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
       <div id="kp-container" data-card-id="kp" class="h-full min-h-card"></div>
       <div id="bz-container" data-card-id="bz" class="h-full min-h-card"></div>
       <div id="bt-container" data-card-id="bt" class="h-full min-h-card"></div>
@@ -111,18 +111,18 @@
       <div id="solar-container" data-card-id="solar-cycle" class="h-full min-h-card"></div>
       <div id="aurora-power-container" data-card-id="aurora-power" class="h-full min-h-card"></div>
       <div id="propagation-container" data-card-id="l1-transit" class="h-full min-h-card"></div>
-      <div id="local-conditions-container" data-card-id="local-weather" class="h-full min-h-card"></div>
     </div>
 
-    <div id="astro-grid" class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4 mb-10">
+    <div id="astro-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-10">
       <div id="sun-container" data-card-id="sun" class="h-full"></div>
       <div id="moon-container" data-card-id="moon" class="h-full"></div>
+      <div id="local-conditions-container" data-card-id="local-weather" class="h-full min-h-card"></div>
       <div id="sky-watch-container" data-card-id="sky-watch" class="h-full"></div>
     </div>
 
     <footer class="text-center text-gray-400 text-sm mt-10 pb-10 border-t border-gray-800 pt-6">
       <p class="text-[10px] text-gray-600 leading-tight text-center">
-        &copy; 2025–2026 Roland Guilmet &amp; Contributors &bull; <span id="footer-version" class="font-mono text-gray-500">v8.1.2</span><br>
+        &copy; 2025–2026 Roland Guilmet &amp; Contributors &bull; <span id="footer-version" class="font-mono text-gray-500">%APP_VERSION%</span><br>
         <span class="block mt-1">Static Client-Side Execution &bull; Privacy-First Local Storage</span>
       </p>
     </footer>

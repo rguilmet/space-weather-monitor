@@ -4,6 +4,23 @@ All notable changes to **Space Weather Monitor (SWM)** will be documented in thi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.2.0] - 2026-12-05
+
+### Added
+- **Single-Source Versioning (`vite.config.js`, `package.json`, `index.html`, `public/sw.js`, `src/config/swm-config.js`):** Injected `__APP_VERSION__`, `__APP_BUILD_DT__`, `%APP_VERSION%` HTML substitution, and `dist/sw.js` cache stamp directly from `package.json` at build time.
+- **One-Command Verification Pipeline (`scripts/verify.mjs`, `package.json`, `.github/workflows/ci.yml`):** Added `npm run verify` executing Vitest, Vite build, `scripts/check_secrets.py`, and `scripts/verify_docs.py` sequentially for identical local and CI verification.
+- **Sectioned Card Manager UI (`src/views/swm-view-chrome.js`, `src/core/card-registry.js`):** Grouped **Customize Cards** under Hero (`hero`), Space Weather Telemetry Grid (`grid`), and Wide Celestial & Local Row (`astro`) headers, omitting move arrows on Hero cards and disabling out-of-bounds `↑` / `↓` buttons.
+- **AI Collaboration Charter & Token Hygiene (`AGENTS.md`, `doc/archive/`):** Archived legacy December 2025 `protocol/` and `examples/` folders into `doc/archive/`, updated `AGENTS.md` architecture references (`src/main.js`, `src/core/store.js`, `src/ui/settings-controller.js`, `src/utils/time.js`), and documented skip-reading targets (`package-lock.json`, `dist/`, `doc/archive/`, `doc/*.pdf`).
+
+### Changed
+- **Balanced 3x3 Telemetry Grid & 2x2 Wide Celestial/Local Row (`index.html`, `src/core/card-registry.js`):**
+  - Locked `#card-grid` to `grid-cols-1 md:grid-cols-2 lg:grid-cols-3` (9 space weather cards = 3 full rows x 3 columns, eliminating the orphaned 10th-card gap at desktop widths).
+  - Moved `local-weather` (`#local-conditions-container`) into `#astro-grid` alongside `sun`, `moon`, and `sky-watch`, locked to `grid-cols-1 lg:grid-cols-2` (2 wider cards per row on desktop, stacking 1-wide on mobile).
+- **Modular Source Decomposition:** Extracted `src/models/swm-simulator.js` from `src/models/swm-model.js`, `src/views/swm-charts.js` from `src/views/swm-view-telemetry.js`, and `src/ui/settings-controller.js` from `src/main.js` with full backward-compatible re-exports.
+
+### Fixed
+- **Card Reordering Jumps (`src/core/card-registry.js`):** Fixed `_normalizeLayout()` appending new/migrated cards at the end of `order` across section boundaries; saved layouts now normalize into strictly contiguous `hero -> grid -> astro` buckets so `↑` / `↓` moves swap adjacent cards predictably within their section.
+
 ## [8.1.2] - 2026-12-05
 
 ### Fixed

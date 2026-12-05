@@ -2,39 +2,50 @@
 
 This file defines the repository-native engineering, security, and AI collaboration standards for **Space Weather Monitor (SWM)**, incorporating lessons from `RTK-Rover`, `Magnetic_Field_Scanner`, and `Field_Instrument_Core`.
 
-*(Historical note: `protocol/` and `examples/` preserve the original December 2025 "Golden Session" web-chat workflow as an archive and are superseded by this document and `plans/`.)*
+*(Historical note: [doc/archive/protocol/](doc/archive/protocol/) and [doc/archive/examples/](doc/archive/examples/) preserve the original December 2025 "Golden Session" web-chat workflow as an archive and are superseded by this document and `plans/`.)*
 
 ---
 
 ## 1. Architecture & Design Principles
 
 * **Symmetric MVC & Modular Cards:**
-  * **Models** (`swm-model*.js`, `cme-model.js`) handle data fetching, normalization, and physics only — **never** access the DOM or `localStorage` directly inside models.
-  * **Views** (`swm-view-*.js`, `cme-view.js`) handle rendering only — **never** fetch network data or mutate model state.
-  * **Controller** (`swm-controller.js`) owns orchestration, timers, persistence hydration, and explicit dependency injection into models and views.
-* **Single-Stream Temporal Symmetry:** Live Mode and Simulation/Test Mode share the same upstream 30-day data stream and pass through the same time authority (`TimeManager`).
-* **Config-Driven Vocabulary:** Thresholds, color mappings, and trend labels live in `swm-config.js` (`VISUAL_LANGUAGE_CONFIG`, `KPI_COLOR_MAP`, `WEATHER_CONFIG`), not scattered magic numbers.
-* **Safe Persistence Boundary:** All `localStorage` reads/writes must go through `safeStorage` so the app continues operating cleanly in restricted/stateless browser contexts.
+  * **Models** (`src/models/*.js`: `swm-model*.js`, `swm-simulator.js`, `cme-model.js`) handle data fetching, normalization, and physics only — **never** access the DOM or `localStorage` directly inside models.
+  * **Views** (`src/views/*.js`: `swm-view-*.js`, `swm-charts.js`, `cme-view.js`) handle rendering only — **never** fetch network data or mutate model state.
+  * **Bootstrap & State** (`src/main.js`, `src/core/store.js`, `src/core/card-registry.js`, `src/ui/settings-controller.js`) own orchestration, timers, persistence hydration, modal/layout controls, and explicit dependency injection into models and views.
+* **Single-Stream Temporal Symmetry:** Live Mode and Simulation/Test Mode share the same upstream 30-day data stream and pass through the same time utilities (`src/utils/time.js`).
+* **Config-Driven Vocabulary:** Thresholds, color mappings, and trend labels live in `src/config/swm-config.js` (`VISUAL_LANGUAGE_CONFIG`, `KPI_COLOR_MAP`, `WEATHER_CONFIG`), not scattered magic numbers.
+* **Safe Persistence Boundary:** All `localStorage` reads/writes must go through `safeStorage` (`src/utils/storage.js`) so the app continues operating cleanly in restricted/stateless browser contexts.
 
 ---
 
-## 2. Security & Privacy Rules (Mandatory)
+## 2. Repository Map & Token Hygiene
+
+* **Active Codebase:**
+  * `src/config/` (`swm-config.js`), `src/core/` (`store.js`, `card-registry.js`), `src/ui/` (`settings-controller.js`), `src/utils/` (`sanitize.js`, `storage.js`, `time.js`)
+  * `src/models/` (domain feeds + `swm-simulator.js`), `src/views/` (DOM cards + `swm-charts.js`), `src/diagnostics/` (`swm-diagnostics.js`)
+  * `tests/` (Vitest suites + offline fixtures in `tests/fixtures/`), `scripts/` (`verify.mjs`, `check_secrets.py`, `verify_docs.py`)
+* **Skip Reading (unless explicitly needed):** Do not read `package-lock.json` (~95 KB), generated `dist/`, `doc/archive/`, or binary PDFs in `doc/*.pdf` (~1.1 MB).
+* **Surgical Inspection:** Search for symbols first (`Select-String` / `rg -n`), then read only targeted line ranges (`StartLine`–`EndLine`).
+
+---
+
+## 3. Security & Privacy Rules (Mandatory)
 
 1. **No Secrets or Personal Coordinates in Tracked Files:**
    * Never commit API keys, tokens, private home GPS coordinates, or local user filesystem paths (`C:\Users\<name>\...`, `file:///...`).
    * Keep user-specific patterns in unversioned `.secrets.local` (see `sample.secrets.local`).
    * Run `python scripts/check_secrets.py` before pushing; install the `pre-push` hook via `python scripts/install_git_hooks.py`.
 2. **XSS & Output Safety:**
-   * Never interpolate untrusted external API strings (e.g., NASA DONKI `note`, `link`, `sourceLocation`) into `innerHTML` without HTML escaping and `https:` URL validation.
+   * Never interpolate untrusted external API strings (e.g., NASA DONKI `note`, `link`, `sourceLocation`) into `innerHTML` without `escapeHtml()` and `safeExternalUrl()` (`src/utils/sanitize.js`).
    * Never inject API keys into DOM `<a>` `href` attributes.
-   * Neutralize CSV spreadsheet formula prefixes (`=`, `+`, `-`, `@`, `\t`, `\r`) before quoting in `swm-diagnostics.js`.
+   * Neutralize CSV spreadsheet formula prefixes (`=`, `+`, `-`, `@`, `\t`, `\r`) before quoting in `src/diagnostics/swm-diagnostics.js`.
 
 ---
 
-## 3. Git, Versioning & Verification Discipline
+## 4. Git, Versioning & Verification Discipline
 
-* **Surgical Edits over Full-File Regeneration:** Use targeted diffs on existing files. Never burn SemVer numbers on intermediate retries or duplicate versioned `.html` filenames.
-* **Semantic Versioning & Changelog:** Bump versions per SemVer on releases and record user-visible changes in `CHANGELOG.md`.
+* **Surgical Edits over Full-File Regeneration:** Use targeted diffs on existing files. Bump `"version"` in `package.json` as the single source of truth (injected at build time by `vite.config.js`).
+* **Semantic Versioning & Changelog:** Record user-visible changes in `CHANGELOG.md`.
 * **Verification Before Done:**
-  * Run `npm test`, `npm run build`, `python scripts/check_secrets.py`, and `python scripts/verify_docs.py` after edits and report exact observed pass/fail output.
+  * Run `npm run verify` (runs `npm test`, `npm run build`, `python scripts/check_secrets.py`, and `python scripts/verify_docs.py`) after edits and report exact observed pass/fail output.
   * Track roadmap work in `plans/` and archive completed plans to `plans/archive/`.

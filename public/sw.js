@@ -1,4 +1,4 @@
-const CACHE_NAME = 'swm-v8.1.2';
+const CACHE_NAME = 'swm-v8.2.0';
 const STATIC_SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 const API_HOSTS = ['services.swpc.noaa.gov', 'api.nasa.gov', 'api.open-meteo.com'];
 

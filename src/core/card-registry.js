@@ -9,6 +9,14 @@ export const CARD_CATEGORIES = [
   { id: 'ai-brief', label: 'AI Sky Brief (Planned)' },
 ];
 
+export const SECTION_ORDER = ['hero', 'grid', 'astro'];
+
+export const CARD_SECTIONS = [
+  { id: 'hero', label: 'Hero Flight Deck (Visibility Only)', reorderable: false },
+  { id: 'grid', label: 'Space Weather Telemetry Grid (3 per row)', reorderable: true },
+  { id: 'astro', label: 'Wide Celestial & Local Row (2 per row)', reorderable: true },
+];
+
 export const DEFAULT_CARDS = [
   { id: 'tactical-hud', title: 'Tactical HUD & CME Summary', category: 'space-weather', section: 'hero', defaultEnabled: true },
   { id: 'north-scope', title: 'Horizon Aurora Scope', category: 'space-weather', section: 'hero', defaultEnabled: true },
@@ -22,12 +30,13 @@ export const DEFAULT_CARDS = [
   { id: 'solar-cycle', title: 'Solar Cycle (X-Ray / SSN / F10.7)', category: 'space-weather', section: 'grid', defaultEnabled: true },
   { id: 'aurora-power', title: 'Hemispheric Power (HPI) & OVATION', category: 'space-weather', section: 'grid', defaultEnabled: true },
   { id: 'l1-transit', title: 'L1 to Earth Transit', category: 'space-weather', section: 'grid', defaultEnabled: true },
-  { id: 'local-weather', title: 'Local Conditions (Weather)', category: 'local-weather', section: 'grid', defaultEnabled: true },
   { id: 'sun', title: 'Sun Data (Twilight & Daylight)', category: 'astro', section: 'astro', defaultEnabled: true },
   { id: 'moon', title: 'Moon Data (Phase & Interference)', category: 'astro', section: 'astro', defaultEnabled: true },
+  { id: 'local-weather', title: 'Local Conditions (Weather)', category: 'local-weather', section: 'astro', defaultEnabled: true },
   { id: 'sky-watch', title: 'Sky Watch (Meteor Showers & Dark Windows)', category: 'astro', section: 'astro', defaultEnabled: true },
 ];
 
+const CARD_META_MAP = new Map(DEFAULT_CARDS.map((c) => [c.id, c]));
 const KNOWN_IDS = new Set(DEFAULT_CARDS.map((c) => c.id));
 
 export const LAYOUT_PRESETS = {
@@ -39,12 +48,12 @@ export const LAYOUT_PRESETS = {
   'compact-tactical': {
     id: 'compact-tactical',
     label: 'Compact Tactical',
-    enabled: ['tactical-hud', 'north-scope', 'cme-radar', 'kp', 'bz', 'speed', 'aurora-power', 'local-weather'],
+    enabled: ['tactical-hud', 'north-scope', 'cme-radar', 'kp', 'bz', 'speed', 'local-weather', 'sky-watch'],
   },
   'local-sky': {
     id: 'local-sky',
     label: 'Local Sky & PWS Foundation',
-    enabled: ['tactical-hud', 'local-weather', 'kp', 'solar-cycle', 'sun', 'moon', 'sky-watch'],
+    enabled: ['tactical-hud', 'kp', 'solar-cycle', 'aurora-power', 'sun', 'moon', 'local-weather', 'sky-watch'],
   },
 };
 
@@ -69,13 +78,26 @@ function _normalizeLayout(raw) {
     ? DEFAULT_CARDS.filter((c) => c.defaultEnabled && !savedOrderSet.has(c.id) && !savedEnabledSet.has(c.id)).map((c) => c.id)
     : [];
 
-  const orderSet = new Set(rawOrder);
-  for (const id of def.order) {
-    if (!orderSet.has(id)) {
-      rawOrder.push(id);
-      orderSet.add(id);
+  // Group card order strictly by section so cards never interleave or jump across sections
+  const buckets = { hero: [], grid: [], astro: [] };
+  const seen = new Set();
+  for (const id of rawOrder) {
+    if (seen.has(id)) continue;
+    const sec = CARD_META_MAP.get(id)?.section;
+    if (sec && buckets[sec]) {
+      buckets[sec].push(id);
+      seen.add(id);
     }
   }
+  for (const id of def.order) {
+    if (seen.has(id)) continue;
+    const sec = CARD_META_MAP.get(id)?.section;
+    if (sec && buckets[sec]) {
+      buckets[sec].push(id);
+      seen.add(id);
+    }
+  }
+  const groupedOrder = SECTION_ORDER.flatMap((sec) => buckets[sec]);
 
   const presetId =
     typeof raw.presetId === 'string' && (raw.presetId === 'custom' || LAYOUT_PRESETS[raw.presetId])
@@ -104,9 +126,9 @@ function _normalizeLayout(raw) {
   }
 
   const enabledSet = new Set(rawEnabled);
-  const orderedEnabled = rawOrder.filter((id) => enabledSet.has(id));
+  const orderedEnabled = groupedOrder.filter((id) => enabledSet.has(id));
 
-  return { presetId, order: rawOrder, enabled: orderedEnabled };
+  return { presetId, order: groupedOrder, enabled: orderedEnabled };
 }
 
 export function createCardRegistry(storage = safeStorage) {
@@ -177,13 +199,10 @@ export function createCardRegistry(storage = safeStorage) {
   function moveCard(cardId, delta) {
     const idx = layout.order.indexOf(cardId);
     if (idx === -1 || !Number.isInteger(delta) || delta === 0) return false;
-    const cardMeta = DEFAULT_CARDS.find((c) => c.id === cardId);
-    if (!cardMeta) return false;
+    const cardMeta = CARD_META_MAP.get(cardId);
+    if (!cardMeta || cardMeta.section === 'hero') return false;
 
-    const sectionIds = layout.order.filter((id) => {
-      const m = DEFAULT_CARDS.find((c) => c.id === id);
-      return m && m.section === cardMeta.section;
-    });
+    const sectionIds = layout.order.filter((id) => CARD_META_MAP.get(id)?.section === cardMeta.section);
     const secIdx = sectionIds.indexOf(cardId);
     const targetSecIdx = secIdx + delta;
     if (targetSecIdx < 0 || targetSecIdx >= sectionIds.length) return false;

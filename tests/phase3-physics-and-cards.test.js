@@ -336,3 +336,88 @@ describe('v8.1.2 Night Vision Fixed Footer Containment', () => {
     expect(css).toContain('html.night-vision #flight-deck-footer');
   });
 });
+
+describe('v8.2.0 Card Reordering, Section Grouping & 3x3/2x2 Grid Balance', () => {
+  it('groups interleaved saved layouts into hero -> grid -> astro and keeps moveCard strictly adjacent within section', () => {
+    const interleaved = [
+      'sun',
+      'kp',
+      'tactical-hud',
+      'aurora-power',
+      'moon',
+      'bz',
+      'north-scope',
+      'local-weather',
+      'sky-watch',
+    ];
+    const storage = createMemoryStorage({
+      [LAYOUT_STORAGE_KEY]: {
+        presetId: 'custom',
+        order: interleaved,
+        enabled: interleaved,
+      },
+    });
+
+    const reg = createCardRegistry(storage);
+    const cards = reg.getCards();
+    const sections = cards.map((c) => c.section);
+    // Sections must be strictly contiguous: hero*, grid*, astro*
+    const firstGrid = sections.indexOf('grid');
+    const lastGrid = sections.lastIndexOf('grid');
+    const firstAstro = sections.indexOf('astro');
+    expect(sections.slice(0, firstGrid).every((s) => s === 'hero')).toBe(true);
+    expect(sections.slice(firstGrid, lastGrid + 1).every((s) => s === 'grid')).toBe(true);
+    expect(sections.slice(firstAstro).every((s) => s === 'astro')).toBe(true);
+
+    // Moving a hero card is disallowed
+    expect(reg.moveCard('tactical-hud', 1)).toBe(false);
+
+    // Adjacent move within grid shifts by exactly 1 slot without jumping into hero or astro
+    const gridBefore = reg
+      .getCards()
+      .filter((c) => c.section === 'grid')
+      .map((c) => c.id);
+    const secondId = gridBefore[1];
+    expect(reg.moveCard(secondId, -1)).toBe(true);
+    const gridAfter = reg
+      .getCards()
+      .filter((c) => c.section === 'grid')
+      .map((c) => c.id);
+    expect(gridAfter[0]).toBe(secondId);
+    expect(gridAfter[1]).toBe(gridBefore[0]);
+  });
+
+  it('index.html uses 3-column telemetry grid (9 cards) and 2-column wide astro/local grid (4 cards)', () => {
+    const html = readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+
+    const cardGrid = doc.getElementById('card-grid');
+    const astroGrid = doc.getElementById('astro-grid');
+
+    expect(cardGrid.className).toContain('lg:grid-cols-3');
+    expect(cardGrid.className).not.toContain('2xl:grid-cols-4');
+    expect(cardGrid.querySelectorAll('[data-card-id]').length).toBe(9);
+
+    expect(astroGrid.className).toContain('lg:grid-cols-2');
+    expect(astroGrid.className).not.toContain('xl:grid-cols-3');
+    const astroIds = [...astroGrid.querySelectorAll('[data-card-id]')].map((el) => el.getAttribute('data-card-id'));
+    expect(astroIds).toEqual(['sun', 'moon', 'local-weather', 'sky-watch']);
+  });
+
+  it('SWMViewChrome.renderCardsManager renders section headers and boundary-disables move buttons cleanly', () => {
+    document.body.innerHTML = '<select id="preset-select"></select><div id="cards-manager-list"></div>';
+    const reg = createCardRegistry(createMemoryStorage());
+    SWMViewChrome.renderCardsManager(reg);
+
+    const listEl = document.getElementById('cards-manager-list');
+    expect(listEl.querySelectorAll('[data-card-section]').length).toBe(3);
+    // Hero cards must not have move buttons
+    expect(listEl.querySelector('[data-card-move="tactical-hud"]')).toBeNull();
+
+    const gridCards = reg.getCards().filter((c) => c.section === 'grid');
+    const firstGridUp = listEl.querySelector(`[data-card-move="${gridCards[0].id}"][data-delta="-1"]`);
+    const lastGridDown = listEl.querySelector(`[data-card-move="${gridCards[gridCards.length - 1].id}"][data-delta="1"]`);
+    expect(firstGridUp.disabled).toBe(true);
+    expect(lastGridDown.disabled).toBe(true);
+  });
+});

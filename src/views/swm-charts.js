@@ -1,0 +1,195 @@
+import SunCalc from 'suncalc';
+import { SPARKLINE_CONFIG } from '../config/swm-config.js';
+import { escapeHtml } from '../utils/sanitize.js';
+import { formatShortDate } from '../utils/time.js';
+import { SWMViewUtils } from './swm-view-utils.js';
+
+function _fluxToPercent(flux) {
+  if (!flux || flux <= 0) return 0;
+  const pct = ((Math.log10(flux) - -8) / (-3 - -8)) * 100;
+  return Math.max(0, Math.min(100, pct));
+}
+
+export function getSolarColorInfo(cls) {
+  if (!cls) return { hex: '#94a3b8', text: 'text-gray-400', bg: 'bg-gray-500' };
+  if (cls.startsWith('X')) return { hex: '#f87171', text: 'text-red-400', bg: 'bg-red-500' };
+  if (cls.startsWith('M')) return { hex: '#fb923c', text: 'text-orange-400', bg: 'bg-orange-500' };
+  if (cls.startsWith('C')) return { hex: '#facc15', text: 'text-yellow-400', bg: 'bg-yellow-400' };
+  if (cls.startsWith('B')) return { hex: '#60a5fa', text: 'text-blue-400', bg: 'bg-blue-500' };
+  return { hex: '#3b82f6', text: 'text-blue-500', bg: 'bg-blue-500' };
+}
+
+export function downsampleMinMax(data, targetBuckets = 150) {
+  if (!Array.isArray(data) || data.length <= targetBuckets * 2) return data || [];
+  const sampled = [];
+  const step = data.length / targetBuckets;
+  for (let i = 0; i < targetBuckets; i++) {
+    const startIdx = Math.floor(i * step);
+    const endIdx = Math.min(data.length, Math.floor((i + 1) * step));
+    if (startIdx >= endIdx) continue;
+    let minVal = Infinity;
+    let maxVal = -Infinity;
+    let minIdx = startIdx;
+    let maxIdx = startIdx;
+    for (let k = startIdx; k < endIdx; k++) {
+      const v = data[k];
+      if (v < minVal) {
+        minVal = v;
+        minIdx = k;
+      }
+      if (v > maxVal) {
+        maxVal = v;
+        maxIdx = k;
+      }
+    }
+    if (minIdx === maxIdx) {
+      sampled.push(minVal);
+    } else if (minIdx < maxIdx) {
+      sampled.push(minVal, maxVal);
+    } else {
+      sampled.push(maxVal, minVal);
+    }
+  }
+  return sampled;
+}
+
+export function generateSparklineSVG(data, color, title, fixedMin = null, fixedMax = null, metricKey = '') {
+  if (!Array.isArray(data) || data.length < 2) return '';
+
+  const sampledData = downsampleMinMax(data, 150);
+
+  const config = SPARKLINE_CONFIG[metricKey];
+  let min = Math.min(...sampledData);
+  let max = Math.max(...sampledData);
+  if (config) {
+    min = config.min;
+    max = config.max;
+  } else if (fixedMin !== null && fixedMax !== null) {
+    min = fixedMin;
+    max = fixedMax;
+  }
+
+  const range = max - min || 1;
+  const viewW = 300;
+  const viewH = 100;
+  const padding = 10;
+  const drawH = viewH - padding * 2;
+
+  let bandsSVG = '';
+  if (config && config.bands) {
+    for (const band of config.bands) {
+      const bMax = Math.min(max, band.max);
+      const bMin = Math.max(min, band.min);
+      if (bMax > bMin) {
+        const y1 = viewH - padding - ((bMax - min) / range) * drawH;
+        const y2 = viewH - padding - ((bMin - min) / range) * drawH;
+        bandsSVG += `<rect x="0" y="${y1}" width="${viewW}" height="${Math.abs(y2 - y1)}" fill="${band.color}" opacity="${band.opacity}" />`;
+      }
+    }
+  }
+
+  const pts = sampledData
+    .map((v, i) => {
+      const x = (i / (sampledData.length - 1)) * viewW;
+      const clampedV = Math.max(min, Math.min(max, v));
+      const y = viewH - padding - ((clampedV - min) / range) * drawH;
+      return `${x},${y}`;
+    })
+    .join(' ');
+
+  let thresholdLine = '';
+  if (config && config.threshold) {
+    const tY = viewH - padding - ((config.threshold - min) / range) * drawH;
+    thresholdLine = `<line x1="0" y1="${tY}" x2="${viewW}" y2="${tY}" stroke="#ffffff" stroke-width="0.5" stroke-dasharray="2,2" opacity="0.5" />`;
+  }
+
+  return `<div class="sparkline-container mb-4"><p class="text-xs-caps text-gray-400 mb-1">${escapeHtml(title)}</p><svg width="100%" height="100%" viewBox="0 0 300 100" preserveAspectRatio="none">${bandsSVG}${thresholdLine}<polyline fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" points="${pts}"/></svg></div>`;
+}
+
+export function generateKpBarChartSVG(historyData, currentTimestamp, userLocation, timezone) {
+  if (!Array.isArray(historyData) || historyData.length === 0) return '';
+
+  let nowIdx = -1;
+  if (currentTimestamp) {
+    nowIdx = historyData.findIndex((d) => {
+      if (!d || !d.time) return false;
+      const start = d.time.getTime();
+      return currentTimestamp.getTime() >= start && currentTimestamp.getTime() < start + 10800000;
+    });
+  }
+  if (nowIdx === -1) nowIdx = historyData.length - 1;
+
+  const viewW = 300;
+  const drawH = 100;
+  const barSlot = viewW / 24;
+  const barW = barSlot - 1;
+
+  let bars = '';
+  let strip = '';
+  let textLabels = '';
+
+  const getStripColor = (time) => {
+    if (!userLocation || !Number.isFinite(userLocation.latitude)) return '#475569';
+    const altDeg = SunCalc.getPosition(time, userLocation.latitude, userLocation.longitude).altitude * (180 / Math.PI);
+    if (altDeg > 6) return '#facc15';
+    if (altDeg > 0) return '#fb923c';
+    if (altDeg > -6) return '#94a3b8';
+    if (altDeg > -12) return '#475569';
+    if (altDeg > -18) return '#1e293b';
+    return '#090d16';
+  };
+
+  const fixedNowSlot = 7;
+  for (let i = 0; i < 24; i++) {
+    const d = historyData[nowIdx - fixedNowSlot + i];
+    if (!d) continue;
+    const x = i * barSlot;
+    const safeH = Math.max(4, (d.kp / 9) * drawH);
+    const y = drawH - safeH;
+    const color = SWMViewUtils.getKpColorRGB(d.kp);
+    const opacity = d.observed === 'observed' ? 1.0 : d.observed === 'estimated' ? 0.8 : 0.5;
+    bars += `<rect x="${x}" y="${y}" width="${barW}" height="${safeH}" fill="${color}" opacity="${opacity}" />`;
+
+    if (d.time) {
+      strip += `<rect x="${x}" y="102" width="${barW}" height="6" fill="${getStripColor(d.time)}" />`;
+    }
+    if (i === 0 && d.time) {
+      textLabels += `<text x="${x}" y="124" fill="#9ca3af" font-size="8" text-anchor="start">${escapeHtml(formatShortDate(d.time, timezone))}</text>`;
+    }
+    if (i === 23 && d.time) {
+      textLabels += `<text x="${x + barW}" y="124" fill="#9ca3af" font-size="8" text-anchor="end">${escapeHtml(formatShortDate(d.time, timezone))}</text>`;
+    }
+  }
+
+  const mx = fixedNowSlot * barSlot + barW / 2;
+  const marker = `<polygon points="${mx},102 ${mx + 5},112 ${mx - 5},112" fill="#22d3ee" stroke="black" stroke-width="1" />`;
+  textLabels += `<text x="${mx}" y="124" fill="#22d3ee" font-size="8" text-anchor="middle" font-weight="bold">NOW</text>`;
+
+  return `<div class="sparkline-container"><p class="text-xs-caps text-gray-400 mb-1">3-Day Trend (Forecast View)</p><svg width="100%" height="100%" viewBox="0 0 300 160" preserveAspectRatio="none">${bars}${strip}${marker}${textLabels}</svg></div>`;
+}
+
+export function computeFlareDialCoords(flux, { cx = 40, cy = 35, r = 35 } = {}) {
+  const pct = _fluxToPercent(flux);
+  const rad = Math.PI * (1 - pct / 100);
+  const ax = cx + r * Math.cos(rad);
+  const ay = cy - r * Math.sin(rad);
+  const nx = cx + (r - 4) * Math.cos(rad);
+  const ny = cy - (r - 4) * Math.sin(rad);
+  return { pct, cx, cy, r, ax, ay, nx, ny };
+}
+
+export function generateFlareDialSVG(flux, cls) {
+  const { cx, cy, r, ax, ay, nx, ny } = computeFlareDialCoords(flux);
+  const trackPath = `M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`;
+  const activePath = `M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${ax.toFixed(2)} ${ay.toFixed(2)}`;
+  const colorInfo = getSolarColorInfo(cls);
+
+  return `
+    <svg viewBox="0 0 80 40" class="w-16 h-8 opacity-90">
+      <path d="${trackPath}" fill="none" stroke="#334155" stroke-width="5" stroke-linecap="round" />
+      <path d="${activePath}" fill="none" stroke="${colorInfo.hex}" stroke-width="5" stroke-linecap="round" />
+      <line x1="${cx}" y1="${cy}" x2="${nx.toFixed(2)}" y2="${ny.toFixed(2)}" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" />
+      <circle cx="${cx}" cy="${cy}" r="2.5" fill="#ffffff" />
+    </svg>
+  `;
+}

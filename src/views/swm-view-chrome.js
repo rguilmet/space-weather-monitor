@@ -1,5 +1,5 @@
 import { APP_BUILD_DT, APP_VERSION, MODULE_MANIFEST } from '../config/swm-config.js';
-import { CARD_CATEGORIES, LAYOUT_PRESETS } from '../core/card-registry.js';
+import { CARD_CATEGORIES, CARD_SECTIONS, LAYOUT_PRESETS } from '../core/card-registry.js';
 import { escapeHtml } from '../utils/sanitize.js';
 import { formatBuildTimestamp, getLocalTimezoneLabel } from '../utils/time.js';
 
@@ -163,22 +163,36 @@ export const SWMViewChrome = {
     const cards = cardRegistry.getCards();
     const catMap = new Map(CARD_CATEGORIES.map((c) => [c.id, c.label]));
 
-    listEl.innerHTML = cards
-      .map(
-        (card) => `
+    listEl.innerHTML = CARD_SECTIONS.map((sec) => {
+      const secCards = cards.filter((c) => c.section === sec.id);
+      if (secCards.length === 0) return '';
+      const rowsHtml = secCards
+        .map((card, i) => {
+          const isFirst = i === 0;
+          const isLast = i === secCards.length - 1;
+          const moveBtns = sec.reorderable
+            ? `
+        <div class="flex items-center gap-1 shrink-0">
+          <button type="button" data-card-move="${escapeHtml(card.id)}" data-delta="-1" ${isFirst ? 'disabled' : ''} class="px-2 py-0.5 text-xs bg-gray-800 hover:bg-gray-700 border border-gray-700 rounded text-gray-300 ${isFirst ? 'opacity-30 cursor-not-allowed' : ''}" title="Move Up">↑</button>
+          <button type="button" data-card-move="${escapeHtml(card.id)}" data-delta="1" ${isLast ? 'disabled' : ''} class="px-2 py-0.5 text-xs bg-gray-800 hover:bg-gray-700 border border-gray-700 rounded text-gray-300 ${isLast ? 'opacity-30 cursor-not-allowed' : ''}" title="Move Down">↓</button>
+        </div>`
+            : '';
+          return `
       <div class="flex items-center justify-between gap-2 py-1.5 px-2 rounded bg-gray-900/50 border border-gray-800">
         <label class="flex items-center gap-2 cursor-pointer flex-grow min-w-0">
           <input type="checkbox" data-card-toggle="${escapeHtml(card.id)}" ${card.enabled ? 'checked' : ''} class="accent-blue-500">
           <span class="text-xs font-semibold text-gray-200 truncate">${escapeHtml(card.title)}</span>
           <span class="text-[10px] font-mono text-gray-400 uppercase px-1.5 py-0.5 rounded bg-gray-800">${escapeHtml(catMap.get(card.category) || card.category)}</span>
-        </label>
-        <div class="flex items-center gap-1 shrink-0">
-          <button type="button" data-card-move="${escapeHtml(card.id)}" data-delta="-1" class="px-2 py-0.5 text-xs bg-gray-800 hover:bg-gray-700 border border-gray-700 rounded text-gray-300" title="Move Up">↑</button>
-          <button type="button" data-card-move="${escapeHtml(card.id)}" data-delta="1" class="px-2 py-0.5 text-xs bg-gray-800 hover:bg-gray-700 border border-gray-700 rounded text-gray-300" title="Move Down">↓</button>
-        </div>
-      </div>`
-      )
-      .join('');
+        </label>${moveBtns}
+      </div>`;
+        })
+        .join('');
+      return `
+      <div class="mb-3 last:mb-0" data-card-section="${escapeHtml(sec.id)}">
+        <p class="text-[10px] font-mono uppercase tracking-wider text-blue-400 mb-1.5 px-1">${escapeHtml(sec.label)}</p>
+        <div class="space-y-1.5">${rowsHtml}</div>
+      </div>`;
+    }).join('');
   },
 
   updateFooterTimestamp(elementId) {
