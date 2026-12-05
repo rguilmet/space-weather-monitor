@@ -33,7 +33,7 @@ export const DEFAULT_CARDS = [
   { id: 'l1-transit', title: 'L1 to Earth Transit', category: 'space-weather', section: 'grid', defaultEnabled: true },
   { id: 'sun', title: 'Sun Data (Twilight & Daylight)', category: 'astro', section: 'astro', defaultEnabled: true },
   { id: 'moon', title: 'Moon Data (Phase & Interference)', category: 'astro', section: 'astro', defaultEnabled: true },
-  { id: 'local-weather', title: 'Local Conditions (Weather)', category: 'local-weather', section: 'astro', defaultEnabled: true },
+  { id: 'local-weather', title: 'Viewing Conditions (Local Sky)', category: 'local-weather', section: 'astro', defaultEnabled: true },
   { id: 'sky-watch', title: 'Sky Watch (Meteor Showers & Dark Windows)', category: 'astro', section: 'astro', defaultEnabled: true },
   { id: 'sky-panorama', title: 'Sky Panorama (Planets, Stars & Horizon)', category: 'astro', section: 'panorama', defaultEnabled: true },
 ];

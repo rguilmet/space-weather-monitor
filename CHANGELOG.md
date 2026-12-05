@@ -4,6 +4,20 @@ All notable changes to **Space Weather Monitor (SWM)** will be documented in thi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.8.0] - 2026-12-05
+
+### Added
+- **15-Minute Open-Meteo Nowcast & Astronomy Sky Variables (`src/config/swm-config.js`, `src/models/swm-model-weather.js`, `src/views/swm-view-weather.js`):** Added Open-Meteo `current=` block plus `cloud_cover_low`, `cloud_cover_mid`, `cloud_cover_high`, `visibility`, `wind_gusts_10m`, and `apparent_temperature`.
+- **Cloud Layer Breakdown, Visibility & Wind Direction/Gusts (`src/views/swm-view-weather.js`, `src/models/swm-model-weather.js`):** Surfaced `Layers: L / M / H` (distinguishing `Thin High Cirrus` as yellow warning instead of hard red), unit-toggleable Visibility (`Crisp` / `Good` / `Hazy`), 16-point wind compass + gusts, Feels-Like temperature, and dew-point spread.
+- **Clearing Forecast & 12h Bar Hover Tooltips (`src/models/swm-model-weather.js`, `src/views/swm-view-weather.js`, `src/styles/main.css`):** Added `computeClearingSummary()` (`Clears ~HH:MM` callout in trend header & bottom verdict) and interactive `.weather-bar-hit` hover tooltips inside a framed dark-slate plot container.
+
+### Changed
+- **Card Title & Leading Weather Icon (`src/views/swm-view-weather.js`, `src/core/card-registry.js`):** Renamed `Local Conditions` to `<icon> Viewing Conditions (Local Sky)`.
+- **Nearest-Hour Hourly Selection (`src/models/swm-model-weather.js`):** Matched `hourly` cursor to nearest hour rather than lagging up to 59 minutes behind wall-clock time.
+
+### Fixed
+- **Confusing `"Cloud: X%"` Precip Label (`src/views/swm-view-weather.js`):** Fixed `_getPrecipLabel()` so `precipitation_probability` under non-precip WMO codes (e.g., `Partly Cloudy`) renders as `Precip Chance: 1%` rather than `Cloud: 1%`.
+
 ## [8.7.2] - 2026-12-05
 
 ### Added

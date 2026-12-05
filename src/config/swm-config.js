@@ -120,7 +120,7 @@ export const SCOPE_CONFIG = {
 export const WEATHER_CONFIG = {
   ENDPOINT: API_ENDPOINTS.OPEN_METEO_BASE,
   PARAMETERS:
-    'hourly=temperature_2m,relative_humidity_2m,dew_point_2m,wind_speed_10m,wind_direction_10m,weather_code,precipitation_probability,cloud_cover&forecast_days=2&timezone=GMT',
+    'current=temperature_2m,relative_humidity_2m,dew_point_2m,apparent_temperature,weather_code,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,wind_speed_10m,wind_direction_10m,wind_gusts_10m,visibility&hourly=temperature_2m,relative_humidity_2m,dew_point_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,weather_code,precipitation_probability,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,visibility&forecast_days=2&timezone=GMT',
   THRESHOLDS: {
     CLOUDS_OBSCURE_RISK: 50,
     CLOUDS_GOOD_PCT: 10,

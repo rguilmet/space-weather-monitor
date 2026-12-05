@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { STATUS_COLORS } from '../src/config/swm-config.js';
 import { computeSkyWatchEvents } from '../src/models/swm-model-astro-events.js';
-import { parseOpenMeteoResponse } from '../src/models/swm-model-weather.js';
+import { computeClearingSummary, generateChaserRating, parseOpenMeteoResponse } from '../src/models/swm-model-weather.js';
 import { CMEView } from '../src/views/cme-view.js';
 import { generateKpBarChartSVG, generateSparklineSVG } from '../src/views/swm-charts.js';
 import { SWMViewAstro, computeMoonFreeDarkWindow } from '../src/views/swm-view-astro.js';
@@ -447,5 +447,113 @@ describe('v8.7.1 Kp Bar Hover Tooltip & Framed Sparkline Backgrounds', () => {
     expect(html).toContain('>10<');
     expect(html).toContain('>0<');
     expect(html).toContain('<line ');
+  });
+});
+
+describe('v8.8.0 Viewing Conditions (Local Sky) Nowcast, Layers & Tooltips', () => {
+  it('fixes Cloud:1% label to Precip Chance:1%, renders icon+Viewing Conditions title, cloud layers, visibility & bar hover tooltip', () => {
+    document.body.innerHTML = '<div id="local-conditions-container"></div>';
+    SWMViewWeather.renderWeatherCard(
+      {
+        isStale: false,
+        currentWeather: {
+          time: new Date('2026-12-05T18:45:00Z'),
+          isLiveNowcast: true,
+          temperature_2m: 8.2,
+          apparent_temperature: 6.1,
+          relative_humidity_2m: 86,
+          dew_point_2m: 6.7,
+          wind_speed_10m: 7.2,
+          wind_direction_10m: 315,
+          wind_gusts_10m: 18.0,
+          weather_code: 2, // Partly Cloudy ("Cloud" type -> must NOT print "Cloud: 1%")
+          precipitation_probability: 1,
+          cloud_cover: 76,
+          cloud_cover_low: 70,
+          cloud_cover_mid: 15,
+          cloud_cover_high: 20,
+          visibility: 24140,
+        },
+        next12hClouds: [
+          { time: new Date('2026-12-05T19:00:00Z'), cloud_cover: 76, cloud_cover_low: 70, cloud_cover_mid: 15, cloud_cover_high: 20 },
+          { time: new Date('2026-12-05T20:00:00Z'), cloud_cover: 12, cloud_cover_low: 5, cloud_cover_mid: 5, cloud_cover_high: 10 },
+          { time: new Date('2026-12-05T21:00:00Z'), cloud_cover: 2, cloud_cover_low: 0, cloud_cover_mid: 0, cloud_cover_high: 2 },
+        ],
+        rating: { status: 'red', description: 'Obscured: 76% Cloud Cover.' },
+      },
+      { timezone: 'UTC' }
+    );
+
+    const container = document.getElementById('local-conditions-container');
+    const txt = container.textContent;
+    expect(txt).toContain('⛅ Viewing Conditions (Local Sky)');
+    expect(txt).toContain('Precip Chance: 1%');
+    expect(txt).not.toContain('Cloud: 1%');
+    expect(txt).toContain('Layers: L 70% • M 15% • H 20%');
+    expect(txt).toContain('Vis:');
+    expect(txt).toContain('Crisp');
+    expect(txt).toContain('Wind (NW)');
+    expect(txt).toContain('Clears ~');
+
+    const hit1 = container.querySelector('.weather-bar-hit[data-w-slot="1"]');
+    const tip = container.querySelector('.weather-bar-tooltip');
+    expect(hit1).not.toBeNull();
+    expect(tip.classList.contains('hidden')).toBe(true);
+
+    hit1.dispatchEvent(new MouseEvent('pointermove', { bubbles: true }));
+    expect(tip.classList.contains('hidden')).toBe(false);
+    expect(tip.textContent).toContain('12% Clouds');
+    expect(container.querySelector('.weather-bar[data-w-slot="1"]').classList.contains('weather-bar-active')).toBe(true);
+
+    container.dispatchEvent(new MouseEvent('pointerleave', { bubbles: false }));
+    expect(tip.classList.contains('hidden')).toBe(true);
+  });
+
+  it('parseOpenMeteoResponse prefers 15m current= nowcast, selects nearest hour, and generateChaserRating distinguishes thin high cirrus', () => {
+    const raw = {
+      current: {
+        time: '2026-12-05T18:45',
+        temperature_2m: 9.0,
+        apparent_temperature: 7.5,
+        relative_humidity_2m: 78,
+        dew_point_2m: 5.2,
+        weather_code: 2,
+        cloud_cover: 22,
+        cloud_cover_low: 5,
+        cloud_cover_mid: 10,
+        cloud_cover_high: 22,
+        wind_speed_10m: 8.0,
+        wind_direction_10m: 290,
+        wind_gusts_10m: 16.0,
+        visibility: 20000,
+      },
+      hourly: {
+        time: ['2026-12-05T18:00', '2026-12-05T19:00', '2026-12-05T20:00'],
+        temperature_2m: [8.0, 7.5, 6.0],
+        relative_humidity_2m: [80, 82, 85],
+        wind_speed_10m: [7.0, 6.0, 5.0],
+        wind_direction_10m: [300, 305, 310],
+        weather_code: [3, 2, 0],
+        precipitation_probability: [5, 1, 0],
+        cloud_cover: [76, 25, 4],
+      },
+    };
+
+    const parsed = parseOpenMeteoResponse(raw, new Date('2026-12-05T18:55:00Z'));
+    expect(parsed.currentWeather.isLiveNowcast).toBe(true);
+    expect(parsed.currentWeather.cloud_cover).toBe(22);
+    expect(parsed.next12hClouds[0].time.toISOString()).toBe('2026-12-05T19:00:00.000Z');
+    const clearing = computeClearingSummary(parsed.currentWeather, parsed.next12hClouds);
+    expect(clearing.status).toBe('CLEARING');
+
+    const cirrus = generateChaserRating({
+      cloud_cover: 75,
+      cloud_cover_low: 0,
+      cloud_cover_mid: 10,
+      cloud_cover_high: 75,
+      wind_speed_10m: 8,
+    });
+    expect(cirrus.status).toBe('yellow');
+    expect(cirrus.description).toContain('Thin High Cirrus');
   });
 });

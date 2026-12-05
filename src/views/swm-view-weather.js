@@ -1,8 +1,17 @@
 import { STATUS_COLORS, WEATHER_CONFIG } from '../config/swm-config.js';
+import { computeClearingSummary } from '../models/swm-model-weather.js';
 import { escapeHtml } from '../utils/sanitize.js';
 import { safeStorage } from '../utils/storage.js';
 import { formatTimeForZone } from '../utils/time.js';
 import { SWMViewUtils } from './swm-view-utils.js';
+
+const COMPASS_16 = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+
+function _degToCompass(deg) {
+  if (!Number.isFinite(deg)) return '';
+  const idx = Math.round(((deg % 360) + 360) % 360 / 22.5) % 16;
+  return COMPASS_16[idx];
+}
 
 export const SWMViewWeather = (() => {
   let isMetric = safeStorage.get('swm_weather_units') !== 'imperial';
@@ -22,14 +31,28 @@ export const SWMViewWeather = (() => {
 
   function _getWmoDescription(code) {
     const wmoData = WEATHER_CONFIG.WMO_CODES?.[code];
-    return wmoData ? { description: wmoData.description, icon: wmoData.icon } : { description: 'Unknown', icon: '❓' };
+    return wmoData ? { description: wmoData.description, icon: wmoData.icon } : { description: 'Unknown', icon: '🌤️' };
   }
 
   function _getPrecipLabel(code, prob) {
-    if (prob <= 0) return 'No Precipitation';
+    if (!Number.isFinite(prob) || prob <= 0) return 'No Precipitation';
     const wmoData = WEATHER_CONFIG.WMO_CODES?.[code];
-    const type = wmoData?.type || 'Precipitation';
-    return `${type}: ${prob}%`;
+    const precipTypes = new Set(['Rain', 'Snow', 'Freezing', 'Storm']);
+    const prefix = wmoData && precipTypes.has(wmoData.type) ? wmoData.type : 'Precip Chance';
+    return `${prefix}: ${Math.round(prob)}%`;
+  }
+
+  function _formatClearingCallout(clearing, timezone, maxCloud) {
+    if (clearing?.status === 'CLEARING' && clearing.clearTime) {
+      return { text: `Clears ~${formatTimeForZone(clearing.clearTime, timezone)}`, cls: 'text-emerald-300 font-semibold' };
+    }
+    if (clearing?.status === 'ALL_CLEAR') {
+      return { text: 'Clear Next 12h', cls: 'text-emerald-300 font-semibold' };
+    }
+    if (clearing?.status === 'CLEAR_UNTIL' && clearing.untilTime) {
+      return { text: `Clear til ~${formatTimeForZone(clearing.untilTime, timezone)}`, cls: 'text-yellow-300' };
+    }
+    return { text: `Peak ${maxCloud}%`, cls: 'text-gray-400' };
   }
 
   function toggleUnits() {
@@ -42,36 +65,78 @@ export const SWMViewWeather = (() => {
 
   function _ensureDelegatedListener(container) {
     if (boundContainer === container) return;
+
+    const clearHover = () => {
+      container.querySelectorAll('.weather-bar-active').forEach((el) => el.classList.remove('weather-bar-active'));
+      const tip = container.querySelector('.weather-bar-tooltip');
+      if (tip) tip.classList.add('hidden');
+    };
+
     container.addEventListener('click', (e) => {
       if (e.target.closest('[data-action="toggle-weather-units"]')) {
         toggleUnits();
       }
     });
+
+    container.addEventListener('pointermove', (e) => {
+      const hit = e.target.closest('.weather-bar-hit');
+      if (!hit) {
+        clearHover();
+        return;
+      }
+      const slot = hit.getAttribute('data-w-slot');
+      container.querySelectorAll('.weather-bar-active').forEach((el) => el.classList.remove('weather-bar-active'));
+      container.querySelector(`.weather-bar[data-w-slot="${slot}"]`)?.classList.add('weather-bar-active');
+
+      const tip = container.querySelector('.weather-bar-tooltip');
+      if (tip) {
+        const label = hit.getAttribute('data-w-label') || '';
+        const rawPct = parseFloat(hit.getAttribute('data-w-xpct'));
+        const leftPct = Number.isFinite(rawPct) ? Math.max(20, Math.min(80, rawPct)) : 50;
+        tip.textContent = label;
+        tip.style.left = `${leftPct.toFixed(1)}%`;
+        tip.classList.remove('hidden');
+      }
+    });
+
+    container.addEventListener('pointerleave', clearHover);
     boundContainer = container;
   }
 
-  function _buildCloudTrendSvg(points, timezone) {
+  function _buildCloudTrendSvg(points, timezone, clearing) {
     if (!Array.isArray(points) || points.length < 2) return '';
     const slice = points.slice(0, 12);
     const viewW = 300;
-    const viewH = 62;
+    const viewH = 66;
     const padX = 6;
     const drawW = viewW - padX * 2;
     const topY = 8;
-    const baseY = 46;
+    const baseY = 50;
     const drawH = baseY - topY;
     const slotW = drawW / slice.length;
 
-    const bars = slice
-      .map((pt, i) => {
-        const pct = Math.max(0, Math.min(100, Number(pt?.cloud_cover) || 0));
-        const h = Math.max(2, (pct / 100) * drawH);
-        const x = padX + i * slotW + 1;
-        const y = baseY - h;
-        const fill = pct >= 50 ? '#ef4444' : pct > 10 ? '#facc15' : '#4ade80';
-        return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(4, slotW - 2).toFixed(1)}" height="${h.toFixed(1)}" fill="${fill}" opacity="0.82" rx="1.5" />`;
-      })
-      .join('');
+    let bars = '';
+    let hitTargets = '';
+    for (let i = 0; i < slice.length; i++) {
+      const pt = slice[i];
+      const pct = Math.max(0, Math.min(100, Number(pt?.cloud_cover) || 0));
+      const h = Math.max(2, (pct / 100) * drawH);
+      const x = padX + i * slotW + 1;
+      const y = baseY - h;
+      const w = Math.max(4, slotW - 2);
+      const fill = pct >= 50 ? '#ef4444' : pct > 10 ? '#facc15' : '#4ade80';
+
+      const tLabel = pt?.time ? formatTimeForZone(pt.time, timezone) : '';
+      const hasLayers = Number.isFinite(pt?.cloud_cover_low) || Number.isFinite(pt?.cloud_cover_mid) || Number.isFinite(pt?.cloud_cover_high);
+      const layerSuffix = hasLayers
+        ? ` (L ${Math.round(pt?.cloud_cover_low ?? 0)}% / M ${Math.round(pt?.cloud_cover_mid ?? 0)}% / H ${Math.round(pt?.cloud_cover_high ?? 0)}%)`
+        : '';
+      const tipText = `${tLabel ? `${tLabel} • ` : ''}${Math.round(pct)}% Clouds${layerSuffix}`;
+      const xPct = (((x + w / 2) / viewW) * 100).toFixed(2);
+
+      bars += `<rect class="weather-bar" data-w-slot="${i}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${fill}" opacity="0.85" rx="1.5" />`;
+      hitTargets += `<rect class="weather-bar-hit cursor-pointer" x="${(padX + i * slotW).toFixed(1)}" y="0" width="${slotW.toFixed(1)}" height="${baseY}" fill="transparent" data-w-slot="${i}" data-w-label="${escapeHtml(tipText)}" data-w-xpct="${xPct}"><title>${escapeHtml(tipText)}</title></rect>`;
+    }
 
     const y50 = baseY - 0.5 * drawH;
     const y10 = baseY - 0.1 * drawH;
@@ -81,21 +146,26 @@ export const SWMViewWeather = (() => {
       : '';
     const tEnd = slice[slice.length - 1]?.time ? formatTimeForZone(slice[slice.length - 1].time, timezone) : '';
     const maxCloud = Math.round(Math.max(...slice.map((p) => Number(p?.cloud_cover) || 0)));
+    const callout = _formatClearingCallout(clearing, timezone, maxCloud);
 
     return `
       <div class="border-t border-gray-800 pt-2">
         <div class="flex items-center justify-between text-[10px] font-mono text-gray-400 mb-1">
           <span class="uppercase tracking-wider">12h Cloud Cover Trend</span>
-          <span>Peak ${maxCloud}%</span>
+          <span class="${callout.cls}">${escapeHtml(callout.text)}</span>
         </div>
-        <svg class="weather-cloud-trend-svg w-full h-14 block" viewBox="0 0 ${viewW} ${viewH}" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-          <line x1="${padX}" y1="${y50.toFixed(1)}" x2="${viewW - padX}" y2="${y50.toFixed(1)}" stroke="#ef4444" stroke-width="0.7" stroke-dasharray="2,3" opacity="0.55" />
-          <line x1="${padX}" y1="${y10.toFixed(1)}" x2="${viewW - padX}" y2="${y10.toFixed(1)}" stroke="#4ade80" stroke-width="0.7" stroke-dasharray="2,3" opacity="0.45" />
-          ${bars}
-          <text x="${padX}" y="58" fill="#94a3b8" font-size="8" font-family="monospace" text-anchor="start">${escapeHtml(tStart)}</text>
-          <text x="${(viewW / 2).toFixed(0)}" y="58" fill="#94a3b8" font-size="8" font-family="monospace" text-anchor="middle">${escapeHtml(tMid)}</text>
-          <text x="${viewW - padX}" y="58" fill="#94a3b8" font-size="8" font-family="monospace" text-anchor="end">${escapeHtml(tEnd)}</text>
-        </svg>
+        <div class="weather-trend-wrap relative rounded-md bg-slate-950/75 border border-slate-800/90 px-1 pt-1 pb-0.5">
+          <svg class="weather-cloud-trend-svg w-full h-16 block" viewBox="0 0 ${viewW} ${viewH}" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+            <line x1="${padX}" y1="${y50.toFixed(1)}" x2="${viewW - padX}" y2="${y50.toFixed(1)}" stroke="#ef4444" stroke-width="0.7" stroke-dasharray="2,3" opacity="0.55" />
+            <line x1="${padX}" y1="${y10.toFixed(1)}" x2="${viewW - padX}" y2="${y10.toFixed(1)}" stroke="#4ade80" stroke-width="0.7" stroke-dasharray="2,3" opacity="0.45" />
+            ${bars}
+            <text x="${padX}" y="61" fill="#94a3b8" font-size="8" font-family="monospace" text-anchor="start">${escapeHtml(tStart)}</text>
+            <text x="${(viewW / 2).toFixed(0)}" y="61" fill="#94a3b8" font-size="8" font-family="monospace" text-anchor="middle">${escapeHtml(tMid)}</text>
+            <text x="${viewW - padX}" y="61" fill="#94a3b8" font-size="8" font-family="monospace" text-anchor="end">${escapeHtml(tEnd)}</text>
+            ${hitTargets}
+          </svg>
+          <div class="weather-bar-tooltip hidden pointer-events-none absolute top-1 z-30 px-2 py-0.5 rounded bg-slate-950/95 border border-cyan-500/70 shadow-lg text-[10px] font-mono text-gray-100 whitespace-nowrap" style="transform:translateX(-50%);"></div>
+        </div>
       </div>
     `;
   }
@@ -115,16 +185,22 @@ export const SWMViewWeather = (() => {
 
     SWMViewUtils.resetCardState(container.querySelector('.metric-card'));
     if (isFallback) {
-      SWMViewUtils.renderSkeletonCard('local-conditions-container', 'Local Conditions', 'Forecast Unavailable');
+      SWMViewUtils.renderSkeletonCard('local-conditions-container', '🌤️ Viewing Conditions (Local Sky)', 'Forecast Unavailable');
       return;
     }
 
     const tempC = data.temperature_2m;
+    const feelsC = Number.isFinite(data.apparent_temperature) ? data.apparent_temperature : NaN;
     const windKmh = data.wind_speed_10m;
+    const gustsKmh = Number.isFinite(data.wind_gusts_10m) ? data.wind_gusts_10m : NaN;
+    const compass = _degToCompass(data.wind_direction_10m);
     const dewC = Number.isFinite(data.dew_point_2m) ? data.dew_point_2m : NaN;
     const relHum = Number.isFinite(data.relative_humidity_2m) ? Math.round(data.relative_humidity_2m) : null;
+
     const tempF = _celsiusToFahrenheit(tempC);
+    const feelsF = _celsiusToFahrenheit(feelsC);
     const windMph = _kmhToMph(windKmh);
+    const gustsMph = _kmhToMph(gustsKmh);
     const dewF = _celsiusToFahrenheit(dewC);
 
     const tempDisplay = isMetric ? tempC.toFixed(1) : tempF.toFixed(0);
@@ -132,24 +208,63 @@ export const SWMViewWeather = (() => {
     const windDisplay = isMetric ? windKmh.toFixed(0) : windMph.toFixed(1);
     const windUnit = isMetric ? 'km/h' : 'mph';
 
-    const altTempDisplay = isMetric ? tempF.toFixed(0) : tempC.toFixed(1);
-    const altTempUnit = isMetric ? '°F' : '°C';
-    const altWindDisplay = isMetric ? windMph.toFixed(1) : windKmh.toFixed(0);
-    const altWindUnit = isMetric ? 'mph' : 'km/h';
+    const tempSub = Number.isFinite(feelsC)
+      ? `Feels ${isMetric ? `${feelsC.toFixed(1)}°C` : `${feelsF.toFixed(0)}°F`}`
+      : `(${isMetric ? `${tempF.toFixed(0)}°F` : `${tempC.toFixed(1)}°C`})`;
+
+    const hasGust = Number.isFinite(gustsKmh) && gustsKmh - windKmh >= 3;
+    const windSub = hasGust
+      ? `Gusts ${isMetric ? `${gustsKmh.toFixed(0)} km/h` : `${gustsMph.toFixed(0)} mph`}`
+      : `(${isMetric ? `${windMph.toFixed(1)} mph` : `${windKmh.toFixed(0)} km/h`})`;
 
     const dewSpreadC = Number.isFinite(dewC) && Number.isFinite(tempC) ? tempC - dewC : NaN;
+    const dewSpreadDisplay = Number.isFinite(dewSpreadC)
+      ? isMetric
+        ? `${dewSpreadC.toFixed(1)}°C`
+        : `${(dewSpreadC * 1.8).toFixed(0)}°F`
+      : null;
     const isFogRisk = (Number.isFinite(dewSpreadC) && dewSpreadC <= 2.5) || (relHum !== null && relHum >= 90);
     const dewDisplay = Number.isFinite(dewC) ? (isMetric ? `${dewC.toFixed(1)}°C` : `${dewF.toFixed(0)}°F`) : '--';
     const fogBadge = isFogRisk
-      ? '<span class="text-[10px] font-mono font-bold text-amber-300">Fog Risk</span>'
-      : `<span class="text-[10px] font-mono text-gray-400">${relHum !== null ? `${relHum}% RH` : 'Low Fog Risk'}</span>`;
+      ? `<span class="text-[10px] font-mono font-bold text-amber-300">Fog Risk${dewSpreadDisplay ? ` (${escapeHtml(dewSpreadDisplay)})` : ''}</span>`
+      : `<span class="text-[10px] font-mono text-gray-400">${dewSpreadDisplay ? `Spread ${escapeHtml(dewSpreadDisplay)}` : 'Low Fog Risk'}${relHum !== null ? ` &bull; ${relHum}%` : ''}</span>`;
 
     const cloudCover = Math.round(data.cloud_cover ?? 0);
     const precipProb = Math.round(data.precipitation_probability ?? 0);
     const wmoInfo = _getWmoDescription(data.weather_code);
     const timeString = formatTimeForZone(data.time, timezone);
+    const timeHeading = data.isLiveNowcast ? 'Live Nowcast' : 'Forecast Time';
     const precipLabel = _getPrecipLabel(data.weather_code, precipProb);
-    const cloudTrendHtml = _buildCloudTrendSvg(weatherData?.next12hClouds || weatherData?.forecastArray, timezone);
+
+    const trendPoints = weatherData?.next12hClouds || weatherData?.forecastArray;
+    const clearing = weatherData?.clearing || computeClearingSummary(data, trendPoints);
+    const cloudTrendHtml = _buildCloudTrendSvg(trendPoints, timezone, clearing);
+
+    // Optional astronomy transparency badges (Cloud Layers + Visibility)
+    const skyBadges = [];
+    const lowC = Number.isFinite(data.cloud_cover_low) ? Math.round(data.cloud_cover_low) : null;
+    const midC = Number.isFinite(data.cloud_cover_mid) ? Math.round(data.cloud_cover_mid) : null;
+    const highC = Number.isFinite(data.cloud_cover_high) ? Math.round(data.cloud_cover_high) : null;
+    if (lowC !== null || midC !== null || highC !== null) {
+      const layerCls =
+        (lowC ?? 0) >= 40 || (midC ?? 0) >= 40
+          ? 'text-amber-300 border-amber-700/70 bg-amber-950/30'
+          : (highC ?? 0) >= 40
+            ? 'text-sky-300 border-sky-700/70 bg-sky-950/30'
+            : 'text-emerald-300 border-emerald-800/70 bg-emerald-950/20';
+      skyBadges.push(
+        `<span class="px-1.5 py-0.5 rounded border text-[10px] font-mono ${layerCls}">Layers: L ${lowC ?? 0}% &bull; M ${midC ?? 0}% &bull; H ${highC ?? 0}%</span>`
+      );
+    }
+    if (Number.isFinite(data.visibility) && data.visibility > 0) {
+      const visKm = data.visibility / 1000;
+      const visMi = visKm * 0.621371;
+      const visVal = isMetric ? `${visKm >= 10 ? visKm.toFixed(0) : visKm.toFixed(1)} km` : `${visMi >= 10 ? visMi.toFixed(0) : visMi.toFixed(1)} mi`;
+      const visTag = visKm >= 16 ? 'Crisp' : visKm >= 10 ? 'Good' : 'Hazy';
+      const visCls = visKm >= 16 ? 'text-emerald-300 border-emerald-800/70 bg-emerald-950/20' : visKm >= 10 ? 'text-blue-300 border-blue-800/70 bg-blue-950/20' : 'text-amber-300 border-amber-700/70 bg-amber-950/30';
+      skyBadges.push(`<span class="px-1.5 py-0.5 rounded border text-[10px] font-mono ${visCls}">Vis: ${escapeHtml(visVal)} (${visTag})</span>`);
+    }
+    const skyBadgesHtml = skyBadges.length ? `<div class="flex flex-wrap items-center gap-1.5">${skyBadges.join('')}</div>` : '';
 
     const status = rating.status;
     const colorConfig = STATUS_COLORS[status] || STATUS_COLORS.slate;
@@ -168,39 +283,45 @@ export const SWMViewWeather = (() => {
     }
 
     const borderBg = colorConfig.bg.replace('bg-', 'border-');
+    let verdictText = rating.description;
+    if ((status === 'red' || status === 'yellow') && clearing?.status === 'CLEARING' && clearing.clearTime) {
+      verdictText += ` • Clears ~${formatTimeForZone(clearing.clearTime, timezone)}`;
+    }
 
     container.innerHTML = `
       <div class="metric-card p-5 rounded-xl shadow-lg flex flex-col h-full transition-all ${borderClass}">
-        <div class="flex items-center justify-between mb-3 border-b border-gray-700 pb-2">
-          <h3 class="text-xl font-semibold text-gray-200">Local Conditions</h3>
-          <div class="flex items-center">
-            <span class="text-sm font-medium text-gray-400 mr-2">${wmoInfo.icon} ${escapeHtml(wmoInfo.description)}</span>
-            <span class="status-circle ${statusCircleColor} ml-2"></span>
+        <div class="flex items-center justify-between mb-3 border-b border-gray-700 pb-2 gap-2">
+          <h3 class="text-xl font-semibold text-gray-200">${wmoInfo.icon} Viewing Conditions (Local Sky)</h3>
+          <div class="flex items-center shrink-0">
+            <span class="text-sm font-medium text-gray-400 mr-2">${escapeHtml(wmoInfo.description)}</span>
+            <span class="status-circle ${statusCircleColor} ml-1"></span>
           </div>
         </div>
-        <div class="flex-grow flex flex-col justify-start gap-4">
+        <div class="flex-grow flex flex-col justify-start gap-3">
           <div class="flex items-start justify-between">
             <div class="flex flex-col">
-              <p class="text-xs-caps text-blue-400">Visibility Status</p>
-              <p class="text-3xl font-extrabold leading-none mt-1 ${colorConfig.text}">${cloudCover}% Obscured</p>
+              <p class="text-xs-caps text-blue-400">Sky Obscuration</p>
+              <p class="text-3xl font-extrabold leading-none mt-1 ${colorConfig.text}">${cloudCover}% Cloud Cover</p>
               <p class="text-sm text-gray-400 mt-1">${escapeHtml(precipLabel)}</p>
             </div>
             <div class="text-right">
-              <p class="text-xs-caps text-gray-400">Forecast Time</p>
+              <p class="text-xs-caps text-gray-400">${escapeHtml(timeHeading)}</p>
               <p class="text-sm font-mono text-gray-200 mt-1">${escapeHtml(timeString)}</p>
             </div>
           </div>
 
-          <div class="grid grid-cols-3 gap-3 border-t border-gray-800 pt-3">
+          ${skyBadgesHtml}
+
+          <div class="grid grid-cols-3 gap-3 border-t border-gray-800 pt-2.5">
             <button type="button" data-action="toggle-weather-units" class="flex flex-col text-left cursor-pointer group" title="Click to swap Units">
               <span class="text-xs-caps text-gray-400 group-hover:text-blue-400 transition-colors">Temperature ⇄</span>
               <span class="text-2xl font-bold text-white">${escapeHtml(tempDisplay)}${tempUnit}</span>
-              <span class="text-xs text-gray-400">(${escapeHtml(altTempDisplay)}${altTempUnit})</span>
+              <span class="text-xs text-gray-400">${escapeHtml(tempSub)}</span>
             </button>
             <button type="button" data-action="toggle-weather-units" class="flex flex-col text-left cursor-pointer group" title="Click to swap Units">
-              <span class="text-xs-caps text-gray-400 group-hover:text-blue-400 transition-colors">Wind Speed ⇄</span>
+              <span class="text-xs-caps text-gray-400 group-hover:text-blue-400 transition-colors">Wind${compass ? ` (${escapeHtml(compass)})` : ''} ⇄</span>
               <span class="text-2xl font-bold text-white">${escapeHtml(windDisplay)} ${windUnit}</span>
-              <span class="text-xs text-gray-400">(${escapeHtml(altWindDisplay)} ${altWindUnit})</span>
+              <span class="text-xs text-gray-400">${escapeHtml(windSub)}</span>
             </button>
             <button type="button" data-action="toggle-weather-units" class="flex flex-col text-left cursor-pointer group" title="Click to swap Units">
               <span class="text-xs-caps text-gray-400 group-hover:text-blue-400 transition-colors">Dew Point ⇄</span>
@@ -211,8 +332,8 @@ export const SWMViewWeather = (() => {
           ${cloudTrendHtml}
         </div>
 
-        <p class="mt-4 text-sm font-medium text-white p-2 rounded-md ${colorConfig.bg}/30 border ${borderBg}/50">
-          ${escapeHtml(rating.description)}
+        <p class="mt-3 text-sm font-medium text-white p-2 rounded-md ${colorConfig.bg}/30 border ${borderBg}/50">
+          ${escapeHtml(verdictText)}
         </p>
       </div>
     `;
