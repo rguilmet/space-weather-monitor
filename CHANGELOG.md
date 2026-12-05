@@ -4,6 +4,20 @@ All notable changes to **Space Weather Monitor (SWM)** will be documented in thi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.5.0] - 2026-12-05
+
+### Added
+- **Tactical HUD Viewing Verdict (`src/views/swm-view-telemetry.js`, `src/main.js`):** Added `Need Kp ≥ X` threshold badge and live Open-Meteo `Sky` cloud-cover status pill directly under the aurora status headline.
+- **North Scope Magnetic Labels & Oval Reach Indicator (`src/views/swm-view-scope.js`):** Labeled elevation grid lines in geomagnetic degrees (`°M`) and added an `OVAL XX.X°M` bottom-edge readout on the auroral curtain.
+
+### Changed
+- **Above-the-Fold Hero Compactness & Larger Hit Cone (`index.html`, `src/styles/main.css`, `src/views/cme-view.js`):** Tightened header/hero vertical padding and radar minimum heights to recover ~85–100 px above the fold, while enlarging the centered `Sun → Earth Hit Cone` bullseye SVG to `84×84` with `N / S / E / W` limb labels and a `30°` reference ring.
+- **Phase-Aware Tactical CME Header (`src/views/swm-view-telemetry.js`):** Replaced static `INBOUND CME` header with lifecycle-aware `INBOUND CME` / `IMPACTING NOW` / `PASSING CME` / `UPCOMING CME` / `PAST CME` headings and dimmed `T+` timer on historical CMEs.
+
+### Fixed
+- **Real NOAA Solar Wind Lag/Staleness Detection (`src/main.js`):** Passed actual `viewData.solarTimestamp` (instead of wall-clock `now`) into live solar wind and L1 transit cards so `getLagStatus()` accurately flags delayed or stale NOAA packets.
+- **Sky Watch Simulation Timestamp (`src/views/swm-view-astro-events.js`, `src/main.js`):** Passed effective simulation/wall-clock `now` into `renderSkyWatchCard()` so the footer date reflects `TEST` mode dates.
+
 ## [8.4.1] - 2026-12-05
 
 ### Fixed

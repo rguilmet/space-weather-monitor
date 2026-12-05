@@ -11,7 +11,7 @@ function _formatCalendarDay(dateObj, timezone = 'UTC') {
 }
 
 export const SWMViewAstroEvents = {
-  renderSkyWatchCard(events, { isSimulationMode = false, timezone = 'UTC' } = {}) {
+  renderSkyWatchCard(events, { isSimulationMode = false, timezone = 'UTC', now = new Date() } = {}) {
     const container = document.getElementById('sky-watch-container');
     if (!container) return;
 
@@ -69,7 +69,7 @@ export const SWMViewAstroEvents = {
 
           <div class="space-y-2">${showersHtml || '<p class="text-xs text-gray-500 italic">No upcoming showers computed.</p>'}</div>
         </div>
-        <p class="mt-3 text-[11px] text-gray-400">Moon illumination is evaluated on each shower's peak night (${escapeHtml(formatShortDate(new Date(), timezone))}).</p>
+        <p class="mt-3 text-[11px] text-gray-400">Moon illumination is evaluated on each shower's peak night (${escapeHtml(formatShortDate(now, timezone))}).</p>
       </div>
     `;
   },

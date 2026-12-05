@@ -108,24 +108,33 @@ function tick(forceFull = false) {
 
   const fallback = viewData.latestValid || {};
   const tz = store.state.timezone;
+  const windTs = isSim ? now : viewData.solarTimestamp;
 
   if (forceFull || store.consumeDirty('telemetry')) {
-    SWMViewTelemetry.renderTacticalHUD(viewData, cmeState.currentRecord, store.state.geomagneticLat, isSim, tz, now);
+    SWMViewTelemetry.renderTacticalHUD(
+      viewData,
+      cmeState.currentRecord,
+      store.state.geomagneticLat,
+      isSim,
+      tz,
+      now,
+      SWMWeatherModel.getState()
+    );
     SWMViewTelemetry.renderKpCard(viewData.kpIndex, viewData.kpAllData, isSim ? 'test' : 'live', now, viewData.tacticalPeak, {
       userLocation: store.state.location,
       timezone: tz,
       isSimulationMode: isSim,
     });
-    SWMViewTelemetry.renderBzCard(viewData.bz, viewData.bzHistory, isSim ? 'test' : 'live', now, viewData.bzTrendText, fallback.bz, isSim);
-    SWMViewTelemetry.renderBtCard(viewData.bt, viewData.btHistory, isSim ? 'test' : 'live', now, viewData.btTrendText, fallback.bt, isSim);
-    SWMViewTelemetry.renderDensityCard(viewData.windDensity, viewData.densityHistory, isSim ? 'test' : 'live', now, viewData.densityTrendText, fallback.density, isSim);
-    SWMViewTelemetry.renderSpeedCard(viewData.windSpeed, viewData.speedHistory, isSim ? 'test' : 'live', now, viewData.speedTrendText, fallback.speed, isSim);
-    SWMViewTelemetry.renderTempCard(viewData.windTemp, viewData.tempHistory, isSim ? 'test' : 'live', now, viewData.tempTrendText, fallback.temp, isSim);
+    SWMViewTelemetry.renderBzCard(viewData.bz, viewData.bzHistory, isSim ? 'test' : 'live', windTs, viewData.bzTrendText, fallback.bz, isSim);
+    SWMViewTelemetry.renderBtCard(viewData.bt, viewData.btHistory, isSim ? 'test' : 'live', windTs, viewData.btTrendText, fallback.bt, isSim);
+    SWMViewTelemetry.renderDensityCard(viewData.windDensity, viewData.densityHistory, isSim ? 'test' : 'live', windTs, viewData.densityTrendText, fallback.density, isSim);
+    SWMViewTelemetry.renderSpeedCard(viewData.windSpeed, viewData.speedHistory, isSim ? 'test' : 'live', windTs, viewData.speedTrendText, fallback.speed, isSim);
+    SWMViewTelemetry.renderTempCard(viewData.windTemp, viewData.tempHistory, isSim ? 'test' : 'live', windTs, viewData.tempTrendText, fallback.temp, isSim);
     SWMViewTelemetry.renderArrivalCard(
       viewData.predictedArrivalTime,
       viewData.transitDelayHistory,
       isSim ? 'test' : 'live',
-      now,
+      windTs,
       viewData.arrivalTrendText,
       viewData.propagationDelay,
       { timezone: tz, isSimulationMode: isSim }
@@ -154,7 +163,7 @@ function tick(forceFull = false) {
       userLocation: store.state.location,
     });
     const skyEvents = computeSkyWatchEvents(now, store.state.location);
-    SWMViewAstroEvents.renderSkyWatchCard(skyEvents, { isSimulationMode: isSim, timezone: tz });
+    SWMViewAstroEvents.renderSkyWatchCard(skyEvents, { isSimulationMode: isSim, timezone: tz, now });
     SWMViewSky.renderSkyPanoramaCard(now, store.state.location, { isSimulationMode: isSim, timezone: tz });
   }
   if (forceFull || store.consumeDirty('scope')) {
@@ -212,7 +221,7 @@ function startFetchers() {
     SWMWeatherModel.updateData(store.state.location).then((ok) => {
       if (ok) {
         SWMViewChrome.updateFooterTimestamp('ts-weather');
-        store.markDirty('weather');
+        store.markDirty('weather', 'telemetry');
         tick(true);
       }
     });

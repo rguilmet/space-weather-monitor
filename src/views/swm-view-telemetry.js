@@ -1,6 +1,7 @@
 import { CONFIG, STATUS_COLORS, VISUAL_LANGUAGE_CONFIG } from '../config/swm-config.js';
 import { escapeHtml } from '../utils/sanitize.js';
 import { formatShortDate, formatTimeForZone } from '../utils/time.js';
+import { computeCmeRadarState } from './cme-view.js';
 import {
   computeFlareDialCoords,
   downsampleMinMax,
@@ -18,7 +19,7 @@ function _sanitizeType(rawType) {
   return rawType.replace(/\s*\(.*?\)\s*/g, '').trim();
 }
 
-function _computeCountdownText(arrivalTime, now) {
+function _computeCountdownText(arrivalTime, now, phase = null) {
   if (!arrivalTime) return { text: '--:--', color: 'text-gray-400' };
   const arr = new Date(arrivalTime);
   const diffMs = arr.getTime() - now.getTime();
@@ -29,7 +30,8 @@ function _computeCountdownText(arrivalTime, now) {
   const sign = isPast ? 'T+' : 'T-';
   const pad = (n) => n.toString().padStart(2, '0');
   let color = 'text-blue-300';
-  if (isPast) color = 'text-red-500';
+  if (phase === 'PASSED') color = 'text-slate-400';
+  else if (isPast) color = 'text-red-500';
   else if (hrs < 6) color = 'text-orange-400';
   return { text: `${sign}${pad(hrs)}:${pad(mins)}`, color };
 }
@@ -221,12 +223,13 @@ export const SWMViewTelemetry = {
   updateCmeCountdownOnly(cmeData, now = new Date()) {
     const timerEl = document.getElementById('cme-countdown-timer');
     if (!timerEl || !cmeData || !cmeData.arrivalTime) return;
-    const { text, color } = _computeCountdownText(cmeData.arrivalTime, now);
+    const radarState = computeCmeRadarState(cmeData, now);
+    const { text, color } = _computeCountdownText(cmeData.arrivalTime, now, radarState?.phase || null);
     timerEl.textContent = text;
     timerEl.className = `${color} font-mono text-xl font-bold tracking-wider`;
   },
 
-  renderTacticalHUD(data, cmeData, geomagneticLat, isSimulationMode = false, timezone = 'UTC', now = new Date()) {
+  renderTacticalHUD(data, cmeData, geomagneticLat, isSimulationMode = false, timezone = 'UTC', now = new Date(), weatherState = null) {
     const container = document.getElementById('tactical-hud-container');
     const mlatDisplay = document.getElementById('mlat-display');
     const cardEl = document.getElementById('aurora-status-card');
@@ -292,10 +295,21 @@ export const SWMViewTelemetry = {
       .join('');
 
     if (container) {
+      let skyBadgeHtml = '';
+      if (weatherState && !weatherState.isStale && weatherState.currentWeather) {
+        const clouds = Math.round(weatherState.currentWeather.cloud_cover ?? 0);
+        const wStatus = weatherState.rating?.status || 'slate';
+        const wColor = STATUS_COLORS[wStatus] || STATUS_COLORS.slate;
+        const skyText = clouds <= 10 ? `Sky: Clear (${clouds}%)` : `Sky: ${clouds}% Clouds`;
+        skyBadgeHtml = `<span class="px-1.5 py-0.5 rounded text-[10px] font-mono border border-gray-700 bg-gray-900/70 ${wColor.text}">${escapeHtml(skyText)}</span>`;
+      }
+      const reqKpHtml = `<span class="px-1.5 py-0.5 rounded text-[10px] font-mono border border-cyan-800/70 bg-cyan-950/40 text-cyan-300">Need Kp ≥ ${escapeHtml(pStatus.req)}</span>`;
+
       container.innerHTML = `
         <div class="mb-2">
           <h1 class="text-2xl font-extrabold ${pStatus.color.text} leading-none">${escapeHtml(pStatus.status)}</h1>
           <div class="text-[10px] text-gray-400 mt-1">${escapeHtml(pStatus.detail)}</div>
+          <div class="flex flex-wrap items-center gap-1.5 mt-1.5">${reqKpHtml}${skyBadgeHtml}</div>
         </div>
         <div class="w-full bg-gray-900/40 rounded p-0">
           <div class="text-xs-caps font-bold text-blue-400 mb-1 border-b border-gray-700 pb-1">L1 CURRENT DATA</div>
@@ -312,7 +326,24 @@ export const SWMViewTelemetry = {
         `;
       } else {
         const effectiveNow = isSimulationMode && data.solarTimestamp ? new Date(data.solarTimestamp) : now;
-        const cd = _computeCountdownText(cmeData.arrivalTime, effectiveNow);
+        const radarState = computeCmeRadarState(cmeData, effectiveNow);
+        const phase = radarState?.phase || null;
+        let cmeHeaderLabel = 'INBOUND CME';
+        let cmeHeaderColor = 'text-blue-400';
+        if (phase === 'IMPACTING') {
+          cmeHeaderLabel = 'IMPACTING NOW';
+          cmeHeaderColor = 'text-red-400';
+        } else if (phase === 'PASSED') {
+          cmeHeaderLabel = 'PAST CME';
+          cmeHeaderColor = 'text-slate-400';
+        } else if (phase === 'PASSING') {
+          cmeHeaderLabel = 'PASSING CME';
+          cmeHeaderColor = 'text-slate-400';
+        } else if (phase === 'PRE_ERUPTION') {
+          cmeHeaderLabel = 'UPCOMING CME';
+          cmeHeaderColor = 'text-blue-400';
+        }
+        const cd = _computeCountdownText(cmeData.arrivalTime, effectiveNow, phase);
         const timerHtml = `<span id="cme-countdown-timer" class="${cd.color} font-mono text-xl font-bold tracking-wider">${escapeHtml(cd.text)}</span>`;
         const arrivalStr = cmeData.arrivalTime ? formatShortDate(new Date(cmeData.arrivalTime), timezone) : 'Calculating...';
         const rawType = cmeData.impactType || 'UNKNOWN';
@@ -344,7 +375,7 @@ export const SWMViewTelemetry = {
 
         cmeReadout.innerHTML = `
           <div class="flex justify-between items-end mb-1 border-b border-gray-700 pb-1">
-            <div class="text-xs-caps font-bold text-blue-400">INBOUND CME</div>
+            <div class="text-xs-caps font-bold ${cmeHeaderColor}">${cmeHeaderLabel}</div>
             ${timerHtml}
           </div>
           <div class="w-full bg-gray-900/40 rounded p-0">

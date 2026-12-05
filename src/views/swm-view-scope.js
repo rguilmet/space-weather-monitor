@@ -35,7 +35,7 @@ function _ensureInitialized() {
       if (isMajor) {
         const label = document.createElement('div');
         label.className = 'grid-label';
-        label.textContent = `${lat}°`;
+        label.textContent = `${lat}°M`;
         label.style.color = 'rgba(255,255,255,0.6)';
         line.appendChild(label);
       }
@@ -90,6 +90,15 @@ export const SWMViewScope = {
     const baseColor = KPI_COLOR_MAP[kpInfo.colorConstantName || 'COLOR_UNDEFINED_MEDIUM_GRAY'] || 'rgb(34, 197, 94)';
     curtain.style.height = `${heightPct}%`;
     curtain.style.background = `linear-gradient(to bottom, ${baseColor}, rgba(0,0,0,0))`;
+    let ovalLabel = curtain.querySelector('.oval-reach-label');
+    if (!ovalLabel) {
+      ovalLabel = document.createElement('div');
+      ovalLabel.className = 'oval-reach-label';
+      ovalLabel.style.cssText =
+        'position:absolute; bottom:2px; left:4px; font-size:8px; font-family:monospace; color:rgba(255,255,255,0.75); pointer-events:none; text-shadow:0 1px 2px rgba(0,0,0,0.85);';
+      curtain.appendChild(ovalLabel);
+    }
+    ovalLabel.textContent = `OVAL ${reachLat.toFixed(1)}°M`;
 
     let moonOpacity = 0;
     if (moonAlt > 0 && moonIllum > 0.05) {

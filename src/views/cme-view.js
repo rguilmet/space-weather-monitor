@@ -636,14 +636,19 @@ function _renderTargetBullseye(record, radarState, colorStr) {
 
   box.innerHTML = `
     <div class="flex flex-col items-center">
-      <div class="text-[7px] font-mono text-gray-400 text-center uppercase tracking-wider mb-0.5">Sun → Earth Hit Cone</div>
-      <svg width="56" height="56" viewBox="-60 -60 120 120" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="0" cy="0" r="56" fill="#090d16" stroke="#1e293b" stroke-width="1" />
+      <div class="text-[8px] font-mono text-gray-400 text-center uppercase tracking-wider mb-0.5">Sun → Earth Hit Cone</div>
+      <svg width="84" height="84" viewBox="-64 -64 128 128" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="0" cy="0" r="54" fill="#090d16" stroke="#1e293b" stroke-width="1" />
         <circle cx="0" cy="0" r="30" fill="none" stroke="#1e293b" stroke-width="0.8" stroke-dasharray="2,2" />
-        <line x1="-56" y1="0" x2="56" y2="0" stroke="#1e293b" stroke-width="0.8" />
-        <line x1="0" y1="-56" x2="0" y2="56" stroke="#1e293b" stroke-width="0.8" />
+        <line x1="-54" y1="0" x2="54" y2="0" stroke="#1e293b" stroke-width="0.8" />
+        <line x1="0" y1="-54" x2="0" y2="54" stroke="#1e293b" stroke-width="0.8" />
+        <text x="0" y="-56" text-anchor="middle" fill="#64748b" font-size="8" font-family="monospace">N</text>
+        <text x="0" y="62" text-anchor="middle" fill="#64748b" font-size="8" font-family="monospace">S</text>
+        <text x="-59" y="3" text-anchor="middle" fill="#64748b" font-size="8" font-family="monospace">E</text>
+        <text x="59" y="3" text-anchor="middle" fill="#64748b" font-size="8" font-family="monospace">W</text>
+        <text x="21" y="-22" text-anchor="middle" fill="#475569" font-size="6.5" font-family="monospace">30°</text>
         <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="${_rgbToRgba(colorStr, fillAlpha)}" stroke="${escapeHtml(colorStr)}" stroke-width="1.5" />
-        <circle cx="0" cy="0" r="3.2" fill="#3b82f6" stroke="#93c5fd" stroke-width="1" />
+        <circle cx="0" cy="0" r="3.4" fill="#3b82f6" stroke="#93c5fd" stroke-width="1" />
       </svg>
     </div>
   `;
@@ -665,7 +670,7 @@ function _renderIntelCard(record) {
   const note = escapeHtml(record.note || 'No analyst notes available.');
 
   container.innerHTML = `
-    <div class="flex justify-between items-center border-b border-gray-800 pb-2 mb-1">
+    <div class="flex justify-between items-center border-b border-gray-800 pb-1.5 mb-1">
       <div class="flex items-center gap-3">
         <a href="${escapeHtml(safeLink)}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 bg-blue-900/30 border border-blue-800 text-blue-400 text-xs font-mono rounded hover:bg-blue-800 hover:text-white transition-colors flex items-center gap-1" title="Open NASA DONKI Data">
           ${id} <span class="opacity-50">↗</span>
@@ -674,7 +679,7 @@ function _renderIntelCard(record) {
       </div>
       <div class="text-[9px] text-gray-400 font-mono uppercase tracking-widest">ANALYST LOG</div>
     </div>
-    <div class="text-[10px] font-mono text-gray-300 leading-snug overflow-y-auto max-h-[60px] p-2 bg-black/20 rounded border border-white/5 shadow-inner">
+    <div class="text-[10px] font-mono text-gray-300 leading-snug overflow-y-auto max-h-[46px] p-2 bg-black/20 rounded border border-white/5 shadow-inner">
       ${note}
     </div>
   `;
