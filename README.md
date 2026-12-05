@@ -22,7 +22,8 @@ This version marks a significant milestone, converging distinct monitoring track
 ## **📚 Documentation**
 
 * [**Flight Manual (v2)**](doc/FLIGHT%20MANUAL%20%5Bv2%5D.pdf) — Detailed user guide, science primers, and troubleshooting tips.
-* [**Critical Design Review (v1.0.0)**](doc/critical_design_review.md) — Engineering audit of `v7.11.0` and modernization roadmap.
+* [**Critical Design Review (v2.0.0)**](doc/critical_design_review_v2.md) — Updated engineering audit of `v8.12.0` (`main @ 334af47`), `v1.0.0` closure status, and Plan 4 recommendations.
+* [**Critical Design Review (v1.0.0)**](doc/critical_design_review.md) — Historical baseline audit of `v7.11.0` and modernization roadmap.
 * [**Engineering Plans**](plans/plan_1_swm_hardening_and_modernization.md) — Active roadmap toward `v8.0.0` (Vite + Tailwind + reconfigurable card dashboard + GitHub Pages).
 
 ## **✨ Key Features**
