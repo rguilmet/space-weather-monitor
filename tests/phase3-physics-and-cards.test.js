@@ -9,6 +9,8 @@ import { generateScenarioTape, parseSolarWindPayload } from '../src/models/swm-m
 import { extractOvationProbability, parseHpiText } from '../src/models/swm-model-aurora.js';
 import { computeSkyWatchEvents } from '../src/models/swm-model-astro-events.js';
 import {
+  BRIGHT_STARS,
+  CONSTELLATIONS,
   computePlanetPositions,
   computeSkySnapshot,
   getHorizonAltitudeAt,
@@ -575,5 +577,46 @@ describe('v8.3.0 Sky Panorama (Planets, Stars & Custom Horizon)', () => {
     expect(northBtn).not.toBeNull();
     northBtn.click();
     expect(container.textContent).toContain('0° N');
+  });
+});
+
+describe('v8.3.2 18-Constellation Catalog & Daylight Visibility', () => {
+  it('validates all 18 constellations and verifies every stick-figure vertex exists in BRIGHT_STARS', () => {
+    expect(CONSTELLATIONS.length).toBeGreaterThanOrEqual(18);
+    const starIds = new Set(BRIGHT_STARS.map((s) => s.id));
+    for (const c of CONSTELLATIONS) {
+      expect(c.lines.length).toBeGreaterThan(0);
+      for (const [a, b] of c.lines) {
+        expect(starIds.has(a)).toBe(true);
+        expect(starIds.has(b)).toBe(true);
+      }
+    }
+  });
+
+  it('renders readable daylight star opacity, constellation labels, and toggle-constellations behavior', () => {
+    document.body.innerHTML = '<div id="sky-panorama-container" data-card-id="sky-panorama"></div>';
+    const container = document.getElementById('sky-panorama-container');
+
+    // Daytime 15:00 UTC at 45N, -75W (10:00 EST) -> Ursa Major / Ursa Minor / Cassiopeia high toward North
+    SWMViewSky.renderSkyPanoramaCard(new Date('2026-12-05T15:00:00Z'), { latitude: 45, longitude: -75 });
+    const northBtn = container.querySelector('[data-sky-az="0"]');
+    northBtn.click();
+
+    const starDots = [...container.querySelectorAll('.sky-star-dot')];
+    expect(starDots.length).toBeGreaterThan(5);
+    const maxStarOpacity = Math.max(...starDots.map((el) => parseFloat(el.getAttribute('opacity'))));
+    expect(maxStarOpacity).toBeGreaterThanOrEqual(0.4);
+
+    const labelsBefore = container.querySelectorAll('.sky-constellation-label');
+    expect(labelsBefore.length).toBeGreaterThan(0);
+
+    const toggleBtn = container.querySelector('[data-sky-action="toggle-constellations"]');
+    expect(toggleBtn).not.toBeNull();
+    toggleBtn.click();
+    expect(container.querySelectorAll('.sky-constellation-label').length).toBe(0);
+
+    // Toggle back on
+    container.querySelector('[data-sky-action="toggle-constellations"]').click();
+    expect(container.querySelectorAll('.sky-constellation-label').length).toBeGreaterThan(0);
   });
 });

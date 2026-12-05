@@ -24,6 +24,7 @@ export const MODULE_MANIFEST = [
   { key: 'swm-astro', file: 'src/views/swm-view-astro.js', version: APP_VERSION },
   { key: 'astro-events-view', file: 'src/views/swm-view-astro-events.js', version: 'v8.1.0' },
   { key: 'sky-model', file: 'src/models/swm-model-sky.js', version: APP_VERSION },
+  { key: 'star-catalog', file: 'src/models/swm-star-catalog.js', version: APP_VERSION },
   { key: 'sky-view', file: 'src/views/swm-view-sky.js', version: APP_VERSION },
   { key: 'swm-weather', file: 'src/views/swm-view-weather.js', version: 'v8.0.0' },
   { key: 'swm-scope', file: 'src/views/swm-view-scope.js', version: 'v8.1.0' },

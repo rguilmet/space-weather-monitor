@@ -4,6 +4,16 @@ All notable changes to **Space Weather Monitor (SWM)** will be documented in thi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.3.2] - 2026-12-05
+
+### Added
+- **18-Constellation Star Catalog & Centroid Labels (`src/models/swm-star-catalog.js`, `src/models/swm-model-sky.js`, `src/views/swm-view-sky.js`):**
+  - Expanded star catalog to 90+ J2000 stars across all 24 hours of Right Ascension covering 18 major constellations (`Ursa Major`, `Ursa Minor`, `Cassiopeia`, `Orion`, `Taurus`, `Gemini`, `Canis Major`, `Auriga`, `Leo`, `Boötes`, `Virgo`, `Cygnus`, `Lyra`, `Aquila`, `Scorpius`, `Sagittarius`, `Pegasus`, `Crux`).
+  - Added subtle uppercase constellation labels positioned dynamically at each visible constellation's centroid plus a `✦ Constellations` header toggle pill persisted via `safeStorage` (`swm_sky_constellations`).
+
+### Changed
+- **Daylight Star & Constellation Visibility (`src/views/swm-view-sky.js`):** Boosted daylight star opacity scaling from `0.15` -> `0.50` (`0.72` twilight, `1.0` dark sky) and raised constellation line contrast (`#93c5fd`) so stars and constellations remain legible during daytime previews while preserving darker night contrast.
+
 ## [8.3.1] - 2026-12-05
 
 ### Added

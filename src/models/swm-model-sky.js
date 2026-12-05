@@ -1,4 +1,7 @@
 import SunCalc from 'suncalc';
+import { BRIGHT_STARS, CONSTELLATION_LINES, CONSTELLATIONS } from './swm-star-catalog.js';
+
+export { BRIGHT_STARS, CONSTELLATION_LINES, CONSTELLATIONS };
 
 const DEG2RAD = Math.PI / 180;
 const RAD2DEG = 180 / Math.PI;
@@ -19,94 +22,6 @@ const ORBITAL_ELEMENTS = {
 };
 
 const PLANET_KEYS = ['mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'];
-
-// J2000 bright navigational & constellation stars (RA/Dec degrees + V magnitude)
-export const BRIGHT_STARS = [
-  { id: 'polaris', name: 'Polaris', ra: 37.954, dec: 89.264, mag: 1.98 },
-  { id: 'sirius', name: 'Sirius', ra: 101.287, dec: -16.716, mag: -1.46 },
-  { id: 'canopus', name: 'Canopus', ra: 95.988, dec: -52.696, mag: -0.74 },
-  { id: 'arcturus', name: 'Arcturus', ra: 213.915, dec: 19.182, mag: -0.05 },
-  { id: 'vega', name: 'Vega', ra: 279.235, dec: 38.784, mag: 0.03 },
-  { id: 'capella', name: 'Capella', ra: 79.172, dec: 45.998, mag: 0.08 },
-  { id: 'rigel', name: 'Rigel', ra: 78.634, dec: -8.202, mag: 0.13 },
-  { id: 'procyon', name: 'Procyon', ra: 114.825, dec: 5.225, mag: 0.34 },
-  { id: 'achernar', name: 'Achernar', ra: 24.429, dec: -57.237, mag: 0.46 },
-  { id: 'betelgeuse', name: 'Betelgeuse', ra: 88.793, dec: 7.407, mag: 0.5 },
-  { id: 'altair', name: 'Altair', ra: 297.696, dec: 8.868, mag: 0.77 },
-  { id: 'aldebaran', name: 'Aldebaran', ra: 68.98, dec: 16.509, mag: 0.86 },
-  { id: 'antares', name: 'Antares', ra: 247.352, dec: -26.432, mag: 0.96 },
-  { id: 'spica', name: 'Spica', ra: 201.298, dec: -11.161, mag: 0.97 },
-  { id: 'pollux', name: 'Pollux', ra: 116.329, dec: 28.026, mag: 1.14 },
-  { id: 'fomalhaut', name: 'Fomalhaut', ra: 344.413, dec: -29.622, mag: 1.16 },
-  { id: 'deneb', name: 'Deneb', ra: 310.358, dec: 45.28, mag: 1.25 },
-  { id: 'regulus', name: 'Regulus', ra: 152.093, dec: 11.967, mag: 1.35 },
-  { id: 'castor', name: 'Castor', ra: 113.65, dec: 31.888, mag: 1.58 },
-  // Orion belt & shoulders
-  { id: 'bellatrix', name: 'Bellatrix', ra: 81.283, dec: 6.35, mag: 1.64 },
-  { id: 'mintaka', name: 'Mintaka', ra: 83.002, dec: -0.299, mag: 2.23 },
-  { id: 'alnilam', name: 'Alnilam', ra: 84.053, dec: -1.202, mag: 1.69 },
-  { id: 'alnitak', name: 'Alnitak', ra: 85.19, dec: -1.943, mag: 1.77 },
-  { id: 'saiph', name: 'Saiph', ra: 86.939, dec: -9.67, mag: 2.09 },
-  // Big Dipper (Ursa Major)
-  { id: 'dubhe', name: 'Dubhe', ra: 165.932, dec: 61.751, mag: 1.79 },
-  { id: 'merak', name: 'Merak', ra: 165.46, dec: 56.382, mag: 2.37 },
-  { id: 'phecda', name: 'Phecda', ra: 178.458, dec: 53.695, mag: 2.44 },
-  { id: 'megrez', name: 'Megrez', ra: 183.857, dec: 57.033, mag: 3.31 },
-  { id: 'alioth', name: 'Alioth', ra: 193.507, dec: 55.96, mag: 1.77 },
-  { id: 'mizar', name: 'Mizar', ra: 200.981, dec: 54.925, mag: 2.27 },
-  { id: 'alkaid', name: 'Alkaid', ra: 206.885, dec: 49.313, mag: 1.86 },
-  // Cassiopeia
-  { id: 'caph', name: 'Caph', ra: 2.295, dec: 59.15, mag: 2.27 },
-  { id: 'schedar', name: 'Schedar', ra: 10.127, dec: 56.537, mag: 2.23 },
-  { id: 'gamma_cas', name: 'Navi', ra: 14.177, dec: 60.717, mag: 2.47 },
-  { id: 'ruchbah', name: 'Ruchbah', ra: 21.454, dec: 60.235, mag: 2.68 },
-  { id: 'segin', name: 'Segin', ra: 28.599, dec: 63.67, mag: 3.37 },
-  // Southern Cross (Crux)
-  { id: 'acrux', name: 'Acrux', ra: 186.65, dec: -63.099, mag: 0.77 },
-  { id: 'mimosa', name: 'Mimosa', ra: 191.93, dec: -59.689, mag: 1.25 },
-  { id: 'gacrux', name: 'Gacrux', ra: 187.791, dec: -57.113, mag: 1.63 },
-  { id: 'imai', name: 'Imai', ra: 183.786, dec: -58.749, mag: 2.8 },
-  // Additional prominent stars across all hours of RA
-  { id: 'alpheratz', name: 'Alpheratz', ra: 2.097, dec: 29.09, mag: 2.06 },
-  { id: 'mirach', name: 'Mirach', ra: 17.433, dec: 35.62, mag: 2.05 },
-  { id: 'algol', name: 'Algol', ra: 47.042, dec: 40.956, mag: 2.12 },
-  { id: 'elnath', name: 'Elnath', ra: 81.573, dec: 28.607, mag: 1.65 },
-  { id: 'adhara', name: 'Adhara', ra: 104.656, dec: -28.972, mag: 1.5 },
-  { id: 'alphard', name: 'Alphard', ra: 141.897, dec: -8.659, mag: 1.98 },
-  { id: 'denebola', name: 'Denebola', ra: 177.265, dec: 14.572, mag: 2.14 },
-  { id: 'alphecca', name: 'Alphecca', ra: 233.672, dec: 26.715, mag: 2.23 },
-  { id: 'rasalhague', name: 'Rasalhague', ra: 263.734, dec: 12.56, mag: 2.08 },
-  { id: 'kaus_australis', name: 'Kaus Australis', ra: 276.043, dec: -34.385, mag: 1.85 },
-  { id: 'nunki', name: 'Nunki', ra: 283.816, dec: -26.297, mag: 2.05 },
-  { id: 'markab', name: 'Markab', ra: 346.19, dec: 15.205, mag: 2.49 },
-];
-
-export const CONSTELLATION_LINES = [
-  ['betelgeuse', 'bellatrix'],
-  ['bellatrix', 'mintaka'],
-  ['mintaka', 'alnilam'],
-  ['alnilam', 'alnitak'],
-  ['alnitak', 'saiph'],
-  ['saiph', 'rigel'],
-  ['rigel', 'mintaka'],
-  ['alnitak', 'betelgeuse'],
-  ['dubhe', 'merak'],
-  ['merak', 'phecda'],
-  ['phecda', 'megrez'],
-  ['megrez', 'dubhe'],
-  ['megrez', 'alioth'],
-  ['alioth', 'mizar'],
-  ['mizar', 'alkaid'],
-  ['caph', 'schedar'],
-  ['schedar', 'gamma_cas'],
-  ['gamma_cas', 'ruchbah'],
-  ['ruchbah', 'segin'],
-  ['vega', 'deneb'],
-  ['deneb', 'altair'],
-  ['altair', 'vega'],
-  ['acrux', 'gacrux'],
-  ['mimosa', 'imai'],
-];
 
 const _wrap360 = (deg) => ((deg % 360) + 360) % 360;
 const _wrap180 = (deg) => {
@@ -337,7 +252,7 @@ export function azimuthToCardinal(azDeg) {
 
 export function computeSkySnapshot(date = new Date(), location = null, horizonBins = null) {
   if (!location || !Number.isFinite(location.latitude) || !Number.isFinite(location.longitude)) {
-    return { planets: [], stars: [], constellationSegments: [], eclipticPoints: [], sun: null, moon: null };
+    return { planets: [], stars: [], constellations: [], constellationSegments: [], eclipticPoints: [], sun: null, moon: null };
   }
 
   const lat = location.latitude;
@@ -360,10 +275,23 @@ export function computeSkySnapshot(date = new Date(), location = null, horizonBi
     return pt;
   });
 
-  const constellationSegments = CONSTELLATION_LINES.map(([aId, bId]) => ({
-    a: starById.get(aId),
-    b: starById.get(bId),
-  })).filter((seg) => seg.a && seg.b);
+  const constellations = CONSTELLATIONS.map((c) => {
+    const segments = c.lines
+      .map(([aId, bId]) => ({ a: starById.get(aId), b: starById.get(bId) }))
+      .filter((seg) => seg.a && seg.b);
+    const seen = new Set();
+    const memberStars = [];
+    for (const seg of segments) {
+      for (const st of [seg.a, seg.b]) {
+        if (!seen.has(st.id)) {
+          seen.add(st.id);
+          memberStars.push(st);
+        }
+      }
+    }
+    return { id: c.id, name: c.name, segments, stars: memberStars };
+  });
+  const constellationSegments = constellations.flatMap((c) => c.segments);
 
   const cosEps = Math.cos(OBLIQUITY_J2000_RAD);
   const sinEps = Math.sin(OBLIQUITY_J2000_RAD);
@@ -387,6 +315,7 @@ export function computeSkySnapshot(date = new Date(), location = null, horizonBi
   return {
     planets,
     stars,
+    constellations,
     constellationSegments,
     eclipticPoints,
     sun: {

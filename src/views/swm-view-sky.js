@@ -15,6 +15,7 @@ import { SWMViewUtils } from './swm-view-utils.js';
 const STORAGE_KEY_AZ = 'swm_sky_azimuth';
 const STORAGE_KEY_HORIZON = 'swm_horizon_profile_v1';
 const STORAGE_KEY_PHOTO = 'swm_horizon_photo_v1';
+const STORAGE_KEY_CONSTELLATIONS = 'swm_sky_constellations';
 
 const SVG_W = 1100;
 const SVG_H = 270;
@@ -130,10 +131,11 @@ export const SWMViewSky = (() => {
   let centerAz = null;
   let horizonProfile = _loadHorizonProfile();
   let horizonPhoto = _loadHorizonPhoto();
+  let showConstellations = safeStorage.get(STORAGE_KEY_CONSTELLATIONS) !== '0';
   let editorOpen = false;
   let importStatusMsg = '';
   let lastRenderState = null;
-  let bound = false;
+  let boundContainer = null;
   let isPainting = false;
   let lastPaintBin = null;
 
@@ -194,7 +196,7 @@ export const SWMViewSky = (() => {
   }
 
   function _ensureListeners(container) {
-    if (bound) return;
+    if (boundContainer === container) return;
 
     container.addEventListener('click', (e) => {
       const compassBtn = e.target.closest('[data-sky-az]');
@@ -207,6 +209,13 @@ export const SWMViewSky = (() => {
       if (panBtn) {
         const delta = parseFloat(panBtn.getAttribute('data-sky-pan')) || 0;
         _saveAzimuth((centerAz ?? 180) + delta);
+        _rerender();
+        return;
+      }
+      const toggleConstBtn = e.target.closest('[data-sky-action="toggle-constellations"]');
+      if (toggleConstBtn) {
+        showConstellations = !showConstellations;
+        safeStorage.set(STORAGE_KEY_CONSTELLATIONS, showConstellations ? '1' : '0');
         _rerender();
         return;
       }
@@ -324,7 +333,7 @@ export const SWMViewSky = (() => {
     container.addEventListener('pointerup', stopPaint);
     container.addEventListener('pointerleave', stopPaint);
 
-    bound = true;
+    boundContainer = container;
   }
 
   function renderSkyPanoramaCard(now = new Date(), userLocation = null, options = {}) {
@@ -404,31 +413,50 @@ export const SWMViewSky = (() => {
       .map((seg) => seg.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' '))
       .join(' ');
 
-    // Constellation lines
-    const constHtml = snapshot.constellationSegments
-      .map(({ a, b }) => {
-        if (a.altitude < -2 || b.altitude < -2) return '';
-        const da = wrapSigned180(a.azimuth - centerAz);
-        const db = wrapSigned180(b.azimuth - centerAz);
-        if (Math.abs(da) > 95 || Math.abs(db) > 95 || Math.abs(db - da) > 120) return '';
-        return `<line x1="${_azToX(a.azimuth, centerAz).toFixed(1)}" y1="${_altToY(a.altitude).toFixed(1)}" x2="${_azToX(b.azimuth, centerAz).toFixed(1)}" y2="${_altToY(b.altitude).toFixed(1)}" stroke="#475569" stroke-width="0.9" opacity="0.65" />`;
-      })
-      .join('');
+    // Constellation lines & labels (hidden cleanly when toggled off)
+    let constHtml = '';
+    let constLabelsHtml = '';
+    if (showConstellations) {
+      const lineOp = sunAlt > 0 ? 0.42 : sunAlt > -6 ? 0.56 : 0.68;
+      constHtml = snapshot.constellationSegments
+        .map(({ a, b }) => {
+          if (a.altitude < -2 || b.altitude < -2) return '';
+          const da = wrapSigned180(a.azimuth - centerAz);
+          const db = wrapSigned180(b.azimuth - centerAz);
+          if (Math.abs(da) > 95 || Math.abs(db) > 95 || Math.abs(db - da) > 120) return '';
+          return `<line x1="${_azToX(a.azimuth, centerAz).toFixed(1)}" y1="${_altToY(a.altitude).toFixed(1)}" x2="${_azToX(b.azimuth, centerAz).toFixed(1)}" y2="${_altToY(b.altitude).toFixed(1)}" stroke="#93c5fd" stroke-width="1.05" opacity="${lineOp}" />`;
+        })
+        .join('');
 
-    // Magnitude-scaled catalog stars
-    const starsOpacityScale = sunAlt > 0 ? 0.15 : sunAlt > -6 ? 0.45 : 1.0;
+      const labelOp = sunAlt > 0 ? 0.55 : 0.72;
+      constLabelsHtml = (snapshot.constellations || [])
+        .map((c) => {
+          const vis = c.stars.filter((st) => st.altitude >= 2 && Math.abs(wrapSigned180(st.azimuth - centerAz)) <= 86);
+          if (vis.length < 2) return '';
+          const cx = vis.reduce((sum, st) => sum + _azToX(st.azimuth, centerAz), 0) / vis.length;
+          const cy = vis.reduce((sum, st) => sum + _altToY(st.altitude), 0) / vis.length;
+          const clampedX = Math.max(PAD_X + 34, Math.min(SVG_W - PAD_X - 34, cx));
+          const clampedY = Math.max(TOP_Y + 14, Math.min(HORIZON_Y - 12, cy));
+          return `<text class="sky-constellation-label" x="${clampedX.toFixed(1)}" y="${clampedY.toFixed(1)}" text-anchor="middle" fill="#93c5fd" font-size="8.5" font-family="monospace" letter-spacing="0.08em" opacity="${labelOp}">${escapeHtml(c.name.toUpperCase())}</text>`;
+        })
+        .join('');
+    }
+
+    // Magnitude-scaled catalog stars (boosted daylight visibility)
+    const starsOpacityScale = sunAlt > 0 ? 0.5 : sunAlt > -6 ? 0.72 : 1.0;
     const starsHtml = snapshot.stars
       .map((s) => {
         const delta = wrapSigned180(s.azimuth - centerAz);
         if (s.altitude < 0 || Math.abs(delta) > 90) return '';
         const x = _azToX(s.azimuth, centerAz);
         const y = _altToY(s.altitude);
-        const r = s.mag < 0 ? 2.4 : s.mag < 1 ? 1.9 : s.mag < 2 ? 1.4 : 1.0;
+        const r = s.mag < 0 ? 2.6 : s.mag < 1 ? 2.1 : s.mag < 2 ? 1.5 : 1.1;
         const showLabel = s.mag < 0.9 || s.id === 'polaris';
+        const lx = Math.max(PAD_X + 24, Math.min(SVG_W - PAD_X - 24, x + 4));
         const label = showLabel
-          ? `<text x="${(x + 4).toFixed(1)}" y="${(y - 3).toFixed(1)}" fill="#94a3b8" font-size="8" font-family="sans-serif" opacity="${(0.85 * starsOpacityScale).toFixed(2)}">${escapeHtml(s.name)}</text>`
+          ? `<text x="${lx.toFixed(1)}" y="${(y - 3).toFixed(1)}" fill="#cbd5e1" font-size="8.5" font-family="sans-serif" opacity="${(0.9 * starsOpacityScale).toFixed(2)}">${escapeHtml(s.name)}</text>`
           : '';
-        return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="#e2e8f0" opacity="${(0.9 * starsOpacityScale).toFixed(2)}" />${label}`;
+        return `<circle class="sky-star-dot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="#f8fafc" opacity="${(0.92 * starsOpacityScale).toFixed(2)}" />${label}`;
       })
       .join('');
 
@@ -580,6 +608,9 @@ export const SWMViewSky = (() => {
             ${compassBtnsHtml}
             <button type="button" data-sky-pan="30" class="px-2 py-1 rounded text-xs font-mono bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-600" title="Pan 30° Right">▶</button>
             <span class="text-xs font-mono text-cyan-300 px-2">${Math.round(centerAz)}° ${escapeHtml(headingCardinal)}</span>
+            <button type="button" data-sky-action="toggle-constellations" class="px-2.5 py-1 rounded text-xs font-bold border transition-colors ${
+              showConstellations ? 'bg-blue-700/80 text-white border-blue-500' : 'bg-gray-800 hover:bg-gray-700 text-gray-400 border-gray-600'
+            }" title="Show/Hide Constellation Lines &amp; Labels">✦ Constellations</button>
             <button type="button" data-sky-action="toggle-editor" class="px-2.5 py-1 rounded text-xs font-bold border transition-colors ${
               editorOpen ? 'bg-amber-600 text-white border-amber-500' : 'bg-gray-800 hover:bg-gray-700 text-amber-300 border-gray-600'
             }">${editorOpen ? 'Done Horizon' : 'Edit Horizon'}</button>
@@ -606,6 +637,7 @@ export const SWMViewSky = (() => {
               <line x1="${PAD_X}" y1="${_altToY(30).toFixed(1)}" x2="${SVG_W - PAD_X}" y2="${_altToY(30).toFixed(1)}" stroke="#334155" stroke-width="0.6" stroke-dasharray="2,4" opacity="0.5" />
               ${eclipticPath ? `<path d="${eclipticPath}" fill="none" stroke="#6366f1" stroke-width="0.9" stroke-dasharray="4,4" opacity="0.45" />` : ''}
               ${constHtml}
+              ${constLabelsHtml}
               ${starsHtml}
               ${bodiesHtml}
               ${planetsHtml}
