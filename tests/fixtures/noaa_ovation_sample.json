@@ -1,0 +1,28 @@
+{
+  "Observation Time": "2026-12-05T12:00:00Z",
+  "Forecast Time": "2026-12-05T12:45:00Z",
+  "Data Format": "[Longitude, Latitude, Aurora]",
+  "coordinates": [
+    [
+      290,
+      45,
+      12
+    ],
+    [
+      290,
+      49,
+      28
+    ],
+    [
+      150,
+      -45,
+      5
+    ],
+    [
+      150,
+      -49,
+      22
+    ]
+  ],
+  "type": "MultiPoint"
+}

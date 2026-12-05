@@ -40,25 +40,44 @@ function _computeCountdownText(arrivalTime, now) {
   return { text: `${sign}${pad(hrs)}:${pad(mins)}`, color };
 }
 
-function generateSparklineSVG(data, color, title, fixedMin = null, fixedMax = null, metricKey = '') {
-  if (!Array.isArray(data) || data.length < 2) return '';
-
-  let sampledData = data;
-  const TARGET_POINTS = 300;
-  if (data.length > TARGET_POINTS) {
-    sampledData = [];
-    const step = data.length / TARGET_POINTS;
-    for (let i = 0; i < TARGET_POINTS; i++) {
-      const startIdx = Math.floor(i * step);
-      const endIdx = Math.floor((i + 1) * step);
-      const slice = data.slice(startIdx, endIdx);
-      if (slice.length > 0) {
-        sampledData.push(Math.max(...slice));
-      } else if (startIdx < data.length) {
-        sampledData.push(data[startIdx]);
+export function downsampleMinMax(data, targetBuckets = 150) {
+  if (!Array.isArray(data) || data.length <= targetBuckets * 2) return data || [];
+  const sampled = [];
+  const step = data.length / targetBuckets;
+  for (let i = 0; i < targetBuckets; i++) {
+    const startIdx = Math.floor(i * step);
+    const endIdx = Math.min(data.length, Math.floor((i + 1) * step));
+    if (startIdx >= endIdx) continue;
+    let minVal = Infinity;
+    let maxVal = -Infinity;
+    let minIdx = startIdx;
+    let maxIdx = startIdx;
+    for (let k = startIdx; k < endIdx; k++) {
+      const v = data[k];
+      if (v < minVal) {
+        minVal = v;
+        minIdx = k;
+      }
+      if (v > maxVal) {
+        maxVal = v;
+        maxIdx = k;
       }
     }
+    if (minIdx === maxIdx) {
+      sampled.push(minVal);
+    } else if (minIdx < maxIdx) {
+      sampled.push(minVal, maxVal);
+    } else {
+      sampled.push(maxVal, minVal);
+    }
   }
+  return sampled;
+}
+
+export function generateSparklineSVG(data, color, title, fixedMin = null, fixedMax = null, metricKey = '') {
+  if (!Array.isArray(data) || data.length < 2) return '';
+
+  const sampledData = downsampleMinMax(data, 150);
 
   const config = SPARKLINE_CONFIG[metricKey];
   let min = Math.min(...sampledData);
@@ -138,7 +157,7 @@ function generateKpBarChartSVG(historyData, currentTimestamp, userLocation, time
     if (altDeg > -6) return '#94a3b8';
     if (altDeg > -12) return '#475569';
     if (altDeg > -18) return '#1e293b';
-    return '#475569';
+    return '#090d16';
   };
 
   const fixedNowSlot = 7;
@@ -170,24 +189,28 @@ function generateKpBarChartSVG(historyData, currentTimestamp, userLocation, time
   return `<div class="sparkline-container"><p class="text-xs-caps text-gray-400 mb-1">3-Day Trend (Forecast View)</p><svg width="100%" height="100%" viewBox="0 0 300 160" preserveAspectRatio="none">${bars}${strip}${marker}${textLabels}</svg></div>`;
 }
 
-function generateFlareDialSVG(flux, cls) {
-  const r = 35;
-  const cx = 40;
-  const cy = 35;
+export function computeFlareDialCoords(flux, { cx = 40, cy = 35, r = 35 } = {}) {
   const pct = _fluxToPercent(flux);
-  const angle = -90 + (pct / 100) * 180;
-  const activeRad = (angle * Math.PI) / 180;
-  const ax = cx + r * Math.cos(activeRad);
-  const ay = cy + r * Math.sin(activeRad);
+  const rad = Math.PI * (1 - pct / 100);
+  const ax = cx + r * Math.cos(rad);
+  const ay = cy - r * Math.sin(rad);
+  const nx = cx + (r - 4) * Math.cos(rad);
+  const ny = cy - (r - 4) * Math.sin(rad);
+  return { pct, cx, cy, r, ax, ay, nx, ny };
+}
+
+function generateFlareDialSVG(flux, cls) {
+  const { cx, cy, r, ax, ay, nx, ny } = computeFlareDialCoords(flux);
   const trackPath = `M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`;
-  const activePath = `M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${ax} ${ay}`;
+  const activePath = `M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${ax.toFixed(2)} ${ay.toFixed(2)}`;
   const colorInfo = _getSolarColorInfo(cls);
 
   return `
     <svg viewBox="0 0 80 40" class="w-16 h-8 opacity-90">
       <path d="${trackPath}" fill="none" stroke="#334155" stroke-width="5" stroke-linecap="round" />
       <path d="${activePath}" fill="none" stroke="${colorInfo.hex}" stroke-width="5" stroke-linecap="round" />
-      <circle cx="${cx}" cy="${cy}" r="2" fill="#fff" />
+      <line x1="${cx}" y1="${cy}" x2="${nx.toFixed(2)}" y2="${ny.toFixed(2)}" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" />
+      <circle cx="${cx}" cy="${cy}" r="2.5" fill="#ffffff" />
     </svg>
   `;
 }
@@ -433,7 +456,7 @@ export const SWMViewTelemetry = {
       { label: 'BT (TOT)', val: `${displayBt.toFixed(1)} nT`, trend: data.btTrendText || 'STEADY', valColor: getStatusColor('Bt (Total IMF)', displayBt), trendColor: getTrendColor(data.btTrendText) },
       { label: 'SPEED', val: `${displaySpeed.toFixed(0)} km/s`, trend: data.speedTrendText || 'STEADY', valColor: getStatusColor('Solar Wind Speed', displaySpeed), trendColor: getTrendColor(data.speedTrendText) },
       { label: 'DENSITY', val: `${displayDensity.toFixed(1)} p/cc`, trend: data.densityTrendText || 'STEADY', valColor: getStatusColor('Solar Wind Density', displayDensity), trendColor: getTrendColor(data.densityTrendText) },
-      { label: 'TEMP', val: `${Math.round(displayTemp).toLocaleString()} °K`, trend: data.tempTrendText || 'STEADY', valColor: getStatusColor('Solar Wind Temperature', displayTemp), trendColor: getTrendColor(data.tempTrendText) },
+      { label: 'TEMP', val: `${Math.round(displayTemp).toLocaleString()} K`, trend: data.tempTrendText || 'STEADY', valColor: getStatusColor('Solar Wind Temperature', displayTemp), trendColor: getTrendColor(data.tempTrendText) },
     ];
 
     const gridHTML = rows

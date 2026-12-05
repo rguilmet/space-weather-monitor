@@ -1,0 +1,27 @@
+#Aurora Hemispheric Power Tabular Values
+# Product: Ovation Aurora Short Term Forecast    http://services.swpc.noaa.gov/text/aurora-nowcast-hemi-power.txt
+# Timestamp is the valid time of a 30 minute forecast
+# This file contains data for 2026-12-05
+#
+# Prepared by the U.S. Dept. of Commerce, NOAA, Space Weather Prediction Center.
+# Please send comments and suggestions to SWPC.CustomerSupport@noaa.gov
+#
+# Missing Data:  (n/a)
+# Cadence:   5 minutes
+#
+# Tabular Data Format
+2026-12-05_12:15    2026-12-05_13:08      31      27
+2026-12-05_12:20    2026-12-05_13:13      31      27
+2026-12-05_12:25    2026-12-05_13:19      31      27
+2026-12-05_12:30    2026-12-05_13:25      31      27
+2026-12-05_12:35    2026-12-05_13:31      31      27
+2026-12-05_12:40    2026-12-05_13:37      31      27
+2026-12-05_12:45    2026-12-05_13:43      31      27
+2026-12-05_12:50    2026-12-05_13:49      31      27
+2026-12-05_12:55    2026-12-05_13:55      31      27
+2026-12-05_13:00    2026-12-05_14:01      31      27
+2026-12-05_13:05    2026-12-05_14:07      31      27
+2026-12-05_13:10    2026-12-05_14:12      32      27
+2026-12-05_13:15    2026-12-05_14:17      31      27
+2026-12-05_13:20    2026-12-05_14:22      31      27
+2026-12-05_13:25    2026-12-05_14:27      30      26

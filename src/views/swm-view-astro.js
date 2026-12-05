@@ -34,7 +34,7 @@ function getArcPosition(now, rise, set, pos) {
 }
 
 export const SWMViewAstro = {
-  renderSunCard(data, status = 'live', simTime = null, { isSimulationMode = false, timezone = 'UTC' } = {}) {
+  renderSunCard(data, status = 'live', simTime = null, { isSimulationMode = false, timezone = 'UTC', userLocation = null } = {}) {
     const container = document.getElementById('sun-container');
     if (!container) return;
 
@@ -67,6 +67,7 @@ export const SWMViewAstro = {
     const arcPath = `M ${startX} 50 A ${arcRadius} ${arcRadius} 0 0 1 ${endX} 50`;
     const safeAlt = isNaN(pos.altitude) ? 'N/A' : pos.altitude.toFixed(1);
 
+    const horizonCenter = !userLocation || userLocation.latitude >= 0 ? 'S' : 'N';
     const containerEl = container.querySelector('.metric-card');
     if (containerEl) SWMViewUtils.resetCardState(containerEl);
     const cardClass = isSimulationMode ? 'card-test' : status === 'fallback' ? 'card-fallback' : `card-${status}`;
@@ -82,7 +83,7 @@ export const SWMViewAstro = {
               <path d="${arcPath}" class="celestial-arc-path" stroke="${pathColor}" stroke-opacity="${isUp ? 1 : 0.5}"/>
               <line x1="0" y1="50" x2="100" y2="50" class="celestial-arc-horizon"/>
               <text x="${startX}" y="54" text-anchor="start" fill="#6b7280" font-size="6">E</text>
-              <text x="50" y="54" text-anchor="middle" fill="#6b7280" font-size="6">S</text>
+              <text x="50" y="54" text-anchor="middle" fill="#6b7280" font-size="6">${horizonCenter}</text>
               <text x="${endX}" y="54" text-anchor="end" fill="#6b7280" font-size="6">W</text>
               <text x="${svgX}" y="${svgY}" class="celestial-icon" opacity="${isUp ? 1 : 0.6}" style="font-size:16px; fill:${iconColor};">☀️</text>
               <text x="${svgX}" y="${svgY + 14}" text-anchor="middle" fill="#9ca3af" font-size="8">${escapeHtml(safeAlt)}°</text>
@@ -109,7 +110,7 @@ export const SWMViewAstro = {
     `;
   },
 
-  renderMoonCard(data, status = 'live', simTime = null, { isSimulationMode = false, timezone = 'UTC' } = {}) {
+  renderMoonCard(data, status = 'live', simTime = null, { isSimulationMode = false, timezone = 'UTC', userLocation = null } = {}) {
     const container = document.getElementById('moon-container');
     if (!container) return;
 
@@ -131,6 +132,7 @@ export const SWMViewAstro = {
     const arcPath = 'M 2 50 A 48 48 0 0 1 98 50';
     const safeAlt = isNaN(pos.altitude) ? 'N/A' : pos.altitude.toFixed(1);
 
+    const horizonCenter = !userLocation || userLocation.latitude >= 0 ? 'S' : 'N';
     const containerEl = container.querySelector('.metric-card');
     if (containerEl) SWMViewUtils.resetCardState(containerEl);
     const cardClass = isSimulationMode ? 'card-test' : status === 'fallback' ? 'card-fallback' : `card-${status}`;
@@ -146,7 +148,7 @@ export const SWMViewAstro = {
               <path d="${arcPath}" class="celestial-arc-path" stroke="${pathColor}" stroke-opacity="${isUp ? 1 : 0.5}"/>
               <line x1="0" y1="50" x2="100" y2="50" class="celestial-arc-horizon"/>
               <text x="2" y="54" text-anchor="start" fill="#6b7280" font-size="6">E</text>
-              <text x="50" y="54" text-anchor="middle" fill="#6b7280" font-size="6">S</text>
+              <text x="50" y="54" text-anchor="middle" fill="#6b7280" font-size="6">${horizonCenter}</text>
               <text x="98" y="54" text-anchor="end" fill="#6b7280" font-size="6">W</text>
               <text x="${svgX}" y="${svgY}" class="celestial-icon" opacity="${isUp ? 1 : 0.6}" style="font-size:16px; fill:#e5e7eb;">${icon}</text>
               <text x="${svgX}" y="${svgY + 14}" text-anchor="middle" fill="#9ca3af" font-size="8">${escapeHtml(safeAlt)}°</text>

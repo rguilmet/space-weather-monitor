@@ -2,23 +2,27 @@
  * Central configuration, endpoints, visual vocabulary, and physics profiles.
  */
 
-export const APP_VERSION = 'v8.0.0';
-export const APP_BUILD_DT = '2026-12-05T08:15:00-05:00';
+export const APP_VERSION = 'v8.1.0';
+export const APP_BUILD_DT = '2026-12-05T08:30:00-05:00';
 
 export const MODULE_MANIFEST = [
-  { key: 'swm-config', file: 'src/config/swm-config.js', version: 'v8.0.0' },
-  { key: 'card-registry', file: 'src/core/card-registry.js', version: 'v8.0.0' },
+  { key: 'swm-config', file: 'src/config/swm-config.js', version: 'v8.1.0' },
+  { key: 'card-registry', file: 'src/core/card-registry.js', version: 'v8.1.0' },
   { key: 'store', file: 'src/core/store.js', version: 'v8.0.0' },
   { key: 'swm-utils', file: 'src/views/swm-view-utils.js', version: 'v8.0.0' },
   { key: 'swm-diagnostics', file: 'src/diagnostics/swm-diagnostics.js', version: 'v8.0.0' },
-  { key: 'swm-model', file: 'src/models/swm-model.js', version: 'v8.0.0' },
+  { key: 'swm-model', file: 'src/models/swm-model.js', version: 'v8.1.0' },
+  { key: 'aurora-model', file: 'src/models/swm-model-aurora.js', version: 'v8.1.0' },
+  { key: 'astro-events-model', file: 'src/models/swm-model-astro-events.js', version: 'v8.1.0' },
   { key: 'weather-model', file: 'src/models/swm-model-weather.js', version: 'v8.0.0' },
   { key: 'cme-model', file: 'src/models/cme-model.js', version: 'v8.0.0' },
   { key: 'solar-model', file: 'src/models/swm-model-solar.js', version: 'v8.0.0' },
-  { key: 'swm-telemetry', file: 'src/views/swm-view-telemetry.js', version: 'v8.0.0' },
-  { key: 'swm-astro', file: 'src/views/swm-view-astro.js', version: 'v8.0.0' },
+  { key: 'swm-telemetry', file: 'src/views/swm-view-telemetry.js', version: 'v8.1.0' },
+  { key: 'aurora-view', file: 'src/views/swm-view-aurora.js', version: 'v8.1.0' },
+  { key: 'swm-astro', file: 'src/views/swm-view-astro.js', version: 'v8.1.0' },
+  { key: 'astro-events-view', file: 'src/views/swm-view-astro-events.js', version: 'v8.1.0' },
   { key: 'swm-weather', file: 'src/views/swm-view-weather.js', version: 'v8.0.0' },
-  { key: 'swm-scope', file: 'src/views/swm-view-scope.js', version: 'v8.0.0' },
+  { key: 'swm-scope', file: 'src/views/swm-view-scope.js', version: 'v8.1.0' },
   { key: 'cme-view', file: 'src/views/cme-view.js', version: 'v8.0.0' },
   { key: 'swm-chrome', file: 'src/views/swm-view-chrome.js', version: 'v8.0.0' },
   { key: 'chassis', file: 'index.html + src/main.js', version: APP_VERSION },
@@ -35,6 +39,8 @@ export const CONFIG = {
     CME_DATA: 3600000,
     SOLAR_CYCLE: 300000,
     LOCAL_WEATHER: 300000,
+    HPI: 300000,
+    OVATION: 600000,
   },
   THRESHOLDS: {
     KP_LATITUDE: [
@@ -71,6 +77,8 @@ export const CELESTIAL_CONFIG = {
 export const API_ENDPOINTS = {
   NOAA_KP: 'https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json',
   NOAA_WIND: 'https://services.swpc.noaa.gov/products/geospace/propagated-solar-wind.json',
+  NOAA_HPI: 'https://services.swpc.noaa.gov/text/aurora-nowcast-hemi-power.txt',
+  NOAA_OVATION: 'https://services.swpc.noaa.gov/json/ovation_aurora_latest.json',
   NASA_DONKI_WEB: 'https://kauai.ccmc.gsfc.nasa.gov/DONKI/',
   NASA_CME_SIM: 'https://api.nasa.gov/DONKI/WSAEnlilSimulations',
   NASA_CME_RAW: 'https://api.nasa.gov/DONKI/CME',

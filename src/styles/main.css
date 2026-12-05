@@ -138,3 +138,14 @@ dialog { background-color: transparent; color: #c9d1d9; padding: 0; max-width: 6
 .you-marker { position: absolute; width: 100%; display: flex; align-items: center; color: var(--accent-cyan); font-size: 10px; font-weight: bold; z-index: 5; text-shadow: 0 1px 2px black; }
 .you-marker::before { content: ''; flex-grow: 1; height: 1px; background: var(--accent-cyan); box-shadow: 0 1px 2px black; }
 .you-marker::after { content: ''; flex-grow: 1; height: 1px; background: var(--accent-cyan); box-shadow: 0 1px 2px black; }
+
+/* Dark-Sky Scotopic Night Vision Mode */
+html.night-vision body {
+  background-color: #050101;
+}
+html.night-vision #app-chassis {
+  filter: sepia(100%) hue-rotate(-55deg) saturate(260%) brightness(0.76) contrast(1.08);
+}
+html.night-vision dialog {
+  filter: sepia(100%) hue-rotate(-55deg) saturate(240%) brightness(0.82);
+}

@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://services.swpc.noaa.gov https://api.nasa.gov https://api.open-meteo.com; base-uri 'self'; form-action 'self';">
+  <meta name="theme-color" content="#0d1117">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://services.swpc.noaa.gov https://api.nasa.gov https://api.open-meteo.com; base-uri 'self'; form-action 'self';">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <title>Space Weather Monitor</title>
 </head>
 <body class="p-4 md:p-8">
@@ -103,13 +106,15 @@
       <div id="solar-wind-container" data-card-id="speed" class="h-full min-h-card"></div>
       <div id="solar-wind-temp-container" data-card-id="temp" class="h-full min-h-card"></div>
       <div id="solar-container" data-card-id="solar-cycle" class="h-full min-h-card"></div>
+      <div id="aurora-power-container" data-card-id="aurora-power" class="h-full min-h-card"></div>
       <div id="propagation-container" data-card-id="l1-transit" class="h-full min-h-card"></div>
       <div id="local-conditions-container" data-card-id="local-weather" class="h-full min-h-card"></div>
     </div>
 
-    <div id="astro-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-10">
+    <div id="astro-grid" class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4 mb-10">
       <div id="sun-container" data-card-id="sun" class="h-full"></div>
       <div id="moon-container" data-card-id="moon" class="h-full"></div>
+      <div id="sky-watch-container" data-card-id="sky-watch" class="h-full"></div>
     </div>
 
     <footer class="text-center text-gray-400 text-sm mt-10 pb-10 border-t border-gray-800 pt-6">
@@ -209,6 +214,10 @@
                 <button type="button" data-raw-download="weather" class="text-sm font-bold text-blue-400 hover:text-blue-300 text-left">Local Weather <span class="text-[10px] text-gray-400 font-normal ml-2 uppercase">(Open-Meteo)</span></button>
                 <span id="ts-weather" class="text-xs font-mono text-gray-400">Waiting...</span>
               </div>
+              <div class="flex justify-between items-baseline border-b border-gray-800 py-1">
+                <button type="button" data-raw-download="hpi" class="text-sm font-bold text-blue-400 hover:text-blue-300 text-left">Hemispheric Power (HPI) <span class="text-[10px] text-gray-400 font-normal ml-2 uppercase">(NOAA SWPC)</span></button>
+                <span id="ts-aurora" class="text-xs font-mono text-gray-400">Waiting...</span>
+              </div>
             </div>
             <p class="text-[10px] text-gray-500 italic">Downloads JSON payloads directly without exposing API keys in link URLs.</p>
           </div>
@@ -262,6 +271,7 @@
           <button type="button" id="btn-utc" class="px-2 py-1 text-[10px] font-bold rounded-md transition-colors tz-active">UTC</button>
           <button type="button" id="btn-local" class="px-2 py-1 text-[10px] font-bold rounded-md transition-colors tz-inactive">LOC</button>
         </div>
+        <button type="button" id="btn-night-vision" class="px-2.5 py-1 rounded-lg font-bold text-[10px] uppercase tracking-wider bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-600 transition-colors" title="Toggle Dark-Sky Red Night Vision">🌙 NIGHT</button>
         <button type="button" id="btn-open-settings" class="text-gray-400 hover:text-white transition-colors p-1.5 rounded-full hover:bg-gray-800 border border-transparent hover:border-gray-600" title="Settings">
           <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 0 2.83 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
         </button>

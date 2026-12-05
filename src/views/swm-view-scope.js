@@ -45,7 +45,7 @@ function _ensureInitialized() {
 }
 
 export const SWMViewScope = {
-  render(data, userGeoLocation) {
+  render(data, userGeoLocation, geomagneticLat = null) {
     _ensureInitialized();
 
     const curtain = document.getElementById('ui-curtain');
@@ -107,10 +107,16 @@ export const SWMViewScope = {
 
     if (userGeoLocation && Number.isFinite(userGeoLocation.latitude) && marker) {
       marker.style.display = 'flex';
-      const userLat = Math.abs(userGeoLocation.latitude);
-      const clampedLat = Math.max(endLat, Math.min(startLat, userLat));
+      const hasMag = Number.isFinite(geomagneticLat);
+      const plotLat = hasMag ? Math.abs(geomagneticLat) : Math.abs(userGeoLocation.latitude);
+      const clampedLat = Math.max(endLat, Math.min(startLat, plotLat));
       marker.style.top = `${((startLat - clampedLat) / range) * 100}%`;
-      marker.textContent = `YOU (${userLat.toFixed(1)}°${userGeoLocation.latitude >= 0 ? 'N' : 'S'})`;
+      if (hasMag) {
+        marker.textContent = `YOU (${plotLat.toFixed(1)}°M)`;
+        marker.title = `Geomagnetic Lat: ${geomagneticLat.toFixed(1)}° | Geographic Lat: ${userGeoLocation.latitude.toFixed(2)}°`;
+      } else {
+        marker.textContent = `YOU (${plotLat.toFixed(1)}°${userGeoLocation.latitude >= 0 ? 'N' : 'S'})`;
+      }
     } else if (marker) {
       marker.style.display = 'none';
     }

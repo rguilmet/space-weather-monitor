@@ -13,11 +13,15 @@ import { createAppStore } from './core/store.js';
 import { SWMDiagnostics } from './diagnostics/swm-diagnostics.js';
 import { CMEModel } from './models/cme-model.js';
 import { SWMModel, calculateGeomagneticLatitude } from './models/swm-model.js';
+import { computeSkyWatchEvents } from './models/swm-model-astro-events.js';
+import { SWMAuroraModel } from './models/swm-model-aurora.js';
 import { SWMSolarModel } from './models/swm-model-solar.js';
 import { SWMWeatherModel } from './models/swm-model-weather.js';
 import { safeStorage } from './utils/storage.js';
 import { CMEView } from './views/cme-view.js';
 import { SWMViewAstro } from './views/swm-view-astro.js';
+import { SWMViewAstroEvents } from './views/swm-view-astro-events.js';
+import { SWMViewAurora } from './views/swm-view-aurora.js';
 import { SWMViewChrome } from './views/swm-view-chrome.js';
 import { SWMViewScope } from './views/swm-view-scope.js';
 import { SWMViewTelemetry } from './views/swm-view-telemetry.js';
@@ -132,12 +136,29 @@ function tick(forceFull = false) {
   if (forceFull || store.consumeDirty('solar')) {
     SWMViewTelemetry.renderSolarCard(SWMSolarModel.getState(), isSim);
   }
+  if (forceFull || store.consumeDirty('aurora')) {
+    SWMViewAurora.renderAuroraPowerCard(SWMAuroraModel.getState(), {
+      userLocation: store.state.location,
+      isSimulationMode: isSim,
+      timezone: tz,
+    });
+  }
   if (forceFull || store.consumeDirty('astro')) {
-    SWMViewAstro.renderSunCard(viewData, isSim ? 'test' : 'live', now, { isSimulationMode: isSim, timezone: tz });
-    SWMViewAstro.renderMoonCard(viewData, isSim ? 'test' : 'live', now, { isSimulationMode: isSim, timezone: tz });
+    SWMViewAstro.renderSunCard(viewData, isSim ? 'test' : 'live', now, {
+      isSimulationMode: isSim,
+      timezone: tz,
+      userLocation: store.state.location,
+    });
+    SWMViewAstro.renderMoonCard(viewData, isSim ? 'test' : 'live', now, {
+      isSimulationMode: isSim,
+      timezone: tz,
+      userLocation: store.state.location,
+    });
+    const skyEvents = computeSkyWatchEvents(now, store.state.location);
+    SWMViewAstroEvents.renderSkyWatchCard(skyEvents, { isSimulationMode: isSim, timezone: tz });
   }
   if (forceFull || store.consumeDirty('scope')) {
-    SWMViewScope.render(viewData, store.state.location);
+    SWMViewScope.render(viewData, store.state.location, store.state.geomagneticLat);
   }
   if (forceFull || store.consumeDirty('cme')) {
     CMEView.render(cmeState, viewData);
@@ -196,17 +217,39 @@ function startFetchers() {
       }
     });
 
+  const runHpi = () =>
+    SWMAuroraModel.updateHpi().then((ok) => {
+      if (ok) {
+        SWMViewChrome.updateFooterTimestamp('ts-aurora');
+        store.markDirty('aurora');
+        tick(true);
+      }
+    });
+
+  const runOvation = () =>
+    SWMAuroraModel.updateOvation(store.state.location).then((ok) => {
+      if (ok) {
+        SWMViewChrome.updateFooterTimestamp('ts-aurora');
+        store.markDirty('aurora');
+        tick(true);
+      }
+    });
+
   runKp();
   runWind();
   runCme();
   runSolar();
   runWeather();
+  runHpi();
+  runOvation();
 
   fetchIntervals.push(setInterval(runWind, CONFIG.REFRESH_RATES.SOLAR_WIND));
   fetchIntervals.push(setInterval(runKp, CONFIG.REFRESH_RATES.KP_INDEX));
   fetchIntervals.push(setInterval(runCme, CONFIG.REFRESH_RATES.CME_DATA));
   fetchIntervals.push(setInterval(runSolar, CONFIG.REFRESH_RATES.SOLAR_CYCLE));
   fetchIntervals.push(setInterval(runWeather, CONFIG.REFRESH_RATES.LOCAL_WEATHER));
+  fetchIntervals.push(setInterval(runHpi, CONFIG.REFRESH_RATES.HPI));
+  fetchIntervals.push(setInterval(runOvation, CONFIG.REFRESH_RATES.OVATION));
 }
 
 function adjustSimTime(hoursDelta) {
@@ -291,6 +334,7 @@ function updateLocation() {
   store.state.geomagneticLat = calculateGeomagneticLatitude(store.state.location.latitude, store.state.location.longitude);
   const mlatDisplay = document.getElementById('mlat-display');
   if (mlatDisplay) mlatDisplay.textContent = `Mag. Lat: ${store.state.geomagneticLat.toFixed(1)}°`;
+  SWMAuroraModel.recomputeLocation(store.state.location);
 
   SWMWeatherModel.updateData(store.state.location).then(() => {
     SWMViewChrome.updateFooterTimestamp('ts-weather');
@@ -377,6 +421,9 @@ async function downloadRawSource(kind) {
   } else if (kind === 'weather') {
     url = `${WEATHER_CONFIG.ENDPOINT}?latitude=${latitude}&longitude=${longitude}&${WEATHER_CONFIG.PARAMETERS}`;
     filename = 'local_weather_forecast.json';
+  } else if (kind === 'hpi') {
+    url = API_ENDPOINTS.NOAA_HPI;
+    filename = 'noaa_hpi_power.txt';
   } else {
     return;
   }
@@ -400,6 +447,13 @@ async function downloadRawSource(kind) {
 
 function bindEvents() {
   document.getElementById('sim-toggle')?.addEventListener('click', toggleSimulationMode);
+  document.getElementById('btn-night-vision')?.addEventListener('click', () => {
+    const next = !document.documentElement.classList.contains('night-vision');
+    document.documentElement.classList.toggle('night-vision', next);
+    safeStorage.set('swm_night_vision', next ? '1' : '0');
+    const nvBtn = document.getElementById('btn-night-vision');
+    if (nvBtn) nvBtn.textContent = next ? '☀️ STD' : '🌙 NIGHT';
+  });
   document.getElementById('btn-utc')?.addEventListener('click', () => toggleTimezone('UTC'));
   document.getElementById('btn-local')?.addEventListener('click', () => toggleTimezone('Local'));
   document.getElementById('btn-open-settings')?.addEventListener('click', () => openSettings('location'));
@@ -579,6 +633,15 @@ function init() {
   store.state.timezone = savedTz;
   SWMViewChrome.updateTimezoneUI(savedTz);
   SWMViewChrome.updateHeaderUI(false);
+
+  const nightVision = safeStorage.get('swm_night_vision') === '1';
+  document.documentElement.classList.toggle('night-vision', nightVision);
+  const nvBtn = document.getElementById('btn-night-vision');
+  if (nvBtn) nvBtn.textContent = nightVision ? '☀️ STD' : '🌙 NIGHT';
+
+  if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('SW registration skipped:', e));
+  }
 
   tick(true);
   if (heartbeatTimer !== null) clearInterval(heartbeatTimer);

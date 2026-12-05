@@ -4,6 +4,26 @@ All notable changes to **Space Weather Monitor (SWM)** will be documented in thi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.1.0] - 2026-12-05
+
+### Added
+- **NOAA HPI & OVATION Aurora Power Card (`src/models/swm-model-aurora.js`, `src/views/swm-view-aurora.js`, `aurora-power` card):** Live Northern/Southern Hemispheric Power Index (GW) telemetry plus local overhead and poleward-horizon OVATION aurora viewing probability.
+- **Sky Watch Astronomical Events Card (`src/models/swm-model-astro-events.js`, `src/views/swm-view-astro-events.js`, `sky-watch` card):** Client-side meteor shower peak/ZHR tracker with Moon interference rating, next New/Full Moon countdown, and True Dark Window timing.
+- **Dark-Sky Red Night Vision Mode (`#btn-night-vision`, `src/styles/main.css`):** Scotopic red-preserving filter persisted via `safeStorage` (`swm_night_vision`).
+- **Offline PWA Support (`public/manifest.webmanifest`, `public/sw.js`, `public/icon.svg`, `index.html`):** Installable web app manifest and network-first Service Worker (`swm-v8.1.0`) with static/API cache fallback under strict CSP (`manifest-src 'self'`, `worker-src 'self'`).
+- **Phase 3 Unit Test Suite & Live Fixtures (`tests/phase3-physics-and-cards.test.js`, `tests/fixtures/noaa_hpi.txt`, `tests/fixtures/noaa_ovation_sample.json`):** Verified min-max envelope sparklines, Flare Dial coordinates, geomagnetic North Scope positioning, hemisphere-aware astro horizon labels, deterministic CME sheath/ejecta simulation tape, HPI/OVATION parsers, and Sky Watch computations.
+
+### Changed
+- **Space Physics & Telemetry Precision (`src/models/swm-model.js`, `src/views/swm-view-telemetry.js`, `src/views/swm-view-scope.js`, `src/views/swm-view-astro.js`):**
+  - Replaced sparkline max-only downsampling with min-max envelope buckets (`downsampleMinMax`) so negative southward $B_z$ spikes are never masked (`P1-5`).
+  - Plotted North Scope `YOU` marker using geomagnetic latitude (`°M`) with explicit `display: flex` alignment (`P1-6`).
+  - Added deterministic seeded PRNG (`hashStringToSeed`, `createSeededRng`) and CME shock-sheath heating / cold magnetic cloud ejecta thermal profile to `generateScenarioTape()`.
+  - Extracted `propagated_time_tag` from NOAA solar wind payload (`NOAA Propagated` vs `L1 Ballistic` fallback).
+  - Updated Sun/Moon horizon center labels to be hemisphere-aware (`S` in North, `N` in South) and fixed solar wind temperature unit (`°K` -> `K`).
+
+### Fixed
+- **Flare Dial & Kp Night Strip Rendering (`src/views/swm-view-telemetry.js`):** Corrected X-ray Flare Dial semicircle orientation (`180° -> 0°` left-to-right), added dial indicator needle, and darkened Kp `Night (< -18°)` strip color to `#090d16` (`P1-10`).
+
 ## [8.0.0] - 2026-12-05
 
 ### Added

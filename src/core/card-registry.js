@@ -20,10 +20,12 @@ export const DEFAULT_CARDS = [
   { id: 'speed', title: 'Solar Wind Speed', category: 'space-weather', section: 'grid', defaultEnabled: true },
   { id: 'temp', title: 'Solar Wind Temperature', category: 'space-weather', section: 'grid', defaultEnabled: true },
   { id: 'solar-cycle', title: 'Solar Cycle (X-Ray / SSN / F10.7)', category: 'space-weather', section: 'grid', defaultEnabled: true },
+  { id: 'aurora-power', title: 'Hemispheric Power (HPI) & OVATION', category: 'space-weather', section: 'grid', defaultEnabled: true },
   { id: 'l1-transit', title: 'L1 to Earth Transit', category: 'space-weather', section: 'grid', defaultEnabled: true },
   { id: 'local-weather', title: 'Local Conditions (Weather)', category: 'local-weather', section: 'grid', defaultEnabled: true },
   { id: 'sun', title: 'Sun Data (Twilight & Daylight)', category: 'astro', section: 'astro', defaultEnabled: true },
   { id: 'moon', title: 'Moon Data (Phase & Interference)', category: 'astro', section: 'astro', defaultEnabled: true },
+  { id: 'sky-watch', title: 'Sky Watch (Meteor Showers & Dark Windows)', category: 'astro', section: 'astro', defaultEnabled: true },
 ];
 
 const KNOWN_IDS = new Set(DEFAULT_CARDS.map((c) => c.id));
@@ -37,12 +39,12 @@ export const LAYOUT_PRESETS = {
   'compact-tactical': {
     id: 'compact-tactical',
     label: 'Compact Tactical',
-    enabled: ['tactical-hud', 'north-scope', 'cme-radar', 'kp', 'bz', 'speed', 'local-weather'],
+    enabled: ['tactical-hud', 'north-scope', 'cme-radar', 'kp', 'bz', 'speed', 'aurora-power', 'local-weather'],
   },
   'local-sky': {
     id: 'local-sky',
     label: 'Local Sky & PWS Foundation',
-    enabled: ['tactical-hud', 'local-weather', 'kp', 'solar-cycle', 'sun', 'moon'],
+    enabled: ['tactical-hud', 'local-weather', 'kp', 'solar-cycle', 'sun', 'moon', 'sky-watch'],
   },
 };
 

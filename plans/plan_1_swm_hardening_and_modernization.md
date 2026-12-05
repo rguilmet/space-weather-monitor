@@ -100,8 +100,10 @@ This plan resolves every verified **P0**, **P1**, **Security**, and **Collaborat
 
 ---
 
-### Phase 3 — Space Physics, Visual Accuracy & Offline Field Readiness
+### Phase 3 — Space Physics, Visual Accuracy & Offline Field Readiness — Complete (v8.1.0)
 **Addresses:** `P1-5`, `P1-6`, remaining `P1-10` visual/physics items, and field usability
+
+- **Status:** Implemented, verified with Phase 3 Vitest suite (`tests/phase3-physics-and-cards.test.js`), production build (`dist/`), and secret/doc gates on `v8.1.0`.
 
 1. **Visual & Physics Precision Fixes:**
    * **`P1-5`:** Replace `Math.max(...slice)` sparkline downsampling with min-max envelope buckets (or signed extrema) so negative southward $B_z$ spikes are never masked.

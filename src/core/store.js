@@ -15,6 +15,7 @@ export function createAppStore() {
     nasaApiKey: 'DEMO_KEY',
     dirty: {
       telemetry: true,
+      aurora: true,
       cme: true,
       solar: true,
       weather: true,
