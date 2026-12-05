@@ -4,6 +4,19 @@ All notable changes to **Space Weather Monitor (SWM)** will be documented in thi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.4.0] - 2026-12-05
+
+### Added
+- **CME Radar Lifecycle Engine, Plasma Shell & Spatial Landmarks (`src/views/cme-view.js`, `index.html`):**
+  - Added `computeCmeRadarState()` classifying events into `PRE_ERUPTION`, `IN_TRANSIT`, `IMPACTING`, `PASSING`, or `PASSED`.
+  - Replaced the uniform floodlight wedge with a subtle trajectory corridor, finite-thickness propagating plasma crescent shell (`.cme-shell-path`), leading shock-front arc, and translucent ±6h ENLIL arrival uncertainty band (`.cme-uncertainty-band`).
+  - Added `0.25 / 0.50 / 0.75 AU` range ticks, upstream **`L1`** diamond marker, Ecliptic/Meridional limb axis labels, and dynamic Parker spiral IMF lines scaled by live solar wind speed.
+  - Added `#cme-radar-hud` lifecycle/geometry badge, `#cme-target-bullseye` Sun-to-Earth cone cross-section inset, and dashed `.ghost-transit-arc` overlays for concurrent in-transit Earth-directed CMEs.
+- **3-Stop TEST Mode Time Jump (`src/main.js`, `src/views/swm-view-chrome.js`):** Clicking `#sim-time-display` now cycles smoothly across `Launch` → `Impact` → `Now` for rapid TEST mode storm rehearsal.
+
+### Fixed
+- **Historical CME False Shockwaves (`src/views/cme-view.js`):** Restricted pulsing Earth shockwave rings strictly to the active `[arrivalTime, completionTime]` impact window (`phase === 'IMPACTING'`), preventing past events from pulsing weeks after passage.
+
 ## [8.3.2] - 2026-12-05
 
 ### Added

@@ -28,7 +28,7 @@ export const MODULE_MANIFEST = [
   { key: 'sky-view', file: 'src/views/swm-view-sky.js', version: APP_VERSION },
   { key: 'swm-weather', file: 'src/views/swm-view-weather.js', version: 'v8.0.0' },
   { key: 'swm-scope', file: 'src/views/swm-view-scope.js', version: 'v8.1.0' },
-  { key: 'cme-view', file: 'src/views/cme-view.js', version: 'v8.0.0' },
+  { key: 'cme-view', file: 'src/views/cme-view.js', version: APP_VERSION },
   { key: 'swm-chrome', file: 'src/views/swm-view-chrome.js', version: APP_VERSION },
   { key: 'settings-ctrl', file: 'src/ui/settings-controller.js', version: APP_VERSION },
   { key: 'chassis', file: 'index.html + src/main.js', version: APP_VERSION },

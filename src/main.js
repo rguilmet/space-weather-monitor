@@ -338,14 +338,24 @@ function bindEvents() {
   bindTimeBtn('btn-plus-15', 0.25, true);
 
   document.getElementById('sim-time-display')?.addEventListener('click', () => {
-    if (Math.abs(store.state.offsetMs) < 1000) {
-      const cmeState = CMEModel.getState();
-      if (cmeState.scenarioStartTime) {
-        syncSimTime(cmeState.scenarioStartTime, 0);
-        SWMViewChrome.updateOffsetDisplay(store.state.offsetMs);
-        store.markDirty('all');
-        tick(true);
-      }
+    const cmeState = CMEModel.getState();
+    const rec = cmeState.currentRecord;
+    const simNowMs = Date.now() + store.state.offsetMs;
+    const launchMs = cmeState.scenarioStartTime ? new Date(cmeState.scenarioStartTime).getTime() : NaN;
+    const arrivalMs = rec?.arrivalTime ? new Date(rec.arrivalTime).getTime() : NaN;
+    const nearNow = Math.abs(store.state.offsetMs) < 60000;
+    const nearLaunch = Number.isFinite(launchMs) && Math.abs(simNowMs - launchMs) < 3600000;
+
+    if (nearNow && Number.isFinite(launchMs)) {
+      syncSimTime(cmeState.scenarioStartTime, 0);
+      SWMViewChrome.updateOffsetDisplay(store.state.offsetMs);
+      store.markDirty('all');
+      tick(true);
+    } else if (nearLaunch && Number.isFinite(arrivalMs)) {
+      syncSimTime(rec.arrivalTime, 0);
+      SWMViewChrome.updateOffsetDisplay(store.state.offsetMs);
+      store.markDirty('all');
+      tick(true);
     } else {
       adjustSimTime(0);
     }

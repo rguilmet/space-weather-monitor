@@ -61,11 +61,11 @@ export const SWMViewChrome = {
     if (totalMins === 0) {
       display.textContent = 'NOW';
       display.style.color = '#c084fc';
-      display.title = 'Click to Jump to Event Start (T-0)';
+      display.title = 'Click to cycle: Launch → Impact → Now';
     } else {
       const sign = totalMins > 0 ? '+' : '-';
       display.style.color = '#e2e8f0';
-      display.title = 'Click to Reset to NOW';
+      display.title = 'Click to cycle: Launch → Impact → Now';
       if (absMins < 60) {
         display.textContent = `${sign}${absMins}m`;
       } else {

@@ -17,6 +17,7 @@ import {
   parseHorizonProfileText,
   raDecToAltAz,
 } from '../src/models/swm-model-sky.js';
+import { CMEView, computeCmeRadarState } from '../src/views/cme-view.js';
 import { SWMViewAstro, buildCelestialArcGeometry } from '../src/views/swm-view-astro.js';
 import { SWMViewChrome } from '../src/views/swm-view-chrome.js';
 import { SWMViewScope } from '../src/views/swm-view-scope.js';
@@ -618,5 +619,118 @@ describe('v8.3.2 18-Constellation Catalog & Daylight Visibility', () => {
     // Toggle back on
     container.querySelector('[data-sky-action="toggle-constellations"]').click();
     expect(container.querySelectorAll('.sky-constellation-label').length).toBeGreaterThan(0);
+  });
+});
+
+describe('v8.4.0 CME Radar Lifecycle, Plasma Shell, Guides & Bullseye', () => {
+  it('computeCmeRadarState classifies PRE_ERUPTION, IN_TRANSIT, IMPACTING, and PASSED accurately', () => {
+    const rec = {
+      activityID: '2026-11-12T01:53:00-CME-001',
+      startTime: '2026-11-12T02:00:00Z',
+      arrivalTime: '2026-11-14T02:00:00Z',
+      completionTime: '2026-11-14T20:00:00Z',
+      impactType: 'DIRECT',
+    };
+
+    const pre = computeCmeRadarState(rec, new Date('2026-11-11T18:00:00Z'));
+    expect(pre.phase).toBe('PRE_ERUPTION');
+    expect(pre.showShockwave).toBe(false);
+
+    const transit = computeCmeRadarState(rec, new Date('2026-11-13T02:00:00Z'));
+    expect(transit.phase).toBe('IN_TRANSIT');
+    expect(transit.showShell).toBe(true);
+    expect(transit.showShockwave).toBe(false);
+    expect(transit.transitProgress).toBeCloseTo(0.5, 4);
+
+    const impact = computeCmeRadarState(rec, new Date('2026-11-14T08:00:00Z'));
+    expect(impact.phase).toBe('IMPACTING');
+    expect(impact.showShell).toBe(true);
+    expect(impact.showShockwave).toBe(true);
+
+    const stale = computeCmeRadarState(rec, new Date('2026-12-05T14:00:00Z'));
+    expect(stale.phase).toBe('PASSED');
+    expect(stale.showShell).toBe(false);
+    expect(stale.showShockwave).toBe(false);
+  });
+
+  it('CMEView.render renders shell/uncertainty/guides/bullseye in transit, pulses shockwaves on impact, clears stale waves, and renders only Earth-directed ghosts', () => {
+    document.body.innerHTML = `
+      <div id="radar-ecliptic">
+        <div id="stars-ecliptic"></div>
+        <div id="cme-radar-hud"></div>
+        <div id="cme-target-bullseye"></div>
+        <svg id="svg-ecliptic">
+          <path id="magnetotail-ecliptic"/><path id="bowshock-ecliptic" class="bowshock-path"/>
+        </svg>
+      </div>
+      <div id="radar-meridional">
+        <div id="stars-meridional"></div>
+        <svg id="svg-meridional">
+          <path id="magnetotail-meridional"/><path id="bowshock-meridional" class="bowshock-path"/>
+        </svg>
+      </div>
+      <div id="cme-intel-panel"></div>
+    `;
+
+    const primary = {
+      activityID: 'CME-PRIMARY',
+      startTime: '2026-12-04T00:00:00Z',
+      arrivalTime: '2026-12-06T00:00:00Z',
+      completionTime: '2026-12-06T18:00:00Z',
+      impactType: 'DIRECT',
+      speed: 920,
+      geometry: { latitude: -4, longitude: 6, halfAngle: 35 },
+      forecast: { kpMin: 5, kpMax: 7 },
+    };
+    const concurrentHit = {
+      activityID: 'CME-FOLLOWUP',
+      startTime: '2026-12-04T12:00:00Z',
+      arrivalTime: '2026-12-06T12:00:00Z',
+      completionTime: '2026-12-07T06:00:00Z',
+      impactType: 'GLANCING',
+      geometry: { latitude: 10, longitude: -8, halfAngle: 30 },
+    };
+    const concurrentMiss = {
+      activityID: 'CME-FARSIDE-MISS',
+      startTime: '2026-12-04T06:00:00Z',
+      arrivalTime: '2026-12-06T06:00:00Z',
+      completionTime: '2026-12-06T12:00:00Z',
+      impactType: 'MISS',
+      geometry: { latitude: 40, longitude: 140, halfAngle: 25 },
+    };
+
+    const masterList = [primary, concurrentHit, concurrentMiss];
+
+    // 1. IN_TRANSIT
+    CMEView.render(
+      { currentRecord: primary, unifiedMasterList: masterList, overrideTime: new Date('2026-12-05T00:00:00Z') },
+      { magnetopauseDist: 8.5, windSpeed: 450 }
+    );
+    expect(document.querySelectorAll('#svg-ecliptic .cme-shell-path').length).toBe(1);
+    expect(document.querySelectorAll('#svg-ecliptic .cme-uncertainty-band').length).toBe(1);
+    expect(document.querySelectorAll('#svg-ecliptic .radar-guides').length).toBe(1);
+    expect(document.querySelectorAll('#svg-ecliptic .parker-spiral').length).toBe(4);
+    expect(document.querySelectorAll('#svg-ecliptic .shockwave-ring').length).toBe(0);
+    expect(document.getElementById('cme-radar-hud').textContent).toContain('IN TRANSIT');
+    expect(document.getElementById('cme-target-bullseye').innerHTML).toContain('Sun → Earth Hit Cone');
+    // Only Earth-directed follow-up ghost is drawn (far-side MISS excluded)
+    expect(document.querySelectorAll('#svg-ecliptic .ghost-transit-arc').length).toBe(1);
+
+    // 2. IMPACTING
+    CMEView.render(
+      { currentRecord: primary, unifiedMasterList: masterList, overrideTime: new Date('2026-12-06T04:00:00Z') },
+      { magnetopauseDist: 6.2, windSpeed: 880 }
+    );
+    expect(document.querySelectorAll('#svg-ecliptic .shockwave-ring').length).toBe(3);
+    expect(document.getElementById('cme-radar-hud').textContent).toContain('IMPACTING NOW');
+
+    // 3. PASSED (20 days later) -> zero shockwaves, zero stale shell
+    CMEView.render(
+      { currentRecord: primary, unifiedMasterList: [], overrideTime: new Date('2026-12-26T00:00:00Z') },
+      { magnetopauseDist: 10.0, windSpeed: 390 }
+    );
+    expect(document.querySelectorAll('#svg-ecliptic .shockwave-ring').length).toBe(0);
+    expect(document.querySelectorAll('#svg-ecliptic .cme-shell-path').length).toBe(0);
+    expect(document.getElementById('cme-radar-hud').textContent).toContain('PAST EVENT');
   });
 });
