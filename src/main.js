@@ -99,10 +99,11 @@ function tick(forceFull = false) {
 
   const cmeState = CMEModel.getState();
   cmeState.overrideTime = now;
+  const strategicCme = isSim ? null : CMEModel.getStrategicHudCme(now);
 
   // Lightweight 1 Hz updates (no full-DOM card teardown)
   SWMViewChrome.updateClock(now, store.state.timezone);
-  SWMViewTelemetry.updateCmeCountdownOnly(cmeState.currentRecord, now);
+  SWMViewTelemetry.updateCmeCountdownOnly(isSim ? cmeState.currentRecord : strategicCme?.active, now);
 
   if (!forceFull && !store.hasAnyDirty()) {
     return;
@@ -124,7 +125,9 @@ function tick(forceFull = false) {
       isSim,
       tz,
       now,
-      SWMWeatherModel.getState()
+      SWMWeatherModel.getState(),
+      SWMAuroraModel.getState(),
+      strategicCme
     );
     SWMViewTelemetry.renderKpCard(viewData.kpIndex, viewData.kpAllData, isSim ? 'test' : 'live', now, viewData.tacticalPeak, {
       userLocation: store.state.location,
@@ -258,7 +261,7 @@ function startFetchers() {
     SWMAuroraModel.updateHpi().then((ok) => {
       if (ok) {
         SWMViewChrome.updateFooterTimestamp('ts-aurora');
-        store.markDirty('aurora');
+        store.markDirty('aurora', 'telemetry');
         tick(true);
       }
     });
@@ -267,7 +270,7 @@ function startFetchers() {
     SWMAuroraModel.updateOvation(store.state.location).then((ok) => {
       if (ok) {
         SWMViewChrome.updateFooterTimestamp('ts-aurora');
-        store.markDirty('aurora', 'astro');
+        store.markDirty('aurora', 'astro', 'telemetry');
         tick(true);
       }
     });

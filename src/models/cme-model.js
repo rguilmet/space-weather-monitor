@@ -119,6 +119,46 @@ export function parseNestedStream(rawList) {
   });
 }
 
+export function selectStrategicHudCme(cmeList, now = new Date()) {
+  if (!Array.isArray(cmeList) || cmeList.length === 0) {
+    return { active: null, lastPast: null };
+  }
+  const nowDate = now instanceof Date ? now : new Date(now);
+  const nowMs = !isNaN(nowDate.getTime()) ? nowDate.getTime() : Date.now();
+
+  const earthDirected = [];
+  for (const record of cmeList) {
+    if (!record || !record.arrivalTime) continue;
+    const type = String(record.impactType || '').toUpperCase();
+    if (!type.includes('DIRECT') && !type.includes('GLANCING') && !type.includes('HIT')) continue;
+    const arrivalMs = new Date(record.arrivalTime).getTime();
+    if (!Number.isFinite(arrivalMs)) continue;
+    const rawCompMs = record.completionTime ? new Date(record.completionTime).getTime() : NaN;
+    const completionMs = Number.isFinite(rawCompMs) ? rawCompMs : arrivalMs + 18 * 3600000;
+    const severity = type.includes('DIRECT') || type.includes('HIT') ? 2 : 1;
+    earthDirected.push({ record, arrivalMs, completionMs, severity });
+  }
+
+  const active = earthDirected
+    .filter((item) => nowMs <= item.completionMs)
+    .sort((a, b) => {
+      const aImpacting = nowMs >= a.arrivalMs ? 1 : 0;
+      const bImpacting = nowMs >= b.arrivalMs ? 1 : 0;
+      if (bImpacting !== aImpacting) return bImpacting - aImpacting;
+      if (b.severity !== a.severity) return b.severity - a.severity;
+      return a.arrivalMs - b.arrivalMs;
+    });
+
+  const past = earthDirected
+    .filter((item) => nowMs > item.completionMs)
+    .sort((a, b) => b.arrivalMs - a.arrivalMs);
+
+  return {
+    active: active[0]?.record || null,
+    lastPast: past[0]?.record || null,
+  };
+}
+
 export const CMEModel = (() => {
   const state = {
     currentRecord: null,
@@ -292,6 +332,10 @@ export const CMEModel = (() => {
     };
   }
 
+  function getStrategicHudCme(now = new Date()) {
+    return selectStrategicHudCme(state.unifiedMasterList, now);
+  }
+
   return {
     updateData,
     cycleEvent,
@@ -299,6 +343,7 @@ export const CMEModel = (() => {
     resetAutoSelection,
     selectEvent,
     autoSelectPriorityEvent,
+    getStrategicHudCme,
     getState,
   };
 })();

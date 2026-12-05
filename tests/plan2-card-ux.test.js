@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { STATUS_COLORS } from '../src/config/swm-config.js';
+import { selectStrategicHudCme } from '../src/models/cme-model.js';
 import { computeSkyWatchEvents } from '../src/models/swm-model-astro-events.js';
 import { computeClearingSummary, generateChaserRating, parseOpenMeteoResponse } from '../src/models/swm-model-weather.js';
 import { CMEView } from '../src/views/cme-view.js';
@@ -11,7 +12,7 @@ import { SWMViewAstroEvents } from '../src/views/swm-view-astro-events.js';
 import { SWMViewAurora } from '../src/views/swm-view-aurora.js';
 import { SWMViewScope } from '../src/views/swm-view-scope.js';
 import { SWMViewSky } from '../src/views/swm-view-sky.js';
-import { SWMViewTelemetry } from '../src/views/swm-view-telemetry.js';
+import { getPersonalizedAuroraStatus, SWMViewTelemetry } from '../src/views/swm-view-telemetry.js';
 import { computeNowcastTimerState, SWMViewWeather } from '../src/views/swm-view-weather.js';
 
 describe('Wave A (v8.5.0): Hero Compactness, Hit Cone & Telemetry Fixes', () => {
@@ -115,8 +116,10 @@ describe('Wave A (v8.5.0): Hero Compactness, Hit Cone & Telemetry Fixes', () => 
     expect(hudEl.textContent).toContain('Sky: Clear (0%)');
 
     const cmeEl = document.getElementById('cme-tactical-readout');
-    expect(cmeEl.textContent).toContain('PAST CME');
-    expect(document.getElementById('cme-countdown-timer').className).toContain('text-slate-400');
+    expect(cmeEl.textContent).toContain('CME WATCH');
+    expect(cmeEl.textContent).toContain('NO INBOUND');
+    expect(cmeEl.textContent).toContain('Last Earth-directed:');
+    expect(document.getElementById('cme-countdown-timer')).toBeNull();
 
     const impactRecord = {
       ...pastRecord,
@@ -135,6 +138,7 @@ describe('Wave A (v8.5.0): Hero Compactness, Hit Cone & Telemetry Fixes', () => 
       weatherState
     );
     expect(cmeEl.textContent).toContain('IMPACTING NOW');
+    expect(document.getElementById('cme-countdown-timer')).not.toBeNull();
   });
 
   it('renderBzCard surfaces NOAA packet lag/staleness when solarTimestamp is aged', () => {
@@ -625,6 +629,160 @@ describe('v8.8.0 Viewing Conditions (Local Sky) Nowcast, Layers & Tooltips', () 
 
       btn.click();
       expect(refreshCount).toBe(1);
+    });
+  });
+
+  describe('v8.9.0 Tactical HUD Overhaul', () => {
+    it('selectStrategicHudCme ignores MISS, returns lastPast when all hits expired, and prioritizes IMPACTING over IN_TRANSIT', () => {
+      const now = new Date('2026-12-05T19:00:00Z');
+      const miss = {
+        activityID: 'CME-MISS',
+        startTime: '2026-12-05T01:00:00Z',
+        arrivalTime: '2026-12-07T01:00:00Z',
+        impactType: 'MISS',
+      };
+      const oldHit = {
+        activityID: 'CME-OLD',
+        startTime: '2026-11-28T16:36:00Z',
+        arrivalTime: '2026-12-02T01:42:00Z',
+        completionTime: '2026-12-02T19:42:00Z',
+        impactType: 'POTENTIAL HIT (ANALYSIS)',
+      };
+      const resAllPast = selectStrategicHudCme([miss, oldHit], now);
+      expect(resAllPast.active).toBeNull();
+      expect(resAllPast.lastPast?.activityID).toBe('CME-OLD');
+
+      const inbound = {
+        activityID: 'CME-INBOUND',
+        startTime: '2026-12-05T00:00:00Z',
+        arrivalTime: '2026-12-06T12:00:00Z',
+        impactType: 'DIRECT',
+      };
+      const impacting = {
+        activityID: 'CME-IMPACTING',
+        startTime: '2026-12-03T12:00:00Z',
+        arrivalTime: '2026-12-05T12:00:00Z',
+        completionTime: '2026-12-06T06:00:00Z',
+        impactType: 'GLANCING',
+      };
+      const resPriority = selectStrategicHudCme([miss, inbound, impacting, oldHit], now);
+      expect(resPriority.active?.activityID).toBe('CME-IMPACTING');
+      expect(resPriority.lastPast?.activityID).toBe('CME-OLD');
+    });
+
+    it('getPersonalizedAuroraStatus calibrates BUILDING vs ACTIVE vs STORM verdicts cleanly', () => {
+      const mildDay = getPersonalizedAuroraStatus(3.67, 53.4, -5.41, 466, false, 0, 0.9);
+      expect(mildDay.status).toBe('BUILDING (Day)');
+      expect(mildDay.glow).toBe('');
+
+      const activeNight = getPersonalizedAuroraStatus(4.2, 56.0, -4.0, 480, true, 4.2, 5.0);
+      expect(activeNight.status).toBe('ACTIVE');
+
+      const coupledBzNight = getPersonalizedAuroraStatus(3.8, 53.4, -8.5, 500, true, 4.0, 6.0);
+      expect(coupledBzNight.status).toBe('ACTIVE');
+
+      const severeStorm = getPersonalizedAuroraStatus(7.3, 53.4, -18.0, 750, true, 7.5, 14.0);
+      expect(severeStorm.status).toBe('STORM ACTIVE');
+    });
+
+    it('renderTacticalHUD renders dynamic AURORA MLAT, L1 -> EARTH ETA, AURORA OVAL, Dark pill, Kp peak tag, and decoupled strategicCme', () => {
+      document.body.innerHTML = `
+        <div id="aurora-status-card">
+          <div id="tactical-hud-container"></div>
+          <div id="cme-tactical-readout"></div>
+        </div>
+      `;
+
+      const now = new Date('2026-12-05T20:00:00Z');
+      const baseData = {
+        kpIndex: 3.67,
+        forecastPeakKp: 4.3,
+        tacticalPeak: { label: 'BUILDING', maxKp: 4.3 },
+        auroraReachLat: 66.5 - 2.2 * 3.67,
+        bz: -5.41,
+        bzTrendText: 'SHIFTING SOUTH',
+        bt: 6.7,
+        btTrendText: 'STEADY',
+        windSpeed: 466,
+        speedTrendText: 'ACCELERATING',
+        windDensity: 0.9,
+        densityTrendText: 'STEADY',
+        propagationDelay: 54,
+        predictedArrivalTime: { obj: new Date('2026-12-05T20:54:00Z') },
+        celestial: {
+          isNight: false,
+          moonAltitude: -10,
+          moonIllumination: 0.2,
+          times: { dusk: new Date('2026-12-05T22:15:00Z') },
+        },
+      };
+      const weatherState = {
+        isStale: false,
+        currentWeather: { cloud_cover: 0 },
+        rating: { status: 'green' },
+        hourlyData: [],
+      };
+      const auroraState = {
+        hpi: { latest: { northGw: 28, southGw: 24 } },
+        ovation: { horizonPct: 4 },
+      };
+      const browsedPastCme = {
+        activityID: 'CME-BROWSED-OLD',
+        startTime: '2026-11-28T16:36:00Z',
+        arrivalTime: '2026-12-02T01:42:00Z',
+        completionTime: '2026-12-02T19:42:00Z',
+        impactType: 'POTENTIAL HIT (ANALYSIS)',
+        speed: 520,
+        forecast: { kpMax: 3.0 },
+      };
+
+      SWMViewTelemetry.renderTacticalHUD(
+        baseData,
+        browsedPastCme,
+        53.4,
+        false,
+        'UTC',
+        now,
+        weatherState,
+        auroraState,
+        { active: null, lastPast: browsedPastCme }
+      );
+
+      const hudText = document.getElementById('tactical-hud-container').textContent;
+      expect(hudText).toContain('BUILDING (Day)');
+      expect(hudText).toContain('Dark in 2h 15m (22:15 UTC)');
+      expect(hudText).toContain('AURORA MLAT');
+      expect(hudText).toContain('58.4°M');
+      expect(hudText).toContain('PK 4.3');
+      expect(hudText).toContain('L1 → EARTH');
+      expect(hudText).toContain('~54 min');
+      expect(hudText).toContain('AURORA OVAL');
+      expect(hudText).toContain('28 GW • 4%');
+
+      const cmeText = document.getElementById('cme-tactical-readout').textContent;
+      expect(cmeText).toContain('CME WATCH');
+      expect(cmeText).toContain('NO INBOUND');
+      expect(cmeText).toContain('Last Earth-directed:');
+
+      // Dynamic AURORA MLAT shifts overhead when Kp reaches 6.0
+      SWMViewTelemetry.renderTacticalHUD(
+        {
+          ...baseData,
+          kpIndex: 6.0,
+          auroraReachLat: 66.5 - 2.2 * 6.0,
+        },
+        browsedPastCme,
+        53.4,
+        false,
+        'UTC',
+        now,
+        weatherState,
+        auroraState,
+        { active: null, lastPast: browsedPastCme }
+      );
+      const stormHudText = document.getElementById('tactical-hud-container').textContent;
+      expect(stormHudText).toContain('53.3°M');
+      expect(stormHudText).toContain('OVERHEAD');
     });
   });
 });

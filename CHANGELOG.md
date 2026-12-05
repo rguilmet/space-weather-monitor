@@ -4,6 +4,15 @@ All notable changes to **Space Weather Monitor (SWM)** will be documented in thi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.9.0] - 2026-12-05
+
+### Added
+- **Decoupled Strategic CME Selector (`src/models/cme-model.js`)**: Added `selectStrategicHudCme()` and `CMEModel.getStrategicHudCme()` so the HUD's `CME WATCH` section tracks only active/inbound Earth-directed threats (`PRE_ERUPTION`, `IN_TRANSIT`, `IMPACTING`) independently of historical CME card browsing in LIVE mode.
+- **Forward-Looking HUD Context & Rows (`src/views/swm-view-telemetry.js`, `src/main.js`)**: Added daylight/darkness countdown (`Dark in Xh Ym` / `Dark Now`), clearing forecast integration on the sky pill, high-illumination moon pill, dynamic `AURORA MLAT` reach row (`58.4°M` shifting southward with Kp), Kp peak tag (`PK`), `L1 → EARTH` propagation ETA row, and live `AURORA OVAL` (NOAA HPI GW + OVATION horizon %) row wired to HPI/OVATION fetch updates.
+
+### Changed
+- **Calibrated Verdict & Unified Color Grammar (`src/views/swm-view-telemetry.js`)**: Tightened `getPersonalizedAuroraStatus()` so brief/thin-wind southward Bz dips report `BUILDING` instead of false-alarm amber `ACTIVE`; standardized quiet/nominal values to neutral `text-slate-200`, directional/favorable tags to `text-cyan-300`, and collapsed inactive `CME WATCH` readouts to a calm `NO INBOUND` summary with a muted `Last Earth-directed` reference.
+
 ## [8.8.1] - 2026-12-05
 
 ### Added
