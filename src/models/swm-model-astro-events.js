@@ -1,4 +1,5 @@
 import SunCalc from 'suncalc';
+import { azimuthToCardinal, computePlanetPositions } from './swm-model-sky.js';
 
 export const MAJOR_METEOR_SHOWERS = [
   { name: 'Quadrantids', start: [1, 1], peak: [1, 4], end: [1, 6], zhr: 80, radiant: 'Bootes' },
@@ -73,6 +74,7 @@ export function computeSkyWatchEvents(now = new Date(), location = null) {
   const { nextNewMoon, nextFullMoon } = _findNextMoonExtremes(now);
 
   let darkWindow = { start: null, end: null };
+  let topPlanet = null;
   if (location && Number.isFinite(location.latitude) && Number.isFinite(location.longitude)) {
     const todayTimes = SunCalc.getTimes(now, location.latitude, location.longitude);
     const tomorrow = new Date(now.getTime() + 86400000);
@@ -81,7 +83,33 @@ export function computeSkyWatchEvents(now = new Date(), location = null) {
       start: todayTimes.night || null,
       end: tomorrowTimes.nightEnd || null,
     };
+
+    const darkMid =
+      darkWindow.start && darkWindow.end && darkWindow.end > darkWindow.start
+        ? new Date((darkWindow.start.getTime() + darkWindow.end.getTime()) / 2)
+        : now;
+    const nakedEyeIds = new Set(['mercury', 'venus', 'mars', 'jupiter', 'saturn']);
+    const candidatesPlanet = computePlanetPositions(darkMid, location)
+      .filter((p) => nakedEyeIds.has(p.id) && p.altitude > 5)
+      .sort((a, b) => {
+        const scoreA = (a.altitude >= 15 ? 20 : 0) - a.mag * 3 + a.altitude * 0.25;
+        const scoreB = (b.altitude >= 15 ? 20 : 0) - b.mag * 3 + b.altitude * 0.25;
+        return scoreB - scoreA;
+      });
+    if (candidatesPlanet.length > 0) {
+      const p = candidatesPlanet[0];
+      topPlanet = {
+        id: p.id,
+        name: p.name,
+        symbol: p.symbol,
+        color: p.color,
+        altitude: p.altitude,
+        azimuth: p.azimuth,
+        cardinal: azimuthToCardinal(p.azimuth),
+        time: darkMid,
+      };
+    }
   }
 
-  return { showers, nextNewMoon, nextFullMoon, darkWindow };
+  return { showers, nextNewMoon, nextFullMoon, darkWindow, topPlanet };
 }

@@ -1,6 +1,14 @@
 import { WEATHER_CONFIG } from '../config/swm-config.js';
 import { parseUtcTimestamp } from '../utils/time.js';
 
+function _estimateDewPointC(tempC, rh) {
+  if (!Number.isFinite(tempC) || !Number.isFinite(rh) || rh <= 0) return NaN;
+  const a = 17.625;
+  const b = 243.04;
+  const alpha = Math.log(Math.min(100, Math.max(1, rh)) / 100) + (a * tempC) / (b + tempC);
+  return (b * alpha) / (a - alpha);
+}
+
 export function generateChaserRating(current) {
   if (!current) {
     return { status: 'fallback', description: 'N/A: Weather Data Unavailable' };
@@ -45,10 +53,16 @@ export function parseOpenMeteoResponse(rawData, now = new Date()) {
   }
   if (closestIndex === -1) return null;
 
+  const tempC = hourly.temperature_2m[closestIndex];
+  const relHum = hourly.relative_humidity_2m[closestIndex];
+  const rawDew = Array.isArray(hourly.dew_point_2m) ? hourly.dew_point_2m[closestIndex] : NaN;
+  const dewPointC = Number.isFinite(rawDew) ? rawDew : _estimateDewPointC(tempC, relHum);
+
   const currentWeather = {
     time: parseUtcTimestamp(hourly.time[closestIndex]),
-    temperature_2m: hourly.temperature_2m[closestIndex],
-    relative_humidity_2m: hourly.relative_humidity_2m[closestIndex],
+    temperature_2m: tempC,
+    relative_humidity_2m: relHum,
+    dew_point_2m: dewPointC,
     wind_speed_10m: hourly.wind_speed_10m[closestIndex],
     wind_direction_10m: hourly.wind_direction_10m[closestIndex],
     weather_code: hourly.weather_code[closestIndex],
@@ -61,13 +75,19 @@ export function parseOpenMeteoResponse(rawData, now = new Date()) {
     cloud_cover: hourly.cloud_cover[i],
   }));
 
-  return { currentWeather, forecastArray };
+  const next12hClouds = times.slice(closestIndex, closestIndex + 12).map((t, offset) => ({
+    time: parseUtcTimestamp(t),
+    cloud_cover: hourly.cloud_cover[closestIndex + offset],
+  }));
+
+  return { currentWeather, forecastArray, next12hClouds };
 }
 
 export const SWMWeatherModel = (() => {
   const state = {
     currentWeather: null,
     forecastArray: [],
+    next12hClouds: [],
     lastFetch: null,
     isStale: true,
   };
@@ -99,6 +119,7 @@ export const SWMWeatherModel = (() => {
     }
     state.currentWeather = parsed.currentWeather;
     state.forecastArray = parsed.forecastArray;
+    state.next12hClouds = parsed.next12hClouds;
     state.lastFetch = new Date();
     state.isStale = false;
     return true;

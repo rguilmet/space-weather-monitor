@@ -15,8 +15,8 @@ export const MODULE_MANIFEST = [
   { key: 'swm-model', file: 'src/models/swm-model.js', version: APP_VERSION },
   { key: 'swm-simulator', file: 'src/models/swm-simulator.js', version: APP_VERSION },
   { key: 'aurora-model', file: 'src/models/swm-model-aurora.js', version: 'v8.1.0' },
-  { key: 'astro-events-model', file: 'src/models/swm-model-astro-events.js', version: 'v8.1.0' },
-  { key: 'weather-model', file: 'src/models/swm-model-weather.js', version: 'v8.0.0' },
+  { key: 'astro-events-model', file: 'src/models/swm-model-astro-events.js', version: APP_VERSION },
+  { key: 'weather-model', file: 'src/models/swm-model-weather.js', version: APP_VERSION },
   { key: 'cme-model', file: 'src/models/cme-model.js', version: 'v8.1.1' },
   { key: 'solar-model', file: 'src/models/swm-model-solar.js', version: 'v8.0.0' },
   { key: 'swm-telemetry', file: 'src/views/swm-view-telemetry.js', version: APP_VERSION },
@@ -26,7 +26,7 @@ export const MODULE_MANIFEST = [
   { key: 'sky-model', file: 'src/models/swm-model-sky.js', version: APP_VERSION },
   { key: 'star-catalog', file: 'src/models/swm-star-catalog.js', version: APP_VERSION },
   { key: 'sky-view', file: 'src/views/swm-view-sky.js', version: APP_VERSION },
-  { key: 'swm-weather', file: 'src/views/swm-view-weather.js', version: 'v8.0.0' },
+  { key: 'swm-weather', file: 'src/views/swm-view-weather.js', version: APP_VERSION },
   { key: 'swm-scope', file: 'src/views/swm-view-scope.js', version: APP_VERSION },
   { key: 'cme-view', file: 'src/views/cme-view.js', version: APP_VERSION },
   { key: 'swm-chrome', file: 'src/views/swm-view-chrome.js', version: APP_VERSION },
@@ -120,7 +120,7 @@ export const SCOPE_CONFIG = {
 export const WEATHER_CONFIG = {
   ENDPOINT: API_ENDPOINTS.OPEN_METEO_BASE,
   PARAMETERS:
-    'hourly=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,weather_code,precipitation_probability,cloud_cover&forecast_days=1&timezone=GMT',
+    'hourly=temperature_2m,relative_humidity_2m,dew_point_2m,wind_speed_10m,wind_direction_10m,weather_code,precipitation_probability,cloud_cover&forecast_days=2&timezone=GMT',
   THRESHOLDS: {
     CLOUDS_OBSCURE_RISK: 50,
     CLOUDS_GOOD_PCT: 10,

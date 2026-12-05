@@ -171,7 +171,17 @@ function tick(forceFull = false) {
     });
     const skyEvents = computeSkyWatchEvents(now, store.state.location);
     SWMViewAstroEvents.renderSkyWatchCard(skyEvents, { isSimulationMode: isSim, timezone: tz, now });
-    SWMViewSky.renderSkyPanoramaCard(now, store.state.location, { isSimulationMode: isSim, timezone: tz });
+    const auroraState = SWMAuroraModel.getState();
+    SWMViewSky.renderSkyPanoramaCard(now, store.state.location, {
+      isSimulationMode: isSim,
+      timezone: tz,
+      aurora: {
+        kpIndex: viewData.kpIndex,
+        auroraReachLat: viewData.auroraReachLat,
+        geomagneticLat: store.state.geomagneticLat,
+        horizonPct: auroraState?.ovation?.horizonPct ?? 0,
+      },
+    });
   }
   if (forceFull || store.consumeDirty('scope')) {
     SWMViewScope.render(viewData, store.state.location, store.state.geomagneticLat);
@@ -194,7 +204,7 @@ function startFetchers() {
     SWMModel.updateKpStream().then((ok) => {
       if (ok) {
         SWMViewChrome.updateFooterTimestamp('ts-kp');
-        store.markDirty('telemetry', 'scope');
+        store.markDirty('telemetry', 'scope', 'astro');
         tick(true);
       }
     });
@@ -246,7 +256,7 @@ function startFetchers() {
     SWMAuroraModel.updateOvation(store.state.location).then((ok) => {
       if (ok) {
         SWMViewChrome.updateFooterTimestamp('ts-aurora');
-        store.markDirty('aurora');
+        store.markDirty('aurora', 'astro');
         tick(true);
       }
     });

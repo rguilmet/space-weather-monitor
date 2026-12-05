@@ -1,11 +1,18 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { STATUS_COLORS } from '../src/config/swm-config.js';
+import { computeSkyWatchEvents } from '../src/models/swm-model-astro-events.js';
+import { parseOpenMeteoResponse } from '../src/models/swm-model-weather.js';
 import { CMEView } from '../src/views/cme-view.js';
 import { generateKpBarChartSVG } from '../src/views/swm-charts.js';
+import { SWMViewAstro, computeMoonFreeDarkWindow } from '../src/views/swm-view-astro.js';
 import { SWMViewAstroEvents } from '../src/views/swm-view-astro-events.js';
 import { SWMViewAurora } from '../src/views/swm-view-aurora.js';
 import { SWMViewScope } from '../src/views/swm-view-scope.js';
+import { SWMViewSky } from '../src/views/swm-view-sky.js';
 import { SWMViewTelemetry } from '../src/views/swm-view-telemetry.js';
+import { SWMViewWeather } from '../src/views/swm-view-weather.js';
 
 describe('Wave A (v8.5.0): Hero Compactness, Hit Cone & Telemetry Fixes', () => {
   it('renders 84x84 Sun → Earth Hit Cone bullseye with N/S/E/W labels inside bridge', () => {
@@ -269,5 +276,107 @@ describe('Wave B (v8.6.0): Status Sparklines, Kp Threshold & Telemetry Depth', (
     const txt = document.getElementById('aurora-power-container').textContent;
     expect(txt).toContain('N: 64 GW • S: 48 GW');
     expect(txt).toContain('Min 18–Max 64 GW');
+  });
+});
+
+describe('Wave C (v8.7.0): Weather Trend, Darkness Windows & Panorama Glow', () => {
+  it('parseOpenMeteoResponse computes dew_point_2m fallback & next12hClouds and SWMViewWeather renders trend + Fog Risk', () => {
+    const om = JSON.parse(readFileSync(resolve(process.cwd(), 'tests/fixtures/open_meteo_clear_sky.json'), 'utf8'));
+    const parsed = parseOpenMeteoResponse(om, new Date('2026-12-05T00:15:00Z'));
+    expect(Number.isFinite(parsed.currentWeather.dew_point_2m)).toBe(true);
+    expect(parsed.next12hClouds.length).toBeGreaterThanOrEqual(2);
+
+    document.body.innerHTML = '<div id="local-conditions-container"></div>';
+    SWMViewWeather.renderWeatherCard(
+      {
+        isStale: false,
+        currentWeather: {
+          time: new Date('2026-12-05T00:00:00Z'),
+          temperature_2m: 2.0,
+          relative_humidity_2m: 96,
+          dew_point_2m: 1.4,
+          wind_speed_10m: 8,
+          weather_code: 0,
+          precipitation_probability: 5,
+          cloud_cover: 10,
+        },
+        next12hClouds: [
+          { time: new Date('2026-12-05T00:00:00Z'), cloud_cover: 10 },
+          { time: new Date('2026-12-05T03:00:00Z'), cloud_cover: 35 },
+          { time: new Date('2026-12-05T06:00:00Z'), cloud_cover: 75 },
+        ],
+        rating: { status: 'green', description: 'Optimal Sky: Clear & Calm.' },
+      },
+      { timezone: 'UTC' }
+    );
+
+    const container = document.getElementById('local-conditions-container');
+    expect(container.querySelector('.weather-cloud-trend-svg')).not.toBeNull();
+    expect(container.textContent).toContain('12h Cloud Cover Trend');
+    expect(container.textContent).toContain('Dew Point');
+    expect(container.textContent).toContain('Fog Risk');
+  });
+
+  it('SWMViewAstro renders -18° Astronomical Night shading on Sun card and Moon-Free Dark window on Moon card', () => {
+    document.body.innerHTML = '<div id="sun-container"></div><div id="moon-container"></div>';
+    const now = new Date('2026-12-05T15:00:00Z');
+    const loc = { latitude: 45.0, longitude: -75.0 };
+    const moonFree = computeMoonFreeDarkWindow(now, loc);
+    expect(moonFree.hasAstronomicalNight).toBe(true);
+    expect(moonFree.totalDarkMins).toBeGreaterThan(120);
+
+    const baseData = {
+      celestial: {
+        sunAltitude: 18,
+        moonAltitude: -10,
+        moonIllumination: 0.12,
+        moonPhaseName: 'Waning Crescent',
+        moonPhaseIcon: '🌘',
+        times: {},
+      },
+    };
+    SWMViewAstro.renderSunCard(baseData, 'live', now, { userLocation: loc });
+    SWMViewAstro.renderMoonCard(baseData, 'live', now, { userLocation: loc });
+
+    expect(document.getElementById('sun-container').querySelector('.astro-night-zone')).not.toBeNull();
+    expect(document.getElementById('sun-container').textContent).toContain('-18°');
+    expect(document.getElementById('moon-container').textContent).toContain('Moon-Free Dark:');
+  });
+
+  it('computeSkyWatchEvents identifies Top Planet Tonight and SWMViewAstroEvents renders it', () => {
+    const now = new Date('2026-12-05T15:00:00Z');
+    const events = computeSkyWatchEvents(now, { latitude: 45, longitude: -75 });
+    expect(events.topPlanet).not.toBeNull();
+
+    document.body.innerHTML = '<div id="sky-watch-container"></div>';
+    SWMViewAstroEvents.renderSkyWatchCard(events, { timezone: 'UTC', now });
+    const txt = document.getElementById('sky-watch-container').textContent;
+    expect(txt).toContain('Top Planet Tonight');
+    expect(txt).toContain(events.topPlanet.name);
+  });
+
+  it('SWMViewSky renders poleward aurora horizon glow under active conditions and live Az/Alt cursor readout in editor', () => {
+    document.body.innerHTML = '<div id="sky-panorama-container" data-card-id="sky-panorama"></div>';
+    const container = document.getElementById('sky-panorama-container');
+
+    SWMViewSky.renderSkyPanoramaCard(new Date('2026-12-05T03:00:00Z'), { latitude: 45, longitude: -75 }, {
+      aurora: { kpIndex: 6, auroraReachLat: 52, geomagneticLat: 54.2, horizonPct: 40 },
+    });
+    // Face North so N horizon is centered
+    container.querySelector('[data-sky-az="0"]').click();
+    expect(container.querySelector('.sky-aurora-glow')).not.toBeNull();
+
+    // Facing South should not render northern aurora glow
+    container.querySelector('[data-sky-az="180"]').click();
+    expect(container.querySelector('.sky-aurora-glow')).toBeNull();
+
+    // Edit Horizon cursor readout updates on pointermove
+    container.querySelector('[data-sky-action="toggle-editor"]').click();
+    const svg = container.querySelector('#sky-panorama-svg');
+    const readout = container.querySelector('#sky-cursor-readout');
+    expect(readout).not.toBeNull();
+    svg.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 550, clientY: 120 }));
+    expect(readout.textContent).toContain('Az ');
+    expect(readout.textContent).toContain('Alt ');
   });
 });

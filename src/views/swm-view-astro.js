@@ -182,6 +182,72 @@ export function buildCelestialArcGeometry(body, now = new Date(), userLocation =
   };
 }
 
+export function computeMoonFreeDarkWindow(now = new Date(), userLocation = null) {
+  if (!userLocation || !Number.isFinite(userLocation.latitude) || !Number.isFinite(userLocation.longitude)) {
+    return { hasAstronomicalNight: false, totalDarkMins: 0, moonFreeMins: 0, windowStart: null, windowEnd: null, status: 'NO_TRUE_DARK' };
+  }
+  const lat = userLocation.latitude;
+  const lon = userLocation.longitude;
+  const nowMs = now.getTime();
+  const sunNowAlt = _getAltitudeDeg('sun', now, lat, lon);
+  const solarNoon = SunCalc.getTimes(now, lat, lon)?.solarNoon;
+  let noonMs = solarNoon instanceof Date && !isNaN(solarNoon.getTime()) ? solarNoon.getTime() : _findTransitMs('sun', nowMs, 12 * 3600000, lat, lon);
+
+  if (sunNowAlt < 0) {
+    if (noonMs > nowMs) noonMs -= 86400000;
+  } else {
+    if (nowMs - noonMs > 12 * 3600000) noonMs += 86400000;
+    else if (noonMs - nowMs > 12 * 3600000) noonMs -= 86400000;
+  }
+
+  const stepMs = 15 * 60000;
+  let totalDarkMins = 0;
+  let moonFreeMins = 0;
+  let bestLen = 0;
+  let bestStart = null;
+  let bestEnd = null;
+  let curLen = 0;
+  let curStart = null;
+
+  for (let i = 0; i <= 96; i++) {
+    const tMs = noonMs + i * stepMs;
+    const dt = new Date(tMs);
+    const sunAlt = _getAltitudeDeg('sun', dt, lat, lon);
+    const moonAlt = _getAltitudeDeg('moon', dt, lat, lon);
+    if (sunAlt < -18) {
+      totalDarkMins += 15;
+      if (moonAlt < 0) {
+        moonFreeMins += 15;
+        if (curStart === null) curStart = tMs;
+        curLen += 15;
+        if (curLen > bestLen) {
+          bestLen = curLen;
+          bestStart = curStart;
+          bestEnd = tMs + stepMs;
+        }
+        continue;
+      }
+    }
+    curLen = 0;
+    curStart = null;
+  }
+
+  const hasAstronomicalNight = totalDarkMins > 0;
+  let status = 'PARTIAL_WINDOW';
+  if (!hasAstronomicalNight) status = 'NO_TRUE_DARK';
+  else if (moonFreeMins === 0) status = 'MOON_UP_ALL_NIGHT';
+  else if (moonFreeMins >= totalDarkMins - 15) status = 'ALL_NIGHT_DARK';
+
+  return {
+    hasAstronomicalNight,
+    totalDarkMins,
+    moonFreeMins,
+    windowStart: bestStart ? new Date(bestStart) : null,
+    windowEnd: bestEnd ? new Date(bestEnd) : null,
+    status,
+  };
+}
+
 function _renderCelestialArcSVG({
   geom,
   gradId,
@@ -192,6 +258,7 @@ function _renderCelestialArcSVG({
   icon,
   altDeg,
   iconColor,
+  showAstroNightZone = false,
 }) {
   const safeAlt = isNaN(altDeg) ? 'N/A' : altDeg.toFixed(1);
   const altLabelY = geom.nowY < 32 ? geom.nowY + 18 : Math.max(14, geom.nowY - 14);
@@ -203,6 +270,17 @@ function _renderCelestialArcSVG({
     )
     .join('');
 
+  let nightZoneHtml = '';
+  if (showAstroNightZone) {
+    const yDark = _altToY(-18, geom.maxScaleDeg);
+    const zoneH = Math.max(0, ARC_HORIZON_Y + ARC_BELOW_H - yDark);
+    nightZoneHtml = `
+      <rect class="astro-night-zone" x="16" y="${yDark.toFixed(1)}" width="388" height="${zoneH.toFixed(1)}" fill="#1e1b4b" opacity="0.38" />
+      <line x1="16" y1="${yDark.toFixed(1)}" x2="404" y2="${yDark.toFixed(1)}" stroke="#4f46e5" stroke-width="0.7" stroke-dasharray="2,3" opacity="0.7" />
+      <text x="407" y="${(yDark + 2.5).toFixed(1)}" text-anchor="start" fill="#818cf8" font-size="7.5" font-family="monospace">-18°</text>
+    `;
+  }
+
   return `
     <svg class="celestial-arc-svg" viewBox="0 0 ${geom.width} ${geom.height}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
       <defs>
@@ -211,6 +289,7 @@ function _renderCelestialArcSVG({
           <stop offset="100%" stop-color="${accentHex}" stop-opacity="0.0" />
         </linearGradient>
       </defs>
+      ${nightZoneHtml}
       ${guidesHtml}
       ${geom.belowPath ? `<path d="${geom.belowPath}" fill="none" stroke="${belowHex}" stroke-width="1.4" stroke-dasharray="3,4" opacity="0.55" />` : ''}
       ${geom.aboveFillPath ? `<path d="${geom.aboveFillPath}" fill="url(#${gradId})" stroke="none" />` : ''}
@@ -276,6 +355,7 @@ export const SWMViewAstro = {
       icon: '☀️',
       altDeg,
       iconColor: isUp ? '#facc15' : '#60a5fa',
+      showAstroNightZone: true,
     });
 
     container.innerHTML = `
@@ -330,6 +410,21 @@ export const SWMViewAstro = {
         ? `<span class="text-[11px] font-mono px-2 py-0.5 rounded bg-gray-800/80 border border-gray-700 text-slate-300">Peak ${Math.round(geom.peakAltDeg)}°</span>`
         : '';
 
+    const moonFree = computeMoonFreeDarkWindow(now, userLocation);
+    const fmtDur = (mins) => `${Math.floor(mins / 60)}h ${mins % 60}m`;
+    let moonFreeSummary = 'No True Dark (-18°)';
+    let moonFreeClass = 'text-slate-400 border-gray-700 bg-gray-900/60';
+    if (moonFree.status === 'ALL_NIGHT_DARK') {
+      moonFreeSummary = `All-Night Dark (${fmtDur(moonFree.moonFreeMins)})`;
+      moonFreeClass = 'text-emerald-300 border-emerald-800/70 bg-emerald-950/30';
+    } else if (moonFree.status === 'MOON_UP_ALL_NIGHT') {
+      moonFreeSummary = 'Moon Up All Night';
+      moonFreeClass = 'text-amber-300 border-amber-800/70 bg-amber-950/30';
+    } else if (moonFree.status === 'PARTIAL_WINDOW' && moonFree.windowStart && moonFree.windowEnd) {
+      moonFreeSummary = `${formatTimeForZone(moonFree.windowStart, timezone)} → ${formatTimeForZone(moonFree.windowEnd, timezone)} (${fmtDur(moonFree.moonFreeMins)})`;
+      moonFreeClass = 'text-blue-300 border-blue-800/70 bg-blue-950/30';
+    }
+
     const horizonCenter = !userLocation || userLocation.latitude >= 0 ? 'S' : 'N';
     const containerEl = container.querySelector('.metric-card');
     if (containerEl) SWMViewUtils.resetCardState(containerEl);
@@ -370,6 +465,11 @@ export const SWMViewAstro = {
               <p class="celestial-grid-label">Moonset</p>
               <p class="celestial-grid-value">${escapeHtml(setText)}</p>
               <div class="celestial-grid-sub-value invisible-placeholder">Dusk</div>
+            </div>
+          </div>
+          <div class="mt-2 w-full px-4">
+            <div class="text-[11px] font-mono text-center py-1 px-2 rounded border ${moonFreeClass}">
+              Moon-Free Dark: <span class="font-bold">${escapeHtml(moonFreeSummary)}</span>
             </div>
           </div>
         </div>

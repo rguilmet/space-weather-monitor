@@ -67,6 +67,19 @@ export const SWMViewAstroEvents = {
             </div>
           </div>
 
+          ${
+            events?.topPlanet
+              ? `<div class="mb-2.5 px-2.5 py-1.5 rounded bg-gray-900/50 border border-gray-800 flex items-center justify-between gap-2 text-xs">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${escapeHtml(events.topPlanet.color || '#facc15')}"></span>
+                    <span class="text-[10px] uppercase tracking-wider text-gray-400 font-mono">Top Planet Tonight</span>
+                    <span class="font-bold text-gray-100">${escapeHtml(events.topPlanet.name)}</span>
+                  </div>
+                  <span class="font-mono text-blue-300">${Math.round(events.topPlanet.altitude)}° ${escapeHtml(events.topPlanet.cardinal)}</span>
+                </div>`
+              : ''
+          }
+
           <div class="space-y-2">${showersHtml || '<p class="text-xs text-gray-500 italic">No upcoming showers computed.</p>'}</div>
         </div>
         <p class="mt-3 text-[11px] text-gray-400">Moon illumination is evaluated on each shower's peak night (${escapeHtml(formatShortDate(now, timezone))}).</p>

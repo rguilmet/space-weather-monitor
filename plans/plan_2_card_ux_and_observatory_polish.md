@@ -1,6 +1,6 @@
 # Plan 2: Card UX, Telemetry Integrity & Observatory Polish
 
-**Status:** In Progress  
+**Status:** Complete (`v8.7.0`)  
 **Target Releases:** `v8.5.0` (Wave A) → `v8.6.0` (Wave B) → `v8.7.0` (Wave C)  
 **Baseline:** `main @ f5b7b5b` (`v8.4.1`)
 

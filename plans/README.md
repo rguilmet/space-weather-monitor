@@ -11,7 +11,7 @@ This directory tracks active, gated execution roadmaps for **Space Weather Monit
 
 | Document | Status | Scope |
 | :--- | :---: | :--- |
-| [`plan_2_card_ux_and_observatory_polish.md`](plan_2_card_ux_and_observatory_polish.md) | **In Progress** | Card-by-card UX, telemetry integrity & observatory polish across Waves A (`v8.5.0`), B (`v8.6.0`), and C (`v8.7.0`). |
+| [`plan_2_card_ux_and_observatory_polish.md`](plan_2_card_ux_and_observatory_polish.md) | **Complete (`v8.7.0`)** | Card-by-card UX, telemetry integrity & observatory polish across Waves A (`v8.5.0`), B (`v8.6.0`), and C (`v8.7.0`). |
 | [`plan_1_swm_hardening_and_modernization.md`](plan_1_swm_hardening_and_modernization.md) | **Draft / Awaiting Sign-Off** | CDR remediation: Repo/Security baseline, P0/P1 live API & logic fixes, ES module & DOM modernization, physics/UI polish, automated test + CI gate. |
 | [`../doc/critical_design_review.md`](../doc/critical_design_review.md) | **Complete (`v1.0.0`)** | Full Critical Design Review of `SWM v7.11.0` (`main @ d2237c4`). |
 

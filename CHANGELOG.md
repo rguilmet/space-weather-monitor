@@ -4,6 +4,17 @@ All notable changes to **Space Weather Monitor (SWM)** will be documented in thi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.7.0] - 2026-12-05
+
+### Added
+- **Local Conditions 12h Cloud Trend & Fog Risk (`src/config/swm-config.js`, `src/models/swm-model-weather.js`, `src/views/swm-view-weather.js`):** Expanded Open-Meteo fetch to 2-day hourly `dew_point_2m` (with Magnus estimate fallback) and extracted `next12hClouds`, adding a 12-hour Cloud Cover Trend chart with 10%/50% threshold guides plus a Dew Point / `Fog Risk` readout column.
+- **Astronomical Night Shading & Moon-Free Dark Window (`src/views/swm-view-astro.js`):** Shaded the `-18°` Astronomical Night zone below the horizon on the Sun diurnal arc and added `computeMoonFreeDarkWindow()` to surface tonight's uninterrupted moon-free dark window (`Moon-Free Dark`) on the Moon card.
+- **Sky Watch Top Planet Highlight (`src/models/swm-model-astro-events.js`, `src/views/swm-view-astro-events.js`):** Ranked naked-eye planets across tonight's dark midpoint via `computePlanetPositions()` and displayed a **Top Planet Tonight** banner strip with peak altitude and cardinal heading.
+- **Sky Panorama Aurora Horizon Glow & Editor Cursor Readout (`src/views/swm-view-sky.js`, `src/main.js`):** Rendered a soft poleward **Aurora Horizon Glow** gradient behind Sky Panorama stars/horizon when geomagnetic reach, Kp, or OVATION horizon probability rises, plus a live `Az° / Alt°` cursor readout while hovering in `Edit Horizon` mode.
+
+### Fixed
+- **Weather Unit Toggle Delegation (`src/views/swm-view-weather.js`):** Replaced module-global `bound` boolean with container-identity tracking (`boundContainer === container`) so unit toggling persists reliably across DOM remounts.
+
 ## [8.6.0] - 2026-12-05
 
 ### Added

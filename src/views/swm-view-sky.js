@@ -100,6 +100,35 @@ function _skyColorsForSun(sunAlt) {
   return { top: '#02040a', bottom: '#0a1220', label: 'Dark Sky' };
 }
 
+function _buildAuroraGlowSvg(centerAz, userLocation, aurora) {
+  if (!aurora) return '';
+  const poleAz = !userLocation || userLocation.latitude >= 0 ? 0 : 180;
+  const delta = wrapSigned180(poleAz - centerAz);
+  if (Math.abs(delta) > 105) return '';
+
+  const reach = Number(aurora.auroraReachLat);
+  const mlat = Number.isFinite(aurora.geomagneticLat) ? Math.abs(Number(aurora.geomagneticLat)) : NaN;
+  const horizonPct = Number(aurora.horizonPct) || 0;
+  const kp = Number(aurora.kpIndex) || 0;
+
+  const isNearReach = Number.isFinite(reach) && Number.isFinite(mlat) && reach <= mlat + 8;
+  const isActive = isNearReach || horizonPct >= 10 || kp >= 4;
+  if (!isActive) return '';
+
+  const gap = Number.isFinite(reach) && Number.isFinite(mlat) ? Math.max(0, reach - mlat) : 6;
+  const proximity = Number.isFinite(reach) && Number.isFinite(mlat) ? Math.max(0, Math.min(1, 1 - gap / 8)) : 0.4;
+  const kpBoost = Math.max(0, Math.min(1, (kp - 2) / 6));
+  const ovationBoost = Math.max(0, Math.min(1, horizonPct / 60));
+  const intensity = Math.max(proximity, kpBoost, ovationBoost);
+  const peakOp = (0.18 + intensity * 0.37).toFixed(2);
+  const cx = _azToX(poleAz, centerAz);
+  const ry = Math.round(45 + intensity * 45);
+
+  return `
+    <ellipse class="sky-aurora-glow" cx="${cx.toFixed(1)}" cy="${HORIZON_Y}" rx="${Math.round(PLOT_W * 0.36)}" ry="${ry}" fill="url(#skyAuroraGrad)" opacity="${peakOp}" />
+  `;
+}
+
 function _downscaleImageFile(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -160,18 +189,30 @@ export const SWMViewSky = (() => {
     renderSkyPanoramaCard(lastRenderState.now, lastRenderState.userLocation, lastRenderState.options);
   }
 
-  function _paintFromPointerEvent(svgEl, evt) {
-    if (!editorOpen || !svgEl) return;
+  function _eventToSkyCoords(svgEl, evt) {
     const rect = svgEl.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-
-    const svgX = ((evt.clientX - rect.left) / rect.width) * SVG_W;
-    const svgY = ((evt.clientY - rect.top) / rect.height) * SVG_H;
-
+    const w = rect.width || SVG_W;
+    const h = rect.height || SVG_H;
+    const svgX = ((evt.clientX - rect.left) / w) * SVG_W;
+    const svgY = ((evt.clientY - rect.top) / h) * SVG_H;
     const fracX = Math.max(0, Math.min(1, (svgX - PAD_X) / PLOT_W));
-    const az = wrap360(centerAz - 90 + fracX * FOV_DEG);
+    const az = wrap360((centerAz ?? 180) - 90 + fracX * FOV_DEG);
     const alt = Math.max(0, Math.min(75, Math.round(((HORIZON_Y - svgY) / PLOT_H) * 90)));
     const binIdx = Math.round(az / 5) % HORIZON_BIN_COUNT;
+    return { az, alt, binIdx };
+  }
+
+  function _updateCursorReadout(az, alt) {
+    const readout = document.getElementById('sky-cursor-readout');
+    if (readout) {
+      readout.textContent = `Az ${Math.round(az)}° ${azimuthToCardinal(az)} • Alt ${alt}°`;
+    }
+  }
+
+  function _paintFromPointerEvent(svgEl, evt) {
+    if (!editorOpen || !svgEl) return;
+    const { az, alt, binIdx } = _eventToSkyCoords(svgEl, evt);
+    _updateCursorReadout(az, alt);
 
     const nextBins = [...horizonProfile.bins];
     if (lastPaintBin !== null && lastPaintBin !== binIdx) {
@@ -318,12 +359,20 @@ export const SWMViewSky = (() => {
     });
 
     container.addEventListener('pointermove', (e) => {
-      if (!isPainting) return;
-      const svg = document.getElementById('sky-panorama-svg');
-      if (svg) _paintFromPointerEvent(svg, e);
+      if (!editorOpen) return;
+      const svg = e.target.closest('#sky-panorama-svg') || document.getElementById('sky-panorama-svg');
+      if (!svg) return;
+      if (isPainting) {
+        _paintFromPointerEvent(svg, e);
+      } else if (e.target.closest('#sky-panorama-svg')) {
+        const { az, alt } = _eventToSkyCoords(svg, e);
+        _updateCursorReadout(az, alt);
+      }
     });
 
     const stopPaint = () => {
+      const readout = document.getElementById('sky-cursor-readout');
+      if (readout && !isPainting) readout.textContent = '';
       if (!isPainting) return;
       isPainting = false;
       lastPaintBin = null;
@@ -347,8 +396,9 @@ export const SWMViewSky = (() => {
       centerAz = _loadSavedAzimuth(userLocation);
     }
 
-    const { isSimulationMode = false, timezone = 'UTC' } = options;
+    const { isSimulationMode = false, timezone = 'UTC', aurora = null } = options;
     const snapshot = computeSkySnapshot(now, userLocation, horizonProfile.bins);
+    const auroraGlowSvg = _buildAuroraGlowSvg(centerAz, userLocation, aurora);
     const sunAlt = snapshot.sun?.altitude ?? -30;
     const skyColors = _skyColorsForSun(sunAlt);
 
@@ -589,7 +639,10 @@ export const SWMViewSky = (() => {
         }
         <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
           <span class="text-amber-200/90">Click or drag directly on the sky chart below to paint tree &amp; building heights around 360°.</span>
-          <span class="text-blue-300 font-mono">${escapeHtml(importStatusMsg)}</span>
+          <div class="flex items-center gap-3">
+            <span id="sky-cursor-readout" class="font-mono text-amber-300 text-[11px]"></span>
+            <span class="text-blue-300 font-mono">${escapeHtml(importStatusMsg)}</span>
+          </div>
         </div>
       </div>`
       : '';
@@ -626,6 +679,11 @@ export const SWMViewSky = (() => {
                 <stop offset="0%" stop-color="${skyColors.top}" />
                 <stop offset="100%" stop-color="${skyColors.bottom}" />
               </linearGradient>
+              <radialGradient id="skyAuroraGrad" cx="50%" cy="100%" r="65%">
+                <stop offset="0%" stop-color="#4ade80" stop-opacity="0.85" />
+                <stop offset="55%" stop-color="#10b981" stop-opacity="0.32" />
+                <stop offset="100%" stop-color="#059669" stop-opacity="0" />
+              </radialGradient>
               <clipPath id="skyPlotClip">
                 <rect x="${PAD_X}" y="${TOP_Y}" width="${PLOT_W}" height="${PLOT_H + 4}" />
               </clipPath>
@@ -633,6 +691,7 @@ export const SWMViewSky = (() => {
             <rect x="${PAD_X}" y="${TOP_Y}" width="${PLOT_W}" height="${PLOT_H}" fill="url(#skyDomeGrad)" rx="4" />
             <g clip-path="url(#skyPlotClip)">
               ${photoSvgHtml}
+              ${auroraGlowSvg}
               <line x1="${PAD_X}" y1="${_altToY(60).toFixed(1)}" x2="${SVG_W - PAD_X}" y2="${_altToY(60).toFixed(1)}" stroke="#334155" stroke-width="0.6" stroke-dasharray="2,4" opacity="0.5" />
               <line x1="${PAD_X}" y1="${_altToY(30).toFixed(1)}" x2="${SVG_W - PAD_X}" y2="${_altToY(30).toFixed(1)}" stroke="#334155" stroke-width="0.6" stroke-dasharray="2,4" opacity="0.5" />
               ${eclipticPath ? `<path d="${eclipticPath}" fill="none" stroke="#6366f1" stroke-width="0.9" stroke-dasharray="4,4" opacity="0.45" />` : ''}
