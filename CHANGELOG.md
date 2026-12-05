@@ -4,6 +4,14 @@ All notable changes to **Space Weather Monitor (SWM)** will be documented in thi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.15.0] - 2026-12-05
+
+### Added
+- **Plan 4 Wave C — NWS/METAR Observed Ground Truth (`src/models/swm-model-weather.js`, `src/views/swm-view-weather.js`):** Added automatic nearest US NWS/METAR (`api.weather.gov`) airport observation lookup (`/points` -> `/stations?limit=3` -> `/observations/latest` with 3-station empty-AWOS fallback, per-location caching, and non-US HTTP `404` suppression), `parseNwsObservation()` / `evaluateNwsDiscrepancy()`, and a compact live `METAR` telemetry row with ceilometer cloud layers, relative age, and model divergence indicators.
+- **2-Hour Manual `"Report Local Sky"` Override (`src/views/swm-view-weather.js`, `src/main.js`, `src/config/swm-config.js`):** Added a quick `Report Sky` preset picker (`Clear`, `Partly`, `Cloudy`, `Precip`, `Auto`) persisted in `swm_manual_sky_v1` with automatic 2-hour TTL expiry and clean fallback in `generateChaserRating()` (`manual` > fresh nearby `METAR` > NWP).
+- **Tactical HUD Ground-Truth Integration (`src/views/swm-view-telemetry.js`):** Surfaced manual sky reports (`Sky: <Label> (Manual)`) and diverging nearby METAR alerts (`• KXXX: OVC` / `Precip`) on the HUD sky pill.
+- **CSP, Service Worker & Test Coverage (`index.html`, `public/sw.js`, `tests/plan4-wave-c.test.js`):** Added `api.weather.gov` to CSP `connect-src` and `API_HOSTS`, plus `8` regression tests covering METAR parsing, discrepancy detection, verdict escalation, station caching, manual TTL, UI escaping, and HUD pills.
+
 ## [8.14.0] - 2026-12-05
 
 ### Added

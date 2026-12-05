@@ -10,13 +10,13 @@ Originally developed to monitor conditions from **Standish, Maine**, the project
 
 It allows users to answer the ultimate question: *"Is there an aurora right now, is the sky clear, and is it dark enough to see it?"*
 
-### **Current Release (`v8.14.0`)**
+### **Current Release (`v8.15.0`)**
 
 Modernized on **Symmetric MVC** with a reconfigurable 17-card workspace and PWA support (`dist/sw.js`):
 
 1. **The Core Monitor & Tactical HUD:** Real-time solar wind/IMF tracking, HPI/OVATION auroral oval, dynamic `°M` aurora reach, and calibrated verdict states.
 2. **The CME Radar:** A Dual-View (Ecliptic/Meridional) visualization of NASA's Enlil spiral with moving plasma shell, hit-cone bullseye, and Plan 3 LIVE threat prioritization.
-3. **Viewing Conditions & Sky Panorama:** 4-model (`GFS/HRRR`, `ECMWF`, `ICON`, `GEM`) 15-minute `minutely_15=` sky consensus + 15-pip egg timer, diurnal Sun/Moon arcs, custom horizon mask, and Auto Day/Night panorama photo lighting.
+3. **Viewing Conditions & Sky Panorama:** 4-model (`GFS/HRRR`, `ECMWF`, `ICON`, `GEM`) 15-minute `minutely_15=` sky consensus + 15-pip egg timer, nearest **NWS/METAR (`api.weather.gov`)** airport ground truth + 2-hour manual `"Report Local Sky"` override, diurnal Sun/Moon arcs, custom horizon mask, and Auto Day/Night panorama photo lighting.
 4. **The Flight Recorder & Time Machine:** Diagnostics CSV/bundle exports alongside temporal replay/planning using the Inverse Physics Engine.
 
 ## **📚 Documentation**
@@ -24,7 +24,7 @@ Modernized on **Symmetric MVC** with a reconfigurable 17-card workspace and PWA 
 * [**Flight Manual (v2)**](doc/FLIGHT%20MANUAL%20%5Bv2%5D.pdf) — Detailed user guide, science primers, and troubleshooting tips.
 * [**Critical Design Review (v2.0.0)**](doc/critical_design_review_v2.md) — Updated engineering audit of `v8.12.0` (`main @ 334af47`), CDR `v1.0.0` closure verification, and Plan 4 remediation waves.
 * [**Critical Design Review (v1.0.0)**](doc/critical_design_review.md) — Historical baseline audit of `v7.11.0` and modernization roadmap.
-* [**Engineering Plans**](plans/README.md) — Active roadmap ([**Plan 4**](plans/plan_4_cdr_v2_remediation.md): Waves A–B complete at `v8.14.0`, Waves C–D planned; historical [**Plan 1**](plans/plan_1_swm_hardening_and_modernization.md) complete at `v8.2.0`).
+* [**Engineering Plans**](plans/README.md) — Active roadmap ([**Plan 4**](plans/plan_4_cdr_v2_remediation.md): Waves A–C complete at `v8.15.0`, Wave D planned; historical [**Plan 1**](plans/plan_1_swm_hardening_and_modernization.md) complete at `v8.2.0`).
 * [**Engineering Charter**](AGENTS.md) & [**Changelog**](CHANGELOG.md) — Repository architecture rules, tiered docs discipline, and SemVer release history.
 
 ## **✨ Key Features**
@@ -72,14 +72,14 @@ Modernized on **Symmetric MVC** with a reconfigurable 17-card workspace and PWA 
   * [**NOAA SWPC**](https://www.swpc.noaa.gov/)**:** Real-time solar wind/IMF, Kp forecast, GOES X-ray, HPI, and OVATION aurora oval.
   * [**NASA DONKI**](https://kauai.ccmc.gsfc.nasa.gov/DONKI/)**:** CME and WSA-Enlil Simulation data.
   * [**Open-Meteo**](https://open-meteo.com/)**:** 4-model (`gfs_seamless`, `ecmwf_ifs025`, `icon_seamless`, `gem_seamless`) 15-minute/hourly sky consensus.
+  * [**NOAA NWS (`api.weather.gov`)**](https://www.weather.gov/documentation/services-web-api)**:** Nearest US airport METAR ceilometer & precipitation ground truth (plus 2-hour manual sky override).
   * [**SunCalc**](https://github.com/mourner/suncalc)**:** Celestial twilight, solar/lunar arcs, and illumination calculations.
 
 ## **🔮 Roadmap (Active Plan 4 Vectors)**
 
-Roadmap execution is tracked in [`plans/plan_4_cdr_v2_remediation.md`](plans/plan_4_cdr_v2_remediation.md) (`Waves A–B` complete at `v8.14.0`):
+Roadmap execution is tracked in [`plans/plan_4_cdr_v2_remediation.md`](plans/plan_4_cdr_v2_remediation.md) (`Waves A–C` complete at `v8.15.0`):
 
-* **Completed Foundations (`v8.0.0`–`v8.14.0`):** Vite/Tailwind modularization, 17-card Card Registry, HPI & OVATION oval, Sky Watch events, Sky Panorama + Auto Day/Night photo lighting & horizon CLI, 4-model 15-minute weather consensus, Plan 3 LIVE CME prioritization, and CDR `v2.0.0` Waves A–B remediation.
-* **Wave C (Planned — Observed Sky Ground Truth):** Optional nearest NWS/METAR (`api.weather.gov`) airport observation line on Viewing Conditions and/or manual `"Report Local Sky"` override.
+* **Completed Foundations (`v8.0.0`–`v8.15.0`):** Vite/Tailwind modularization, 17-card Card Registry, HPI & OVATION oval, Sky Watch events, Sky Panorama + Auto Day/Night photo lighting & horizon CLI, 4-model 15-minute weather consensus, Plan 3 LIVE CME prioritization, and CDR `v2.0.0` Waves A–C (including NWS/METAR ground truth + manual `"Report Local Sky"` override).
 * **Wave D (Planned — Structural Refactor & Linting):** Split `swm-view-telemetry.js` and `swm-view-sky.js`, and add ESLint to `npm run verify`.
 
 ## **🤝 Development Workflow & AI Collaboration**

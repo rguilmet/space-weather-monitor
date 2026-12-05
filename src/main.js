@@ -28,11 +28,27 @@ import { SWMViewWeather } from './views/swm-view-weather.js';
 
 console.log(`[INIT] Space Weather Monitor ${APP_VERSION} (${APP_BUILD_DT})`);
 
+const MANUAL_SKY_STORAGE_KEY = 'swm_manual_sky_v1';
 const store = createAppStore();
 const cardRegistry = createCardRegistry(safeStorage);
 
 let fetchIntervals = [];
 let heartbeatTimer = null;
+
+function handleReportLocalSky(presetId) {
+  const saved = SWMWeatherModel.setManualReport(presetId);
+  if (saved) {
+    safeStorage.setJson(MANUAL_SKY_STORAGE_KEY, {
+      presetId: saved.presetId,
+      reportedAt: saved.reportedAt.toISOString(),
+      expiresAt: saved.expiresAt.toISOString(),
+    });
+  } else {
+    safeStorage.remove(MANUAL_SKY_STORAGE_KEY);
+  }
+  store.markDirty('weather', 'telemetry');
+  tick(false);
+}
 let weatherRolloverTimer = null;
 let triggerWeatherRefresh = null;
 let lastRenderMinute = -1;
@@ -204,6 +220,7 @@ function tick(forceFull = false) {
       timezone: tz,
       now,
       onRefresh: triggerWeatherRefresh,
+      onReportSky: handleReportLocalSky,
     });
   }
   if (forceFull || store.consumeDirty('chrome')) {
@@ -457,6 +474,7 @@ function init() {
   CMEView.setup();
   SWMModel.init(store.state.location);
   SWMSolarModel.init();
+  SWMWeatherModel.hydrateManualReport(safeStorage.getJson(MANUAL_SKY_STORAGE_KEY, null));
 
   const savedTz = safeStorage.get('auroraAppTimezone') || 'UTC';
   store.state.timezone = savedTz;

@@ -137,13 +137,13 @@ Live API verification against Open-Meteo `/v1/forecast` on December 5, 2026 conf
 ## 9. Suggested Next Roadmap (`Plan 4` Candidates)
 
 > [!NOTE]
-> **Update (`v8.14.0`):** **Plan 4 Wave A (`v8.13.0`)** resolved `F-1`–`F-7`, and **Wave B (`v8.14.0`)** completed the repo, `.agents/` + skills, Service Worker key scrub, test hygiene, doc/manifest sync, and SemVer tagging sweep (tracked in [`../plans/plan_4_cdr_v2_remediation.md`](../plans/plan_4_cdr_v2_remediation.md)). Waves C–D remain planned below.
+> **Update (`v8.15.0`):** **Plan 4 Waves A–C (`v8.13.0`–`v8.15.0`)** resolved `F-1`–`F-7`, completed Wave B repo/test/doc sync + `.agents/`, and shipped Wave C observed sky ground truth (`api.weather.gov` NWS/METAR + 2h manual `"Report Local Sky"` override) in [`../plans/plan_4_cdr_v2_remediation.md`](../plans/plan_4_cdr_v2_remediation.md). Wave D remains planned below.
 
 1. **Wave A — Quick Accuracy, Nowcast & Perf Fix (`v8.13.0` — Complete):**
    - Switch `SWMWeatherModel` nowcast extraction to Open-Meteo `minutely_15=` multi-model consensus (`forecast_minutely_15=2`) so 4-model cloud cover steps every 15 minutes in sync with the egg timer (`F-3`).
    - Fix `renderTacticalHUD()` clearing pill (`next12hClouds` / `weatherState.clearing`, `F-1`), restore `tick(false)` in fetcher callbacks (`F-2`), round `generateChaserRating()` cloud percentage (`F-4`), gate `updateFooterTimestamp()` on `ok` (`F-5`), stop duplicate 5-min weather polling (`F-6`), and add `AbortSignal.timeout(15000)` (`F-7`).
 2. **Wave B — Repo, Test & Doc Sync (`v8.14.0` — Complete):** Tracked sanitized `.agents/` (`hyper-context-anchor.md`, `session_handoff.md`, `archive/`) and 3 `.agents/skills/` runbooks, updated `AGENTS.md`, synced `README.md`, `plans/README.md`, `MODULE_MANIFEST`, stripped dead `.btn-ai`/`.dynamic-time` CSS, fixed `verify.mjs` `DEP0190`, expanded `verify_docs.py`, silenced jsdom `localStorage` test spam (`tests/setup.js`), split `plan2-card-ux.test.js`, scrubbed `api_key` params in `public/sw.js`, and tagged `v8.1.0`–`v8.14.0`.
-3. **Wave C — Optional Observed Ground Truth:** Add nearest **NWS/METAR (`api.weather.gov`)** airport observation line on Viewing Conditions (catches real stratus/drizzle missed by NWP models) and/or a quick manual `"Report Local Sky"` override.
+3. **Wave C — Observed Ground Truth (`v8.15.0` — Complete):** Added nearest US **NWS/METAR (`api.weather.gov`)** airport observation row & discrepancy alerts on Viewing Conditions/HUD plus an auto-expiring 2-hour manual `"Report Local Sky"` override (`tests/plan4-wave-c.test.js`).
 4. **Wave D — Structural Refactor:** Extract `hud-view.js` (`swm-view-telemetry.js`) and `sky-editor.js` (`swm-view-sky.js`) and add ESLint to `npm run verify`.
 
 ---

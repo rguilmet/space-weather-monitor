@@ -36,6 +36,7 @@ All upstream endpoints are centralized in `API_ENDPOINTS` (`src/config/swm-confi
 | **GOES / Regions / F10.7** | `xrays-1-day.json`, `solar_regions.json`, `f107_cm_flux.json` | 5 m refresh; boolean success return gates footer TS |
 | **NASA DONKI** | `api.nasa.gov/DONKI/{CME,CMEAnalysis,WSAEnlilSimulations}` | `DEMO_KEY` low quota; user key scrubbed from SW cache |
 | **Open-Meteo 4-Model** | `api.open-meteo.com/v1/forecast` (`gfs_seamless`, `ecmwf_ifs025`, `icon_seamless`, `gem_seamless`) | Queries `minutely_15=` (4 slots) + `hourly=` (12 h+) |
+| **NWS / METAR Ground Truth** | `api.weather.gov/points/{lat},{lon}` -> `observationStations?limit=3` -> `/stations/{id}/observations/latest` | 4-decimal coords, `Accept: application/geo+json` only, US-only (caches HTTP `404`) |
 
 Quick PowerShell live probe for the 4-model `minutely_15=` Open-Meteo slot (`45.0, -70.0`):
 
@@ -55,3 +56,4 @@ $r.minutely_15.time
 | Out-of-order location weather overwrite | Rapid Settings changes race slower responses | Verify monotonic `_fetchSeq` in `SWMWeatherModel` |
 | Missing `10-200 GW` or GOES dip near equinox | GOES eclipse `<= 0` readings or stale NOAA packet | Check `energy === '0.1-0.8nm'` filter (`flux > 0`) and stale footer timestamp gating |
 | NASA `429 Too Many Requests` / SW cache leak | `DEMO_KEY` rate limit or `api_key` in SW cache URL | Set personal key in Settings; confirm `toSafeCacheKey()` in `public/sw.js` strips `api_key` |
+| Missing `METAR` row outside US or browser header block | Non-US HTTP `404` on `/points`, empty AWOS station, or custom `User-Agent` blocked by CORS | NWS caches `unsupported` cleanly on `404`; send only `Accept: application/geo+json` and let model try stations `1..3` |

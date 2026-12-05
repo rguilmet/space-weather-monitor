@@ -30,8 +30,9 @@ export function computeNowcastTimerState(slotTime, now = new Date()) {
 export const SWMViewWeather = (() => {
   let isMetric = safeStorage.get('swm_weather_units') !== 'imperial';
   let lastRenderData = null;
-  let lastOptions = { isSimulationMode: false, timezone: 'UTC', onRefresh: null };
+  let lastOptions = { isSimulationMode: false, timezone: 'UTC', onRefresh: null, onReportSky: null };
   let boundContainer = null;
+  let reportPickerOpen = false;
 
   function _celsiusToFahrenheit(c) {
     if (c === null || isNaN(c)) return NaN;
@@ -67,6 +68,104 @@ export const SWMViewWeather = (() => {
       return { text: `Clear til ~${formatTimeForZone(clearing.untilTime, timezone)}`, cls: 'text-yellow-300' };
     }
     return { text: `Peak ${maxCloud}%`, cls: 'text-gray-400' };
+  }
+
+  function _formatRelativeAge(timestamp, now = new Date()) {
+    const ts = timestamp instanceof Date ? timestamp : new Date(timestamp);
+    if (isNaN(ts.getTime())) return '';
+    const mins = Math.max(0, Math.round((now.getTime() - ts.getTime()) / 60000));
+    if (mins < 1) return 'just now';
+    if (mins < 60) return `${mins}m ago`;
+    const hrs = Math.floor(mins / 60);
+    const rem = mins % 60;
+    return rem ? `${hrs}h ${rem}m ago` : `${hrs}h ago`;
+  }
+
+  function _formatDurationShort(mins) {
+    const m = Math.max(1, Math.round(mins));
+    if (m < 60) return `${m}m`;
+    const hrs = Math.floor(m / 60);
+    const rem = m % 60;
+    return rem ? `${hrs}h ${rem}m` : `${hrs}h`;
+  }
+
+  function _formatCeiling(ceilingM, metricUnits) {
+    if (!Number.isFinite(ceilingM)) return '';
+    if (metricUnits) {
+      return `${(Math.round(ceilingM / 10) * 10).toLocaleString('en-US')} m`;
+    }
+    return `${(Math.round((ceilingM * 3.28084) / 100) * 100).toLocaleString('en-US')} ft`;
+  }
+
+  function _buildMetarRowHtml(obs, discrepancy, metricUnits, timezone, now) {
+    if (!obs || !obs.stationId) return '';
+    const isAged = Boolean(obs.isAged);
+    const isDiverging = !isAged && Boolean(discrepancy?.diverges);
+    const rowCls = isDiverging
+      ? 'border-amber-600/70 bg-amber-950/25'
+      : isAged
+        ? 'border-slate-700/70 bg-slate-900/40 opacity-80'
+        : 'border-cyan-800/50 bg-slate-900/60';
+    const stationCls = isDiverging ? 'text-amber-300' : isAged ? 'text-slate-400' : 'text-cyan-300';
+
+    let distLabel = '';
+    if (Number.isFinite(obs.distanceKm)) {
+      distLabel = metricUnits ? `${Math.round(obs.distanceKm)} km` : `${Math.round(obs.distanceKm * 0.621371)} mi`;
+    }
+    const ceilStr = obs.ceilingM !== null ? _formatCeiling(obs.ceilingM, metricUnits) : '';
+    const layerTag = obs.cloudCode ? (ceilStr ? `${obs.cloudCode} @ ${ceilStr}` : obs.cloudCode) : '';
+    const ageStr = _formatRelativeAge(obs.timestamp, now) || (Number.isFinite(obs.ageMin) ? `${obs.ageMin}m ago` : '');
+    const condText = obs.textDescription || obs.presentWeather?.[0] || 'Reported';
+
+    const tipParts = [`${obs.stationName || obs.stationId} (${obs.stationId}) \u2022 ${formatTimeForZone(obs.timestamp, timezone)}`];
+    if (Array.isArray(obs.cloudLayers) && obs.cloudLayers.length > 0) {
+      const layerList = obs.cloudLayers
+        .map((l) => {
+          const b = Number.isFinite(l.baseM) ? ` @ ${_formatCeiling(l.baseM, metricUnits)}` : '';
+          return `${l.amount}${b}`;
+        })
+        .join(', ');
+      tipParts.push(`Layers: ${layerList}`);
+    }
+    if (discrepancy?.reason) tipParts.push(discrepancy.reason);
+    if (obs.rawMessage) tipParts.push(`METAR: ${obs.rawMessage}`);
+
+    return `
+      <div class="weather-metar-row flex items-center justify-between gap-2 px-2.5 py-1 rounded-md border text-[11px] font-mono ${rowCls}" title="${escapeHtml(tipParts.join(' | '))}">
+        <div class="flex items-center gap-1.5 min-w-0 truncate">
+          <span class="font-bold shrink-0 ${stationCls}">METAR ${escapeHtml(obs.stationId)}${distLabel ? ` (${escapeHtml(distLabel)})` : ''}</span>
+          <span class="text-gray-200 truncate">${escapeHtml(condText)}</span>
+          ${layerTag ? `<span class="text-slate-400 shrink-0">&bull; ${escapeHtml(layerTag)}</span>` : ''}
+          ${isDiverging ? '<span class="px-1 py-0.2 rounded bg-amber-900/50 border border-amber-600/60 text-amber-200 text-[9px] shrink-0">Diverges</span>' : ''}
+        </div>
+        <span class="text-[10px] ${isAged ? 'text-amber-400/80' : 'text-slate-400'} shrink-0">${escapeHtml(ageStr)}</span>
+      </div>
+    `;
+  }
+
+  function _buildManualPickerHtml(activeManual) {
+    const presets = Object.values(WEATHER_CONFIG.MANUAL_SKY_PRESETS || {});
+    const buttonsHtml = presets
+      .map((p) => {
+        const isSelected = activeManual?.presetId === p.id;
+        const btnCls = isSelected
+          ? 'border-cyan-400 bg-cyan-950/60 text-cyan-200 font-bold'
+          : 'border-slate-700 bg-slate-900/80 text-slate-300 hover:border-cyan-500/70 hover:text-white';
+        return `<button type="button" data-action="set-manual-sky" data-sky-preset="${escapeHtml(p.id)}" class="px-2 py-0.5 rounded border text-[10px] font-mono transition-colors cursor-pointer ${btnCls}">${p.icon} ${escapeHtml(p.shortLabel)}</button>`;
+      })
+      .join('');
+    const autoCls = !activeManual
+      ? 'border-emerald-500/70 bg-emerald-950/40 text-emerald-200 font-bold'
+      : 'border-slate-700 bg-slate-900/80 text-slate-300 hover:border-slate-500';
+    return `
+      <div class="manual-sky-picker flex flex-wrap items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-md border border-cyan-800/60 bg-slate-950/85">
+        <div class="flex flex-wrap items-center gap-1.5">
+          ${buttonsHtml}
+          <button type="button" data-action="clear-manual-sky" class="px-2 py-0.5 rounded border text-[10px] font-mono transition-colors cursor-pointer ${autoCls}">Auto</button>
+        </div>
+        <span class="text-[10px] font-mono text-slate-400">2h TTL</span>
+      </div>
+    `;
   }
 
   function _buildNowcastTimerHtml(slotTime, now, timezone) {
@@ -118,6 +217,31 @@ export const SWMViewWeather = (() => {
     container.addEventListener('click', (e) => {
       if (e.target.closest('[data-action="toggle-weather-units"]')) {
         toggleUnits();
+        return;
+      }
+      if (e.target.closest('[data-action="toggle-sky-report"]')) {
+        reportPickerOpen = !reportPickerOpen;
+        if (lastRenderData) renderWeatherCard(lastRenderData, lastOptions);
+        return;
+      }
+      const presetBtn = e.target.closest('[data-action="set-manual-sky"]');
+      if (presetBtn) {
+        const presetId = presetBtn.getAttribute('data-sky-preset');
+        reportPickerOpen = false;
+        if (typeof lastOptions.onReportSky === 'function') {
+          lastOptions.onReportSky(presetId);
+        } else if (lastRenderData) {
+          renderWeatherCard(lastRenderData, lastOptions);
+        }
+        return;
+      }
+      if (e.target.closest('[data-action="clear-manual-sky"]')) {
+        reportPickerOpen = false;
+        if (typeof lastOptions.onReportSky === 'function') {
+          lastOptions.onReportSky(null);
+        } else if (lastRenderData) {
+          renderWeatherCard(lastRenderData, lastOptions);
+        }
         return;
       }
       const refreshBtn = e.target.closest('[data-action="refresh-weather"]');
@@ -232,6 +356,9 @@ export const SWMViewWeather = (() => {
     const { isSimulationMode = false, timezone = 'UTC', now = new Date() } = lastOptions;
     const data = weatherData?.currentWeather;
     const rating = weatherData?.rating;
+    const observedStation = !isSimulationMode ? weatherData?.observedStation || null : null;
+    const nwsDiscrepancy = weatherData?.nwsDiscrepancy || null;
+    const manualReport = !isSimulationMode ? weatherData?.manualReport || null : null;
     const isFallback = !weatherData || weatherData.isStale || !data;
 
     SWMViewUtils.resetCardState(container.querySelector('.metric-card'));
@@ -331,7 +458,20 @@ export const SWMViewWeather = (() => {
         `<span class="px-1.5 py-0.5 rounded border text-[10px] font-mono ${modelCls}" title="${escapeHtml(modelTip)}">${data.models_disagree ? 'Models disagree' : 'Models'}: ${escapeHtml(modelRange)} (${data.model_count})</span>`
       );
     }
+    if (!isSimulationMode) {
+      const reportBtnLabel = manualReport
+        ? `\u{1F441} Reported: ${manualReport.shortLabel} (${_formatDurationShort(manualReport.remainingMin)})`
+        : '\u{1F441} Report Sky';
+      const reportBtnCls = manualReport
+        ? 'text-cyan-200 border-cyan-500/80 bg-cyan-950/50 hover:border-cyan-400'
+        : 'text-slate-300 border-slate-700/80 bg-slate-900/60 hover:border-cyan-500/60';
+      skyBadges.push(
+        `<button type="button" data-action="toggle-sky-report" class="px-1.5 py-0.5 rounded border text-[10px] font-mono transition-colors cursor-pointer ${reportBtnCls}" title="Manually report your observed local sky for 2 hours">${escapeHtml(reportBtnLabel)}</button>`
+      );
+    }
     const skyBadgesHtml = skyBadges.length ? `<div class="flex flex-wrap items-center gap-1.5">${skyBadges.join('')}</div>` : '';
+    const manualPickerHtml = !isSimulationMode && reportPickerOpen ? _buildManualPickerHtml(manualReport) : '';
+    const metarRowHtml = observedStation ? _buildMetarRowHtml(observedStation, nwsDiscrepancy, isMetric, timezone, now) : '';
 
     const status = rating.status;
     const colorConfig = STATUS_COLORS[status] || STATUS_COLORS.slate;
@@ -351,16 +491,23 @@ export const SWMViewWeather = (() => {
 
     const borderBg = colorConfig.bg.replace('bg-', 'border-');
     let verdictText = rating.description;
-    if ((status === 'red' || status === 'yellow') && clearing?.status === 'CLEARING' && clearing.clearTime) {
+    if (rating?.source === 'manual' && manualReport?.expiresAt) {
+      verdictText += ` • Expires ~${formatTimeForZone(manualReport.expiresAt, timezone)}`;
+    } else if ((status === 'red' || status === 'yellow') && clearing?.status === 'CLEARING' && clearing.clearTime) {
       verdictText += ` • Clears ~${formatTimeForZone(clearing.clearTime, timezone)}`;
     }
+
+    const cardIcon = manualReport ? manualReport.icon : wmoInfo.icon;
+    const cardHeaderLabel = manualReport ? `Reported ${manualReport.shortLabel}` : wmoInfo.description;
+    const heroPrimaryText = manualReport ? `${manualReport.label} (Reported)` : `${cloudCover}% Cloud Cover`;
+    const heroSubText = manualReport ? `Forecast: ${cloudCover}% cloud • ${precipLabel}` : precipLabel;
 
     container.innerHTML = `
       <div class="metric-card p-5 rounded-xl shadow-lg flex flex-col h-full transition-all ${borderClass}">
         <div class="flex items-center justify-between mb-3 border-b border-gray-700 pb-2 gap-2">
-          <h3 class="text-xl font-semibold text-gray-200">${wmoInfo.icon} Viewing Conditions (Local Sky)</h3>
+          <h3 class="text-xl font-semibold text-gray-200">${cardIcon} Viewing Conditions (Local Sky)</h3>
           <div class="flex items-center shrink-0">
-            <span class="text-sm font-medium text-gray-400 mr-2">${escapeHtml(wmoInfo.description)}</span>
+            <span class="text-sm font-medium text-gray-400 mr-2">${escapeHtml(cardHeaderLabel)}</span>
             <span class="status-circle ${statusCircleColor} ml-1"></span>
           </div>
         </div>
@@ -368,8 +515,8 @@ export const SWMViewWeather = (() => {
           <div class="flex items-start justify-between">
             <div class="flex flex-col">
               <p class="text-xs-caps text-blue-400">Sky Obscuration</p>
-              <p class="text-3xl font-extrabold leading-none mt-1 ${colorConfig.text}">${cloudCover}% Cloud Cover</p>
-              <p class="text-sm text-gray-400 mt-1">${escapeHtml(precipLabel)}</p>
+              <p class="text-3xl font-extrabold leading-none mt-1 ${colorConfig.text}">${escapeHtml(heroPrimaryText)}</p>
+              <p class="text-sm text-gray-400 mt-1">${escapeHtml(heroSubText)}</p>
             </div>
             <div class="text-right">
               <p class="text-xs-caps text-gray-400">${escapeHtml(timeHeading)}</p>
@@ -379,6 +526,8 @@ export const SWMViewWeather = (() => {
           </div>
 
           ${skyBadgesHtml}
+          ${manualPickerHtml}
+          ${metarRowHtml}
 
           <div class="grid grid-cols-3 gap-3 border-t border-gray-800 pt-2.5">
             <button type="button" data-action="toggle-weather-units" class="flex flex-col text-left cursor-pointer group" title="Click to swap Units">

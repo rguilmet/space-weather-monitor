@@ -491,7 +491,16 @@ export const SWMViewTelemetry = {
         const clouds = Math.round(weatherState.currentWeather.cloud_cover ?? 0);
         const wStatus = weatherState.rating?.status || 'slate';
         const wColor = STATUS_COLORS[wStatus] || STATUS_COLORS.slate;
-        let skyText = clouds <= 10 ? `Sky: Clear (${clouds}%)` : `Sky: ${clouds}% Clouds`;
+        let skyText = weatherState.manualReport
+          ? `Sky: ${weatherState.manualReport.shortLabel} (Manual)`
+          : clouds <= 10
+            ? `Sky: Clear (${clouds}%)`
+            : `Sky: ${clouds}% Clouds`;
+        const obs = weatherState.observedStation;
+        if (!weatherState.manualReport && obs && !obs.isAged && weatherState.nwsDiscrepancy?.diverges) {
+          const obsTag = obs.hasPrecip ? 'Precip' : obs.cloudCode || `${Math.round(obs.cloudCoverPct)}%`;
+          skyText += ` • ${obs.stationId}: ${obsTag}`;
+        }
         const trendPoints = weatherState.next12hClouds || weatherState.forecastArray;
         const clearing =
           weatherState.clearing ||

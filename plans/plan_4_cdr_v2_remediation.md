@@ -1,6 +1,6 @@
 # Plan 4: CDR `v2.0.0` Remediation & Sky Truth Enhancements
 
-**Status:** Waves A–B Complete (`v8.14.0`) • Waves C–D Planned  
+**Status:** Waves A–C Complete (`v8.15.0`) • Wave D Planned  
 **Source Audit:** [`../doc/critical_design_review_v2.md`](../doc/critical_design_review_v2.md) (`v2.0.0`)  
 **Baseline:** `main @ 334af47` (`v8.12.0`)
 
@@ -29,9 +29,11 @@
   - Added `tests/setup.js` in `vite.config.js` to provide in-memory `localStorage` cleanly without Node/jsdom `[Storage]` stderr warnings; un-nested and split `tests/plan2-card-ux.test.js` (`34` tests) across `plan2-card-ux.test.js` (`16`), `weather-viewing-conditions.test.js` (`7`), `hud-and-plan3-cme.test.js` (`8`), and `sky-photo-lighting.test.js` (`3`), plus `tests/plan4-wave-b.test.js` (`3`).
 - **Docs, Manifest, CSS & Tags:** Synced `README.md`, `plans/README.md` (`Plan 1` marked Complete), `src/config/swm-config.js` `MODULE_MANIFEST` (`30` modules at `APP_VERSION`), stripped dead `.btn-ai` / `.dynamic-time` rules from `src/styles/main.css`, and cut annotated SemVer tags `v8.1.0`–`v8.14.0`.
 
-### Wave C — Optional Observed Sky Ground Truth *(Planned)*
+### Wave C (`v8.15.0`) — Observed Sky Ground Truth ✅ Complete
 
-- Add nearest **NWS/METAR (`api.weather.gov`)** airport observation line on Viewing Conditions (real ceilometer clouds & active drizzle/rain missed by NWP models) and/or a manual `"Report Local Sky"` override.
+- **Nearest US NWS/METAR Observation (`src/models/swm-model-weather.js`, `src/views/swm-view-weather.js`):** Queries `api.weather.gov` (`/points/{lat},{lon}` rounded 4 decimals -> `/stations?limit=3` -> `/observations/latest` with CORS-safelisted `Accept: application/geo+json`, 3-station empty-AWOS fallback, per-location cache, and non-US HTTP `404` caching). Parses ceilometer cloud layers, ceiling height, relative age, fog/precipitation, and NWP spread divergence (`>= 35` pts or missed precip) into a compact `METAR` telemetry row and verdict escalation (`<= 100 km`, `< 75 m`).
+- **2-Hour Manual `"Report Local Sky"` Override (`src/views/swm-view-weather.js`, `src/main.js`, `src/config/swm-config.js`):** Added `Report Sky` inline preset picker (`Clear`, `Partly`, `Cloudy`, `Precip`, `Auto`) persisted in `swm_manual_sky_v1` with 2-hour TTL auto-expiry and highest verdict precedence.
+- **Tactical HUD, CSP, SW & Verification:** Surfaced manual reports and diverging METAR alerts on the Tactical HUD sky pill (`swm-view-telemetry.js`), added `api.weather.gov` to CSP `connect-src` (`index.html`) and `API_HOSTS` (`public/sw.js`), and added `8` unit/DOM tests in `tests/plan4-wave-c.test.js`.
 
 ### Wave D — Structural Refactor *(Planned)*
 

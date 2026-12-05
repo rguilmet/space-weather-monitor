@@ -2,7 +2,7 @@
  * Central configuration, endpoints, visual vocabulary, and physics profiles.
  */
 
-export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'v8.14.0';
+export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'v8.15.0';
 export const APP_BUILD_DT = typeof __APP_BUILD_DT__ !== 'undefined' ? __APP_BUILD_DT__ : '2026-12-05T09:00:00-05:00';
 
 export const MODULE_MANIFEST = [
@@ -94,6 +94,7 @@ export const API_ENDPOINTS = {
   NASA_CME_RAW: 'https://api.nasa.gov/DONKI/CME',
   NASA_CME_ANALYSIS: 'https://api.nasa.gov/DONKI/CMEAnalysis',
   OPEN_METEO_BASE: 'https://api.open-meteo.com/v1/forecast',
+  NWS_BASE: 'https://api.weather.gov',
   SOLAR: {
     XRAY_1M: 'https://services.swpc.noaa.gov/json/goes/primary/xrays-1-day.json',
     REGIONS: 'https://services.swpc.noaa.gov/json/solar_regions.json',
@@ -123,6 +124,18 @@ export const SCOPE_CONFIG = {
 
 export const WEATHER_CONFIG = {
   ENDPOINT: API_ENDPOINTS.OPEN_METEO_BASE,
+  NWS_BASE: API_ENDPOINTS.NWS_BASE,
+  NWS_MAX_OBS_AGE_MIN: 180,
+  NWS_AGED_OBS_MIN: 75,
+  NWS_OVERRIDE_MAX_DIST_KM: 100,
+  NWS_DISCREPANCY_SPREAD: 35,
+  MANUAL_SKY_TTL_MS: 2 * 60 * 60 * 1000,
+  MANUAL_SKY_PRESETS: {
+    clear: { id: 'clear', label: 'Clear', shortLabel: 'Clear', cloudPct: 0, weatherCode: 0, status: 'green', icon: '✨', description: 'Manual Report: Clear Sky.' },
+    partly: { id: 'partly', label: 'Partly Cloudy', shortLabel: 'Partly', cloudPct: 40, weatherCode: 2, status: 'yellow', icon: '⛅', description: 'Manual Report: Partly Cloudy.' },
+    cloudy: { id: 'cloudy', label: 'Overcast', shortLabel: 'Cloudy', cloudPct: 95, weatherCode: 3, status: 'red', icon: '☁️', description: 'Manual Report: Overcast Sky.' },
+    precip: { id: 'precip', label: 'Precipitation', shortLabel: 'Precip', cloudPct: 100, weatherCode: 51, status: 'red', icon: '🌧️', description: 'Manual Report: Drizzle / Precipitation.' },
+  },
   PARAMETERS:
     'current=temperature_2m,relative_humidity_2m,dew_point_2m,apparent_temperature,weather_code,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,wind_speed_10m,wind_direction_10m,wind_gusts_10m,visibility&minutely_15=temperature_2m,relative_humidity_2m,dew_point_2m,apparent_temperature,weather_code,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,wind_speed_10m,wind_direction_10m,wind_gusts_10m,visibility,precipitation&forecast_minutely_15=4&hourly=temperature_2m,relative_humidity_2m,dew_point_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,weather_code,precipitation_probability,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,visibility&forecast_days=2&timezone=GMT&models=gfs_seamless,ecmwf_ifs025,icon_seamless,gem_seamless',
   MODELS: ['gfs_seamless', 'ecmwf_ifs025', 'icon_seamless', 'gem_seamless'],
