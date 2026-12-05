@@ -1,0 +1,24 @@
+# Space Weather Monitor — Engineering Plans
+
+This directory tracks active, gated execution roadmaps for **Space Weather Monitor (SWM)**, adopting the structured `plans/` discipline used in `RTK-Rover` and `Magnetic_Field_Scanner`.
+
+## Directory Structure
+
+* **Active Plans (`plans/plan_*.md`):** Phased implementation roadmaps with explicit defect traceability, security requirements, and verification gates.
+* **Archived Plans (`plans/archive/`):** Completed plans moved here after their final verification gate passes and `CHANGELOG.md` is updated.
+
+## Index
+
+| Document | Status | Scope |
+| :--- | :---: | :--- |
+| [`plan_1_swm_hardening_and_modernization.md`](plan_1_swm_hardening_and_modernization.md) | **Draft / Awaiting Sign-Off** | CDR remediation: Repo/Security baseline, P0/P1 live API & logic fixes, ES module & DOM modernization, physics/UI polish, automated test + CI gate. |
+| [`../doc/critical_design_review.md`](../doc/critical_design_review.md) | **Complete (`v1.0.0`)** | Full Critical Design Review of `SWM v7.11.0` (`main @ d2237c4`). |
+
+## Modern AI Collaboration Ground Rules
+
+SWM's December 2025 `protocol/` (`Golden Session Startup Prompt-v2.0.3.md` and `Diagnostic Prompts.md`) pioneered explicit roles, dependency checks, and context-drift audits for stateless web chat. Going forward, SWM adopts modern repo-native collaboration standards:
+
+1. **Git Is the Baseline (Not Versioned Filenames):** Never burn version numbers or duplicate full files on retries; use feature branches, surgical diffs, SemVer releases, and `CHANGELOG.md`.
+2. **Verify Before Declaring Done:** Every phase ends with an empirical Verification Gate (automated unit tests against captured JSON fixtures, secret scan, and browser smoke check).
+3. **Security & Privacy First:** Never commit exact personal coordinates, API keys, or unescaped external HTML sinks. Run `scripts/check_secrets.py` via a `pre-push` hook before every push.
+4. **Keep Context Lean (`AGENTS.md` over Runtime `manifesto.js`):** Place coding standards and architectural boundaries in repo documentation rather than shipping 10 KB of prose inside the browser bundle.
