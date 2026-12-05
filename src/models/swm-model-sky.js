@@ -381,6 +381,8 @@ export function computeSkySnapshot(date = new Date(), location = null, horizonBi
   const sunAz = _wrap360(sunRaw.azimuth * RAD2DEG + 180);
   const moonAlt = moonRaw.altitude * RAD2DEG;
   const moonAz = _wrap360(moonRaw.azimuth * RAD2DEG + 180);
+  const sunHorizonAlt = horizonBins ? getHorizonAltitudeAt(horizonBins, sunAz) : 0;
+  const moonHorizonAlt = horizonBins ? getHorizonAltitudeAt(horizonBins, moonAz) : 0;
 
   return {
     planets,
@@ -391,13 +393,15 @@ export function computeSkySnapshot(date = new Date(), location = null, horizonBi
       name: 'Sun',
       altitude: sunAlt,
       azimuth: sunAz,
-      isObstructed: sunAlt > 0 && horizonBins ? sunAlt < getHorizonAltitudeAt(horizonBins, sunAz) : false,
+      horizonAlt: sunHorizonAlt,
+      isObstructed: sunAlt > 0 && horizonBins ? sunAlt < sunHorizonAlt : false,
     },
     moon: {
       name: 'Moon',
       altitude: moonAlt,
       azimuth: moonAz,
-      isObstructed: moonAlt > 0 && horizonBins ? moonAlt < getHorizonAltitudeAt(horizonBins, moonAz) : false,
+      horizonAlt: moonHorizonAlt,
+      isObstructed: moonAlt > 0 && horizonBins ? moonAlt < moonHorizonAlt : false,
     },
   };
 }

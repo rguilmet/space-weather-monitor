@@ -361,6 +361,7 @@ export const SWMModel = (() => {
       times: {
         sunrise: sunTimes.sunrise,
         sunset: sunTimes.sunset,
+        solarNoon: sunTimes.solarNoon,
         dawn: sunTimes.nauticalDawn,
         dusk: sunTimes.nauticalDusk,
         moonrise: moonTimes.rise,

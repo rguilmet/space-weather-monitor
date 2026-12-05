@@ -16,11 +16,11 @@ const STORAGE_KEY_AZ = 'swm_sky_azimuth';
 const STORAGE_KEY_HORIZON = 'swm_horizon_profile_v1';
 const STORAGE_KEY_PHOTO = 'swm_horizon_photo_v1';
 
-const SVG_W = 900;
-const SVG_H = 260;
+const SVG_W = 1100;
+const SVG_H = 270;
 const PAD_X = 20;
 const TOP_Y = 16;
-const HORIZON_Y = 228;
+const HORIZON_Y = 236;
 const PLOT_W = SVG_W - PAD_X * 2;
 const PLOT_H = HORIZON_Y - TOP_Y;
 const FOV_DEG = 180;
@@ -441,11 +441,12 @@ export const SWMViewSky = (() => {
       .map((b) => {
         const x = _azToX(b.azimuth, centerAz);
         const y = _altToY(b.altitude);
+        const labelX = Math.max(PAD_X + 26, Math.min(SVG_W - PAD_X - 26, x));
         const op = b.isObstructed ? 0.35 : 0.95;
         return `
           <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${b.r + 4}" fill="${b.color}" opacity="${(op * 0.22).toFixed(2)}" />
           <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${b.r}" fill="${b.color}" opacity="${op}" />
-          <text x="${x.toFixed(1)}" y="${(y - b.r - 4).toFixed(1)}" text-anchor="middle" fill="${b.color}" font-size="8.5" font-family="monospace" font-weight="bold" opacity="${op}">${escapeHtml(b.tag)}</text>`;
+          <text x="${labelX.toFixed(1)}" y="${(y - b.r - 4).toFixed(1)}" text-anchor="middle" fill="${b.color}" font-size="9" font-family="monospace" font-weight="bold" opacity="${op}">${escapeHtml(b.tag)}</text>`;
       })
       .join('');
 
@@ -455,6 +456,7 @@ export const SWMViewSky = (() => {
       .map((p) => {
         const x = _azToX(p.azimuth, centerAz);
         const y = _altToY(p.altitude);
+        const labelX = Math.max(PAD_X + 26, Math.min(SVG_W - PAD_X - 26, x));
         const op = p.isObstructed ? 0.42 : 1.0;
         const strokeDash = p.isObstructed ? 'stroke-dasharray="2,2"' : '';
         const saturnRing =
@@ -466,7 +468,7 @@ export const SWMViewSky = (() => {
             <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="8" fill="${p.color}" opacity="0.16" />
             ${saturnRing}
             <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.2" fill="${p.color}" stroke="#0f172a" stroke-width="1" ${strokeDash} />
-            <text x="${x.toFixed(1)}" y="${(y - 9).toFixed(1)}" text-anchor="middle" fill="${p.color}" font-size="9.5" font-family="monospace" font-weight="bold">${escapeHtml(p.name)}</text>
+            <text x="${labelX.toFixed(1)}" y="${(y - 9).toFixed(1)}" text-anchor="middle" fill="${p.color}" font-size="10" font-family="monospace" font-weight="bold">${escapeHtml(p.name)}</text>
           </g>`;
       })
       .join('');
@@ -482,23 +484,25 @@ export const SWMViewSky = (() => {
         const anchor = offset === -90 ? 'start' : offset === 90 ? 'end' : 'middle';
         return `
           <line x1="${x.toFixed(1)}" y1="${HORIZON_Y}" x2="${x.toFixed(1)}" y2="${HORIZON_Y + 4}" stroke="#475569" stroke-width="1" />
-          <text x="${x.toFixed(1)}" y="248" text-anchor="${anchor}" fill="#94a3b8" font-size="10" font-family="monospace" font-weight="bold">${escapeHtml(azimuthToCardinal(az))} (${Math.round(az)}°)</text>`;
+          <text x="${x.toFixed(1)}" y="256" text-anchor="${anchor}" fill="#94a3b8" font-size="10.5" font-family="monospace" font-weight="bold">${escapeHtml(azimuthToCardinal(az))} (${Math.round(az)}°)</text>`;
       })
       .join('');
 
-    // Visible planets strip below SVG
-    const visiblePlanets = snapshot.planets
-      .filter((p) => p.altitude > 0)
-      .sort((a, b) => b.altitude - a.altitude);
+    // Visible Sun, Moon & planets strip below SVG
+    const visibleBodies = [
+      ...(snapshot.sun ? [{ id: 'sun', color: '#facc15', ...snapshot.sun }] : []),
+      ...(snapshot.moon ? [{ id: 'moon', color: '#e2e8f0', ...snapshot.moon }] : []),
+      ...snapshot.planets.slice().sort((a, b) => b.altitude - a.altitude),
+    ].filter((b) => b.altitude > 0);
 
     const visibleBadgesHtml =
-      visiblePlanets.length > 0
-        ? visiblePlanets
+      visibleBodies.length > 0
+        ? visibleBodies
             .map((p) => {
               const badgeCls = p.isObstructed
                 ? 'border-amber-700/70 bg-amber-950/30 text-amber-300'
                 : 'border-emerald-700/70 bg-emerald-950/30 text-emerald-300';
-              const statusTxt = p.isObstructed ? `OBSTRUCTED (${Math.round(p.horizonAlt)}°)` : 'CLEAR';
+              const statusTxt = p.isObstructed ? `OBSTRUCTED (${Math.round(p.horizonAlt || 0)}°)` : 'CLEAR';
               return `
               <button type="button" data-sky-az="${Math.round(p.azimuth)}" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-gray-900/70 hover:bg-gray-800 border border-gray-800 transition-colors text-left" title="Click to pan panorama toward ${escapeHtml(p.name)}">
                 <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${p.color}"></span>
@@ -508,7 +512,7 @@ export const SWMViewSky = (() => {
               </button>`;
             })
             .join('')
-        : '<span class="text-xs text-gray-400 italic">No planets currently above 0° horizon from this location.</span>';
+        : '<span class="text-xs text-gray-400 italic">No Sun, Moon, or planets currently above 0° horizon from this location.</span>';
 
     // Collapsible Horizon Editor Drawer
     const editorDrawerHtml = editorOpen
@@ -585,7 +589,7 @@ export const SWMViewSky = (() => {
         ${editorDrawerHtml}
 
         <div class="w-full overflow-hidden rounded-lg border ${editorOpen ? 'border-amber-500/70 cursor-crosshair' : 'border-gray-800'} bg-gray-950">
-          <svg id="sky-panorama-svg" viewBox="0 0 ${SVG_W} ${SVG_H}" class="w-full h-56 md:h-64 block select-none touch-none" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+          <svg id="sky-panorama-svg" viewBox="0 0 ${SVG_W} ${SVG_H}" class="w-full h-auto max-h-72 block select-none touch-none" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <linearGradient id="skyDomeGrad" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stop-color="${skyColors.top}" />

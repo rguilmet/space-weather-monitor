@@ -4,6 +4,15 @@ All notable changes to **Space Weather Monitor (SWM)** will be documented in thi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.3.1] - 2026-12-05
+
+### Added
+- **Solar Noon Readout (`src/models/swm-model.js`, `src/views/swm-view-astro.js`):** Added `solarNoon` to `updateCelestial()` and rendered `Noon: HH:MM TZ` directly beneath Total Daylight on the Sun Data card.
+- **Sun & Moon in Sky Panorama Strip (`src/models/swm-model-sky.js`, `src/views/swm-view-sky.js`):** Added clickable Sun and Moon visibility badges (`altitude° dir CLEAR/OBSTRUCTED`) to the `ABOVE HORIZON:` strip below the Sky Panorama chart.
+
+### Changed
+- **Full-Width Panorama Framing & Label Clamping (`src/views/swm-view-sky.js`):** Expanded panorama geometry to `1100x270` (`w-full h-auto max-h-72`) so it fills the full card width without side letterboxing, and clamped body label coordinates near `±90°` edges so labels like `Jupiter` stay unclipped.
+
 ## [8.3.0] - 2026-12-05
 
 ### Added

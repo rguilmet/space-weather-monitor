@@ -234,6 +234,10 @@ export const SWMViewAstro = {
     const celestial = data.celestial || {};
     const times = celestial.times || {};
     const { sunrise, sunset, dawn, dusk } = times;
+    const now = simTime || new Date();
+    const hasLoc = userLocation && Number.isFinite(userLocation.latitude) && Number.isFinite(userLocation.longitude);
+    const solarNoon =
+      times.solarNoon || (hasLoc ? SunCalc.getTimes(now, userLocation.latitude, userLocation.longitude)?.solarNoon : null);
 
     let durText = 'N/A';
     if (sunset && sunrise) {
@@ -243,13 +247,13 @@ export const SWMViewAstro = {
       }
     }
 
-    const now = simTime || new Date();
     const geom = buildCelestialArcGeometry('sun', now, userLocation);
     const altDeg = Number.isFinite(celestial.sunAltitude) ? celestial.sunAltitude : geom.nowAltDeg;
     const isUp = altDeg > -0.1;
 
     const riseText = sunrise ? formatTimeForZone(sunrise, timezone) : 'N/A';
     const setText = sunset ? formatTimeForZone(sunset, timezone) : 'N/A';
+    const noonText = solarNoon instanceof Date && !isNaN(solarNoon.getTime()) ? `Noon: ${formatTimeForZone(solarNoon, timezone)}` : '';
     const dawnText = dawn ? `Dawn: ${formatTimeForZone(dawn, timezone)}` : '';
     const duskText = dusk ? `Dusk: ${formatTimeForZone(dusk, timezone)}` : '';
     const peakBadge =
@@ -291,6 +295,7 @@ export const SWMViewAstro = {
             <div class="text-center">
               <p class="celestial-grid-label">Total Daylight</p>
               <p class="celestial-grid-value">${escapeHtml(durText)}</p>
+              <div class="celestial-grid-sub-value whitespace-nowrap text-slate-300">${escapeHtml(noonText)}</div>
             </div>
             <div class="text-center">
               <p class="celestial-grid-label">Sunset</p>

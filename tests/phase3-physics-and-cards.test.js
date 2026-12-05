@@ -492,6 +492,7 @@ describe('v8.2.1 Real Celestial Diurnal Arcs', () => {
     expect(sunEl.querySelector('svg').textContent).not.toContain('Peak');
     expect(moonEl.querySelector('svg').textContent).not.toContain('Peak');
     expect(sunEl.textContent).toContain('Peak ');
+    expect(sunEl.textContent).toContain('Noon:');
     expect(moonEl.textContent).toContain('Peak ');
     expect(sunEl.innerHTML).not.toContain('A 48 48');
     expect(moonEl.innerHTML).not.toContain('A 48 48');
@@ -563,10 +564,12 @@ describe('v8.3.0 Sky Panorama (Planets, Stars & Custom Horizon)', () => {
     document.body.innerHTML = '<div id="sky-panorama-container" data-card-id="sky-panorama"></div>';
     const container = document.getElementById('sky-panorama-container');
 
-    SWMViewSky.renderSkyPanoramaCard(new Date('2026-12-05T03:00:00Z'), { latitude: 45, longitude: -75 });
-    expect(container.innerHTML).toContain('viewBox="0 0 900 260"');
+    SWMViewSky.renderSkyPanoramaCard(new Date('2026-12-05T15:00:00Z'), { latitude: 45, longitude: -75 });
+    expect(container.innerHTML).toContain('viewBox="0 0 1100 270"');
     expect(container.innerHTML).not.toContain('onclick=');
     expect(container.querySelector('[data-sky-action="toggle-editor"]')).not.toBeNull();
+    expect(container.textContent).toContain('Sun');
+    expect(container.textContent).toContain('Moon');
 
     const northBtn = container.querySelector('[data-sky-az="0"]');
     expect(northBtn).not.toBeNull();
