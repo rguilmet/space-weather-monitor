@@ -2,11 +2,11 @@
  * Central configuration, endpoints, visual vocabulary, and physics profiles.
  */
 
-export const APP_VERSION = 'v8.1.1';
-export const APP_BUILD_DT = '2026-12-05T08:45:00-05:00';
+export const APP_VERSION = 'v8.1.2';
+export const APP_BUILD_DT = '2026-12-05T08:50:00-05:00';
 
 export const MODULE_MANIFEST = [
-  { key: 'swm-config', file: 'src/config/swm-config.js', version: 'v8.1.1' },
+  { key: 'swm-config', file: 'src/config/swm-config.js', version: 'v8.1.2' },
   { key: 'card-registry', file: 'src/core/card-registry.js', version: 'v8.1.1' },
   { key: 'store', file: 'src/core/store.js', version: 'v8.0.0' },
   { key: 'swm-utils', file: 'src/views/swm-view-utils.js', version: 'v8.0.0' },

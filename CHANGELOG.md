@@ -4,6 +4,11 @@ All notable changes to **Space Weather Monitor (SWM)** will be documented in thi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.1.2] - 2026-12-05
+
+### Fixed
+- **Locked Bottom Controls in Night Vision Mode (`index.html`, `src/styles/main.css`):** Moved `#flight-deck-footer` and `#settings-modal` outside `#app-chassis` so `filter` on `#app-chassis` no longer overrides the viewport containing block for `position: fixed`, keeping the bottom control bar locked and preventing double-filtering on `#settings-modal`. Applies the red scotopic filter separately to `#app-chassis` and `#flight-deck-footer`.
+
 ## [8.1.1] - 2026-12-05
 
 ### Added

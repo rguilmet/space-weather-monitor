@@ -316,3 +316,23 @@ describe('v8.1.1 Regressions (CME Cycling, Card Migration, Version UI)', () => {
     expect(document.getElementById('footer-version').textContent).toBe(APP_VERSION);
   });
 });
+
+describe('v8.1.2 Night Vision Fixed Footer Containment', () => {
+  it('keeps #flight-deck-footer and #settings-modal outside #app-chassis so CSS filter does not unfix bottom controls', () => {
+    const html = readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+    const css = readFileSync(path.join(__dirname, '..', 'src', 'styles', 'main.css'), 'utf8');
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(html, 'text/html');
+
+    const chassis = doc.getElementById('app-chassis');
+    const footer = doc.getElementById('flight-deck-footer');
+    const modal = doc.getElementById('settings-modal');
+
+    expect(chassis).not.toBeNull();
+    expect(footer).not.toBeNull();
+    expect(modal).not.toBeNull();
+    expect(chassis.contains(footer)).toBe(false);
+    expect(chassis.contains(modal)).toBe(false);
+    expect(css).toContain('html.night-vision #flight-deck-footer');
+  });
+});
