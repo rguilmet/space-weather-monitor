@@ -20,7 +20,7 @@ export const MODULE_MANIFEST = [
   { key: 'cme-model', file: 'src/models/cme-model.js', version: 'v8.1.1' },
   { key: 'solar-model', file: 'src/models/swm-model-solar.js', version: 'v8.0.0' },
   { key: 'swm-telemetry', file: 'src/views/swm-view-telemetry.js', version: APP_VERSION },
-  { key: 'aurora-view', file: 'src/views/swm-view-aurora.js', version: 'v8.1.0' },
+  { key: 'aurora-view', file: 'src/views/swm-view-aurora.js', version: APP_VERSION },
   { key: 'swm-astro', file: 'src/views/swm-view-astro.js', version: APP_VERSION },
   { key: 'astro-events-view', file: 'src/views/swm-view-astro-events.js', version: APP_VERSION },
   { key: 'sky-model', file: 'src/models/swm-model-sky.js', version: APP_VERSION },
@@ -283,7 +283,7 @@ export const VISUAL_LANGUAGE_CONFIG = {
     ],
   },
   'Solar Wind Temperature': {
-    unit: 'Kelvin',
+    unit: 'K',
     trendVocabulary: { rising: 'HEATING', falling: 'COOLING', steady: 'STEADY' },
     states: [
       { min: 600000, color: 'red', label: 'Coronal Hole / Fast Stream' },

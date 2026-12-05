@@ -53,7 +53,7 @@ export function downsampleMinMax(data, targetBuckets = 150) {
   return sampled;
 }
 
-export function generateSparklineSVG(data, color, title, fixedMin = null, fixedMax = null, metricKey = '') {
+export function generateSparklineSVG(data, color, title, fixedMin = null, fixedMax = null, metricKey = '', { rangeText = '' } = {}) {
   if (!Array.isArray(data) || data.length < 2) return '';
 
   const sampledData = downsampleMinMax(data, 150);
@@ -103,10 +103,11 @@ export function generateSparklineSVG(data, color, title, fixedMin = null, fixedM
     thresholdLine = `<line x1="0" y1="${tY}" x2="${viewW}" y2="${tY}" stroke="#ffffff" stroke-width="0.5" stroke-dasharray="2,2" opacity="0.5" />`;
   }
 
-  return `<div class="sparkline-container mb-4"><p class="text-xs-caps text-gray-400 mb-1">${escapeHtml(title)}</p><svg width="100%" height="100%" viewBox="0 0 300 100" preserveAspectRatio="none">${bandsSVG}${thresholdLine}<polyline fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" points="${pts}"/></svg></div>`;
+  const rangeSpan = rangeText ? `<span class="font-mono text-[10px] text-gray-400 normal-case">${escapeHtml(rangeText)}</span>` : '';
+  return `<div class="sparkline-container mb-4"><p class="text-xs-caps text-gray-400 mb-1 flex items-center justify-between gap-2"><span>${escapeHtml(title)}</span>${rangeSpan}</p><svg width="100%" height="100%" viewBox="0 0 300 100" preserveAspectRatio="none">${bandsSVG}${thresholdLine}<polyline fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" points="${pts}"/></svg></div>`;
 }
 
-export function generateKpBarChartSVG(historyData, currentTimestamp, userLocation, timezone) {
+export function generateKpBarChartSVG(historyData, currentTimestamp, userLocation, timezone, requiredKp = null) {
   if (!Array.isArray(historyData) || historyData.length === 0) return '';
 
   let nowIdx = -1;
@@ -165,7 +166,25 @@ export function generateKpBarChartSVG(historyData, currentTimestamp, userLocatio
   const marker = `<polygon points="${mx},102 ${mx + 5},112 ${mx - 5},112" fill="#22d3ee" stroke="black" stroke-width="1" />`;
   textLabels += `<text x="${mx}" y="124" fill="#22d3ee" font-size="8" text-anchor="middle" font-weight="bold">NOW</text>`;
 
-  return `<div class="sparkline-container"><p class="text-xs-caps text-gray-400 mb-1">3-Day Trend (Forecast View)</p><svg width="100%" height="100%" viewBox="0 0 300 160" preserveAspectRatio="none">${bars}${strip}${marker}${textLabels}</svg></div>`;
+  let reqLineSvg = '';
+  if (Number.isFinite(requiredKp) && requiredKp >= 1 && requiredKp <= 9) {
+    const reqY = drawH - (requiredKp / 9) * drawH;
+    const lblY = Math.max(8, reqY - 2);
+    reqLineSvg = `
+      <line x1="0" y1="${reqY.toFixed(1)}" x2="${viewW}" y2="${reqY.toFixed(1)}" stroke="#22d3ee" stroke-width="1" stroke-dasharray="3,3" opacity="0.8" />
+      <text x="${viewW - 2}" y="${lblY.toFixed(1)}" fill="#22d3ee" font-size="7.5" font-family="monospace" font-weight="bold" text-anchor="end">REQ Kp ${escapeHtml(requiredKp)}</text>
+    `;
+  }
+
+  const legendHtml = `
+    <div class="flex items-center justify-end gap-3 text-[9px] font-mono text-gray-400 mt-0.5">
+      <span class="inline-flex items-center gap-1"><span class="inline-block w-2 h-2 rounded-sm" style="background:#facc15"></span>Day</span>
+      <span class="inline-flex items-center gap-1"><span class="inline-block w-2 h-2 rounded-sm" style="background:#475569"></span>Twil</span>
+      <span class="inline-flex items-center gap-1"><span class="inline-block w-2 h-2 rounded-sm border border-gray-600" style="background:#090d16"></span>Night</span>
+    </div>
+  `;
+
+  return `<div class="sparkline-container"><p class="text-xs-caps text-gray-400 mb-1">3-Day Trend (Forecast View)</p><svg width="100%" height="100%" viewBox="0 0 300 160" preserveAspectRatio="none">${bars}${reqLineSvg}${strip}${marker}${textLabels}</svg>${legendHtml}</div>`;
 }
 
 export function computeFlareDialCoords(flux, { cx = 40, cy = 35, r = 35 } = {}) {

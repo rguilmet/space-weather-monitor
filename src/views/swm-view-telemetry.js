@@ -1,4 +1,5 @@
 import { CONFIG, STATUS_COLORS, VISUAL_LANGUAGE_CONFIG } from '../config/swm-config.js';
+import { calculateFlareClass } from '../models/swm-model-solar.js';
 import { escapeHtml } from '../utils/sanitize.js';
 import { formatShortDate, formatTimeForZone } from '../utils/time.js';
 import { computeCmeRadarState } from './cme-view.js';
@@ -19,6 +20,13 @@ function _sanitizeType(rawType) {
   return rawType.replace(/\s*\(.*?\)\s*/g, '').trim();
 }
 
+function _buildRangeText(history, formatFn) {
+  if (!Array.isArray(history)) return '';
+  const vals = history.map((n) => Number(n)).filter((n) => Number.isFinite(n));
+  if (vals.length < 2) return '';
+  return `Min ${formatFn(Math.min(...vals))} / Max ${formatFn(Math.max(...vals))}`;
+}
+
 function _computeCountdownText(arrivalTime, now, phase = null) {
   if (!arrivalTime) return { text: '--:--', color: 'text-gray-400' };
   const arr = new Date(arrivalTime);
@@ -36,14 +44,19 @@ function _computeCountdownText(arrivalTime, now, phase = null) {
   return { text: `${sign}${pad(hrs)}:${pad(mins)}`, color };
 }
 
-export function getPersonalizedAuroraStatus(currentKp, mlat, currentBz, _solarSpeed, isNight, forecastPeak) {
+export function getRequiredKpForMlat(mlat) {
   const lat = Math.abs(parseFloat(mlat));
+  if (!Number.isFinite(lat)) return 9;
+  const threshold = CONFIG.THRESHOLDS.KP_LATITUDE.find((t) => lat >= t.lat);
+  if (threshold) return threshold.kp;
+  if (lat >= 40) return 7;
+  return 9;
+}
+
+export function getPersonalizedAuroraStatus(currentKp, mlat, currentBz, _solarSpeed, isNight, forecastPeak) {
   const kp = parseFloat(currentKp);
   const bz = parseFloat(currentBz);
-  let requiredKp = 9;
-  const threshold = CONFIG.THRESHOLDS.KP_LATITUDE.find((t) => lat >= t.lat);
-  if (threshold) requiredKp = threshold.kp;
-  else if (lat >= 40) requiredKp = 7;
+  const requiredKp = getRequiredKpForMlat(mlat);
 
   const getState = (id) => VISUAL_LANGUAGE_CONFIG['Aurora Status'].states.find((s) => s.id === id);
 
@@ -390,7 +403,7 @@ export const SWMViewTelemetry = {
     }
   },
 
-  renderKpCard(v, h, s, currentTimestamp, tacticalPeak, { userLocation, timezone = 'UTC', isSimulationMode = false } = {}) {
+  renderKpCard(v, h, s, currentTimestamp, tacticalPeak, { userLocation, timezone = 'UTC', isSimulationMode = false, geomagneticLat = null } = {}) {
     let trendOverride = null;
     let badge = '';
     if (tacticalPeak) {
@@ -399,6 +412,7 @@ export const SWMViewTelemetry = {
       badge = `<div class="mt-2 text-[10px] font-mono text-yellow-300 border border-yellow-600/50 rounded px-1 py-0.5 bg-yellow-900/20 inline-block">Peak: Kp${tacticalPeak.maxKp.toFixed(2)} @ ${escapeHtml(timeStr)}</div>`;
     }
     const fullDataset = h || [];
+    const requiredKp = Number.isFinite(geomagneticLat) ? getRequiredKpForMlat(geomagneticLat) : null;
     renderDataCard(
       'kp-container',
       'Kp Index',
@@ -407,7 +421,7 @@ export const SWMViewTelemetry = {
       fullDataset,
       v,
       s,
-      generateKpBarChartSVG(fullDataset, currentTimestamp, userLocation, timezone),
+      generateKpBarChartSVG(fullDataset, currentTimestamp, userLocation, timezone, requiredKp),
       null,
       trendOverride,
       badge,
@@ -432,6 +446,11 @@ export const SWMViewTelemetry = {
     else if (xray.class.startsWith('C')) borderClass = 'border-2 border-yellow-500 bg-yellow-900/10';
 
     const logVals = (xray.history || []).map((d) => (d.val > 0 ? Math.log10(d.val) : -9));
+    const peakFlux = (xray.history || []).reduce((max, d) => (Number.isFinite(d?.val) && d.val > max ? d.val : max), 0);
+    const peakClass = peakFlux > 0 ? calculateFlareClass(peakFlux) : xray.class;
+    const regionCount = Array.isArray(sunspots.regions) ? sunspots.regions.length : 0;
+    const topClass = regionCount > 0 && sunspots.regions[0]?.class ? ` (${sunspots.regions[0].class})` : '';
+
     const sparklineHTML = generateSparklineSVG(logVals, colorInfo.hex, '24H FLUX TREND', -8, -3);
     const dialSVG = generateFlareDialSVG(xray.currentFlux, xray.class);
     const borderBg = colorInfo.bg.replace('bg-', 'border-');
@@ -462,6 +481,10 @@ export const SWMViewTelemetry = {
               </div>
             </div>
           </div>
+          <div class="flex flex-wrap items-center gap-1.5 mb-2">
+            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-gray-900/70 border border-gray-700 text-amber-300">24h Peak: ${escapeHtml(peakClass)}</span>
+            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-gray-900/70 border border-gray-700 text-blue-300">Active Regions: ${escapeHtml(regionCount)}${escapeHtml(topClass)}</span>
+          </div>
           ${sparklineHTML}
         </div>
         <p class="mt-1 text-sm font-medium text-white p-2 rounded-md ${colorInfo.bg}/30 border ${borderBg}/50">
@@ -473,30 +496,48 @@ export const SWMViewTelemetry = {
 
   renderBzCard(v, h, s, ts, trendLabel, fallback, isSimulationMode = false) {
     const prevVal = Array.isArray(h) && h.length >= 2 ? h[h.length - 2] : v;
-    renderDataCard('bz-container', 'Bz (IMF)', v, 'nT', h, prevVal, s, generateSparklineSVG(h, STATUS_COLORS.green.hex, '24H HISTORY', null, null, 'Bz (IMF)'), ts, trendLabel, '', fallback, isSimulationMode);
+    const hex = SWMViewUtils.getStatus('Bz (IMF)', parseFloat(v) || 0, parseFloat(prevVal) || 0).color?.hex || STATUS_COLORS.green.hex;
+    const rangeText = _buildRangeText(h, (x) => x.toFixed(1));
+    renderDataCard('bz-container', 'Bz (IMF)', v, 'nT', h, prevVal, s, generateSparklineSVG(h, hex, '24H HISTORY', null, null, 'Bz (IMF)', { rangeText }), ts, trendLabel, '', fallback, isSimulationMode);
   },
 
   renderBtCard(v, h, s, ts, trendLabel, fallback, isSimulationMode = false) {
     const prevVal = Array.isArray(h) && h.length >= 2 ? h[h.length - 2] : v;
-    renderDataCard('bt-container', 'Bt (Total IMF)', v, 'nT', h, prevVal, s, generateSparklineSVG(h, STATUS_COLORS.green.hex, '24H HISTORY', null, null, 'Bt (Total IMF)'), ts, trendLabel, '', fallback, isSimulationMode);
+    const hex = SWMViewUtils.getStatus('Bt (Total IMF)', parseFloat(v) || 0, parseFloat(prevVal) || 0).color?.hex || STATUS_COLORS.green.hex;
+    const rangeText = _buildRangeText(h, (x) => x.toFixed(1));
+    renderDataCard('bt-container', 'Bt (Total IMF)', v, 'nT', h, prevVal, s, generateSparklineSVG(h, hex, '24H HISTORY', null, null, 'Bt (Total IMF)', { rangeText }), ts, trendLabel, '', fallback, isSimulationMode);
   },
 
   renderDensityCard(v, h, s, ts, trendLabel, fallback, isSimulationMode = false) {
     const prevVal = Array.isArray(h) && h.length >= 2 ? h[h.length - 2] : v;
-    renderDataCard('solar-wind-density-container', 'Solar Wind Density', v, 'p/cc', h, prevVal, s, generateSparklineSVG(h, STATUS_COLORS.green.hex, '24H HISTORY', null, null, 'Solar Wind Density'), ts, trendLabel, '', fallback, isSimulationMode);
+    const hex = SWMViewUtils.getStatus('Solar Wind Density', parseFloat(v) || 0, parseFloat(prevVal) || 0).color?.hex || STATUS_COLORS.green.hex;
+    const rangeText = _buildRangeText(h, (x) => x.toFixed(1));
+    renderDataCard('solar-wind-density-container', 'Solar Wind Density', v, 'p/cc', h, prevVal, s, generateSparklineSVG(h, hex, '24H HISTORY', null, null, 'Solar Wind Density', { rangeText }), ts, trendLabel, '', fallback, isSimulationMode);
   },
 
   renderSpeedCard(v, h, s, ts, trendLabel, fallback, isSimulationMode = false) {
     const prevVal = Array.isArray(h) && h.length >= 2 ? h[h.length - 2] : v;
-    renderDataCard('solar-wind-container', 'Solar Wind Speed', v, 'km/s', h, prevVal, s, generateSparklineSVG(h, STATUS_COLORS.green.hex, '24H HISTORY', null, null, 'Solar Wind Speed'), ts, trendLabel, '', fallback, isSimulationMode);
+    const hex = SWMViewUtils.getStatus('Solar Wind Speed', parseFloat(v) || 0, parseFloat(prevVal) || 0).color?.hex || STATUS_COLORS.green.hex;
+    const rangeText = _buildRangeText(h, (x) => Math.round(x).toString());
+    renderDataCard('solar-wind-container', 'Solar Wind Speed', v, 'km/s', h, prevVal, s, generateSparklineSVG(h, hex, '24H HISTORY', null, null, 'Solar Wind Speed', { rangeText }), ts, trendLabel, '', fallback, isSimulationMode);
   },
 
   renderTempCard(v, h, s, ts, trendLabel, fallback, isSimulationMode = false) {
     const prevVal = Array.isArray(h) && h.length >= 2 ? h[h.length - 2] : v;
-    renderDataCard('solar-wind-temp-container', 'Solar Wind Temperature', v, 'Kelvin', h, prevVal, s, generateSparklineSVG(h, STATUS_COLORS.green.hex, '24H HISTORY', null, null, 'Solar Wind Temperature'), ts, trendLabel, '', fallback, isSimulationMode);
+    const hex = SWMViewUtils.getStatus('Solar Wind Temperature', parseFloat(v) || 0, parseFloat(prevVal) || 0).color?.hex || STATUS_COLORS.green.hex;
+    const rangeText = _buildRangeText(h, (x) => `${Math.round(x / 1000)}k`);
+    renderDataCard('solar-wind-temp-container', 'Solar Wind Temperature', v, 'K', h, prevVal, s, generateSparklineSVG(h, hex, '24H HISTORY', null, null, 'Solar Wind Temperature', { rangeText }), ts, trendLabel, '', fallback, isSimulationMode);
   },
 
-  renderArrivalCard(prediction, history, _status = 'live', ts, trendLabel, delayValue, { timezone = 'UTC', isSimulationMode = false } = {}) {
+  renderArrivalCard(
+    prediction,
+    history,
+    _status = 'live',
+    ts,
+    trendLabel,
+    delayValue,
+    { timezone = 'UTC', isSimulationMode = false, arrivalSource = null, magnetopauseDist = null, pdyn = null } = {}
+  ) {
     const container = document.getElementById('propagation-container');
     if (!container) return;
 
@@ -530,8 +571,37 @@ export const SWMViewTelemetry = {
         timeString = (timezone === 'UTC' ? prediction.utc : prediction.local) || 'N/A';
       }
 
-      const sparkline = generateSparklineSVG(history, STATUS_COLORS.green.hex, 'Transit Delay Trend', null, null, 'Predicted Arrival Time');
+      const rangeText = _buildRangeText(history, (x) => `${x.toFixed(0)}m`);
+      const sparkline = generateSparklineSVG(
+        history,
+        statusObj.color?.hex || STATUS_COLORS.green.hex,
+        'Transit Delay Trend',
+        null,
+        null,
+        'Predicted Arrival Time',
+        { rangeText }
+      );
       const borderBg = statusObj.color.bg.replace('bg-', 'border-');
+
+      const metaBadges = [];
+      if (arrivalSource) {
+        const srcCls = arrivalSource.includes('NOAA')
+          ? 'text-cyan-300 border-cyan-800/80 bg-cyan-950/40'
+          : 'text-slate-300 border-slate-700 bg-slate-900/70';
+        metaBadges.push(`<span class="text-[10px] font-mono px-1.5 py-0.5 rounded border ${srcCls}">${escapeHtml(arrivalSource)}</span>`);
+      }
+      if (Number.isFinite(magnetopauseDist)) {
+        const isBreach = magnetopauseDist < 6.6;
+        const rmpCls = isBreach
+          ? 'text-red-300 border-red-600 bg-red-950/70 font-bold'
+          : 'text-emerald-300 border-emerald-800/70 bg-emerald-950/30';
+        const rmpTxt = `Rmp ${magnetopauseDist.toFixed(1)} R_E${isBreach ? ' GEO BREACH' : ''}`;
+        metaBadges.push(`<span class="text-[10px] font-mono px-1.5 py-0.5 rounded border ${rmpCls}">${escapeHtml(rmpTxt)}</span>`);
+      }
+      if (Number.isFinite(pdyn)) {
+        metaBadges.push(`<span class="text-[10px] font-mono px-1.5 py-0.5 rounded border border-gray-700 bg-gray-900/70 text-gray-300">${escapeHtml(pdyn.toFixed(1))} nPa</span>`);
+      }
+      const metaRowHtml = metaBadges.length ? `<div class="flex flex-wrap items-center gap-1.5 mt-2">${metaBadges.join('')}</div>` : '';
 
       container.innerHTML = `
         <div class="${cardClass}">
@@ -553,6 +623,7 @@ export const SWMViewTelemetry = {
                 <p class="text-xs-caps text-gray-400">${escapeHtml(trendLabel || 'Steady')}</p>
               </div>
             </div>
+            ${metaRowHtml}
             ${sparkline}
           </div>
           <p class="mt-1 text-sm font-medium text-white p-2 rounded-md ${statusObj.color.bg}/30 border ${borderBg}/50">${escapeHtml(statusObj.description)}</p>

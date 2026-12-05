@@ -13,6 +13,9 @@ function _getHpiRating(gw) {
 
 function _buildHpiSparkline(vals, strokeHex) {
   if (!Array.isArray(vals) || vals.length < 2) return '';
+  const finite = vals.filter((v) => Number.isFinite(v));
+  const minRaw = finite.length ? Math.min(...finite) : 0;
+  const maxRaw = finite.length ? Math.max(...finite) : 0;
   const sampled = downsampleMinMax(vals, 80);
   const maxVal = Math.max(60, ...sampled);
   const viewW = 300;
@@ -24,7 +27,7 @@ function _buildHpiSparkline(vals, strokeHex) {
       return `${x.toFixed(1)},${y.toFixed(1)}`;
     })
     .join(' ');
-  return `<div class="sparkline-container"><p class="text-xs-caps text-gray-400 mb-1">Hemispheric Power Trend (GW)</p><svg width="100%" height="100%" viewBox="0 0 ${viewW} ${viewH}" preserveAspectRatio="none"><polyline fill="none" stroke="${strokeHex}" stroke-width="2" vector-effect="non-scaling-stroke" points="${pts}" /></svg></div>`;
+  return `<div class="sparkline-container"><p class="text-xs-caps text-gray-400 mb-1 flex items-center justify-between gap-2"><span>Hemispheric Power Trend (GW)</span><span class="font-mono text-[10px] text-gray-400 normal-case">Min ${minRaw.toFixed(0)}–Max ${maxRaw.toFixed(0)} GW</span></p><svg width="100%" height="100%" viewBox="0 0 ${viewW} ${viewH}" preserveAspectRatio="none"><polyline fill="none" stroke="${strokeHex}" stroke-width="2" vector-effect="non-scaling-stroke" points="${pts}" /></svg></div>`;
 }
 
 export const SWMViewAurora = {
@@ -42,6 +45,9 @@ export const SWMViewAurora = {
     const overhead = ovation ? `${ovation.overheadPct}%` : '--%';
     const horizon = ovation ? `${ovation.horizonPct}%` : '--%';
     const validTime = latest?.forecastTime ? formatTimeForZone(latest.forecastTime, timezone) : 'N/A';
+    const bothHemiText = latest
+      ? `N: ${Math.round(latest.northGw)} GW • S: ${Math.round(latest.southGw)} GW`
+      : '';
 
     const histVals = (state?.hpi?.history || []).map((row) => (isNorth ? row.northGw : row.southGw));
     const sparkline = _buildHpiSparkline(histVals, rating.color.hex);
@@ -59,6 +65,7 @@ export const SWMViewAurora = {
             <div class="flex flex-col">
               <p class="text-4xl font-extrabold leading-none ${rating.color.text}">${gw !== null ? escapeHtml(gw.toFixed(0)) : '--'} GW</p>
               <p class="text-sm text-gray-400 mt-1">${escapeHtml(hemiLabel)} Power</p>
+              ${bothHemiText ? `<p class="text-[11px] font-mono text-gray-300 mt-1">${escapeHtml(bothHemiText)}</p>` : ''}
             </div>
             <div class="text-right flex flex-col gap-1">
               <div>

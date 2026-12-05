@@ -124,6 +124,7 @@ function tick(forceFull = false) {
       userLocation: store.state.location,
       timezone: tz,
       isSimulationMode: isSim,
+      geomagneticLat: store.state.geomagneticLat,
     });
     SWMViewTelemetry.renderBzCard(viewData.bz, viewData.bzHistory, isSim ? 'test' : 'live', windTs, viewData.bzTrendText, fallback.bz, isSim);
     SWMViewTelemetry.renderBtCard(viewData.bt, viewData.btHistory, isSim ? 'test' : 'live', windTs, viewData.btTrendText, fallback.bt, isSim);
@@ -137,7 +138,13 @@ function tick(forceFull = false) {
       windTs,
       viewData.arrivalTrendText,
       viewData.propagationDelay,
-      { timezone: tz, isSimulationMode: isSim }
+      {
+        timezone: tz,
+        isSimulationMode: isSim,
+        arrivalSource: viewData.arrivalSource,
+        magnetopauseDist: viewData.magnetopauseDist,
+        pdyn: viewData.pdyn,
+      }
     );
   }
 

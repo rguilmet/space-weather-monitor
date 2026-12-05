@@ -4,6 +4,17 @@ All notable changes to **Space Weather Monitor (SWM)** will be documented in thi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.6.0] - 2026-12-05
+
+### Added
+- **Kp Required Threshold & Twilight Legend (`src/views/swm-charts.js`, `src/views/swm-view-telemetry.js`, `src/main.js`):** Exported `getRequiredKpForMlat()`, drew a dashed `REQ Kp X` reference line across the 3-day Kp bar chart at the user's geomagnetic latitude threshold, and added a compact `Day • Twil • Night` legend under the twilight bar.
+- **Solar Wind 24h Min/Max & Dynamic Severity Colors (`src/views/swm-charts.js`, `src/views/swm-view-telemetry.js`):** Colored solar wind and L1 transit sparklines dynamically from each metric's live severity status instead of static green, and surfaced `Min / Max` 24h extrema on sparkline headers.
+- **L1 Magnetopause Standoff & Source Pills (`src/views/swm-view-telemetry.js`, `src/main.js`):** Surfaced `NOAA Propagated` / `L1 Ballistic` source badges, Shue magnetopause standoff `Rmp X.X R_E` (with red `GEO BREACH` alert below `6.6 R_E`), and solar wind dynamic pressure (`nPa`) on the L1 Transit card.
+- **Solar Cycle 24h Peak & HPI Dual-Hemisphere Summary (`src/views/swm-view-telemetry.js`, `src/views/swm-view-aurora.js`):** Surfaced `24h Peak` X-ray flare class and `Active Regions` count on the Solar Cycle card, plus dual `N / S` hemispheric power (`GW`) and `Min–Max GW` sparkline bounds on HPI & OVATION.
+
+### Changed
+- **Temperature Unit Consistency (`src/views/swm-view-telemetry.js`, `src/config/swm-config.js`):** Standardized Solar Wind Temperature unit label from `Kelvin` to `K` to match the Tactical HUD.
+
 ## [8.5.0] - 2026-12-05
 
 ### Added
