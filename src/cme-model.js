@@ -11,11 +11,12 @@
  * - IRONCLAD: No hidden global state dependencies (isSimulationMode).
  * - MODIFIED: Fixed Reset Logic to accept explicit mode override [v6.9.0].
  * - MODIFIED: Added Standardized Build Timestamp & Logging [v6.9.0].
+ * - MODIFIED: Removed dead Gemini generateRichContext() per Decision 2 Option A [v6.10.0].
  * ==========================================================================================
  */
 
-const CME_MODEL_VERSION = "v6.9.0";
-const CME_MODEL_BUILD_DT = "2025-12-15T17:45:00-05:00";
+const CME_MODEL_VERSION = "v6.10.0";
+const CME_MODEL_BUILD_DT = "2026-12-05T08:00:00-05:00";
 
 console.log("[INIT] cme-model.js " + CME_MODEL_VERSION + " (" + CME_MODEL_BUILD_DT + ")");
 
@@ -191,30 +192,6 @@ const CMEModel = (function() {
         
         // Sync target date for Physics Engine
         state.targetDate = state.currentRecord ? state.currentRecord.arrivalTime : null;
-    }
-
-    /**
-     * Generates the "Flight Director" Context string for the AI.
-     */
-    function generateRichContext(currentTime) {
-        if (state.isRateLimited) return "STATUS: DATA UNAVAILABLE (API LIMIT REACHED).";
-
-        const mode = state.isTestMode ? "[SIMULATION / HISTORY MODE]" : "[LIVE DATA]";
-        
-        // Filter for actual threats for the AI context to avoid noise
-        const threatsOnly = state.activeThreats.filter(t => t.impactType !== 'MISS');
-
-        if (threatsOnly.length > 0) {
-             const descriptions = threatsOnly.map((t, i) => {
-                 const now = currentTime || new Date();
-                 const hours = t.arrivalTime ? (t.arrivalTime - now) / (1000 * 60 * 60) : "Unknown";
-                 const timeStr = (typeof hours === 'number') ? `${hours.toFixed(1)}h` : "Pending";
-                 return `Threat ${i+1}: ${t.impactType} (${t.status}), Speed ${t.speed}km/s, Impact in ${timeStr}.`;
-             }).join(" ");
-             return `${mode} WARNING: ${threatsOnly.length} Inbound CMEs Detected. ${descriptions}`;
-        }
-
-        return `${mode} STATUS: ALL CLEAR. No Earth-directed CMEs detected in active window.`;
     }
 
     // --- SELECTION LOGIC (v6.5.1) ---
@@ -521,7 +498,6 @@ const CMEModel = (function() {
         cycleEvent,
         refreshSimulation,
         resetAutoSelection,
-        generateRichContext,
         selectEvent,
         autoSelectPriorityEvent,
         getState

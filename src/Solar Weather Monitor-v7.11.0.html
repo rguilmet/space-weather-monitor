@@ -7,7 +7,7 @@
 
   <script>
 	const SWM_CHASSIS_VERSION = "v7.11.0";
-	const SWM_CHASSIS_BUILD_DT = "2025-12-16T13:30:00-05:00";
+	const SWM_CHASSIS_BUILD_DT = "2026-12-05T08:00:00-05:00";
 	
 	console.log("[INIT] Space Weather Monitor " + SWM_CHASSIS_VERSION + " (" + SWM_CHASSIS_BUILD_DT + ")");  
   </script>
@@ -16,7 +16,6 @@
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/suncalc@1.9.0/suncalc.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
@@ -158,7 +157,7 @@
 
   </style>
 </head>
-<body class="p-4 md:p-8" onload="if(typeof init === 'function') init();">
+<body class="p-4 md:p-8">
 
   <div id="app-chassis">
 
@@ -290,16 +289,6 @@
 
                   <div id="tab-system" class="settings-tab-content space-y-4 hidden">
                       <div>
-                          <label class="text-xs-caps block mb-1 text-blue-400">Google Gemini API Key</label>
-                          <div class="relative">
-                              <input type="password" id="input-gemini-key" class="w-full bg-gray-900 border border-gray-700 rounded p-2 text-sm text-white pr-12" placeholder="Your Gemini API Key">
-                              <button type="button" id="btn-toggle-gemini" onclick="toggleSecret('input-gemini-key', 'icon-gemini')" class="absolute right-2 top-1/2 -translate-y-1/2 p-2 z-10 text-gray-400 hover:text-white">
-                                <svg id="icon-gemini" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-                              </button>
-                          </div>
-                      </div>
-                      <div><label class="text-xs-caps block mb-1 text-blue-400">AI Model Selection</label><select id="input-gemini-model" class="w-full bg-gray-900 border border-gray-700 rounded p-2 text-sm text-white"></select></div>
-                      <div>
                           <label class="text-xs-caps block mb-1 text-blue-400">NASA API Key</label>
                           <div class="relative">
                               <input type="password" id="input-nasa-key" class="w-full bg-gray-900 border border-gray-700 rounded p-2 text-sm text-white pr-12" placeholder="DEMO_KEY or Your NASA API Key">
@@ -308,7 +297,7 @@
                               </button>
                           </div>
                       </div>
-                      <p class="text-xs text-gray-500">Keys are saved to your browser's local storage only.</p>
+                      <p class="text-xs text-gray-500">Keys are saved to your browser's local storage only. Leave blank to revert to DEMO_KEY.</p>
                   </div>
 
                   <div id="tab-raw" class="settings-tab-content space-y-4 hidden">
@@ -361,13 +350,6 @@
                                   Local Weather <span class="text-[10px] text-gray-400 font-normal ml-2 uppercase tracking-wider">(Open-Meteo)</span>
                               </a>
                               <span id="ts-weather" class="text-sm font-mono text-gray-400">Waiting...</span>
-                          </div>
-
-                          <div class="flex justify-between items-baseline border-b border-gray-800 py-0.5 last:border-0 leading-tight">
-                              <a id="link-raw-gemini" href="https://ai.google.dev/" target="_blank" class="text-sm font-bold text-blue-400 hover:text-blue-300 transition-colors">
-                                  Gemini (AI Analysis) <span class="text-[10px] text-gray-400 font-normal ml-2 uppercase tracking-wider">(GOOGLE DEEPMIND)</span>
-                              </a>
-                              <span id="ts-gemini" class="text-sm font-mono text-gray-400">Ready</span>
                           </div>
 
                       </div>
@@ -424,6 +406,10 @@
                           <div class="flex justify-between items-baseline border-b border-gray-800 py-0.5">
                               <span id="mod-cme-model" class="text-blue-400 font-mono text-sm truncate mr-2 flex-grow">Loading...</span>
                               <span id="ts-cme-model" class="text-gray-400 font-mono text-sm whitespace-nowrap w-2/5 text-right"></span>
+                          </div>
+                          <div class="flex justify-between items-baseline border-b border-gray-800 py-0.5">
+                              <span id="mod-solar-model" class="text-blue-400 font-mono text-sm truncate mr-2 flex-grow">Loading...</span>
+                              <span id="ts-solar-model" class="text-gray-400 font-mono text-sm whitespace-nowrap w-2/5 text-right"></span>
                           </div>
                           <div class="flex justify-between items-baseline border-b border-gray-800 py-0.5">
                               <span id="mod-swm-telemetry" class="text-blue-400 font-mono text-sm truncate mr-2 flex-grow">Loading...</span>

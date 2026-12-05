@@ -20,11 +20,12 @@
  * - MODIFIED: Added Force Download logic for Raw Data sources [v6.15.0].
  * - MODIFIED: Refactored renderTacticalHUD call to inject geomagnetic latitude explicitly [v6.15.1].
  * - MODIFIED: Refactored renderScope call to inject geographic location explicitly [v6.15.2].
+ * - FIXED: USER_DEFAULTS, interval leak cleanup, key clearing, updateOffsetDisplay, single bootstrap [v6.16.0].
  * ==========================================================================================
  */
 
-const SWM_CONTROLLER_VERSION = "v6.15.2";
-const SWM_CONTROLLER_BUILD_DT = "2025-12-16T17:00:00-05:00";
+const SWM_CONTROLLER_VERSION = "v6.16.0";
+const SWM_CONTROLLER_BUILD_DT = "2026-12-05T08:00:00-05:00";
 
 console.log("[INIT] swm-controller.js " + SWM_CONTROLLER_VERSION + " (" + SWM_CONTROLLER_BUILD_DT + ")");
 
@@ -48,6 +49,13 @@ const safeStorage = {
         } catch (e) {
             console.warn(`[SWM Controller] Storage Write Blocked for ${key}`, e);
         }
+    },
+    remove: function(key) {
+        try {
+            localStorage.removeItem(key);
+        } catch (e) {
+            console.warn(`[SWM Controller] Storage Remove Blocked for ${key}`, e);
+        }
     }
 };
 
@@ -56,6 +64,12 @@ const TimeManager = {
     mode: 'LIVE', // 'LIVE' or 'SIM'
     offset: 0,    // Offset in milliseconds
     initialized: false, // Singleton Lock
+    _intervals: [],
+
+    _clearFetchIntervals: function() {
+        this._intervals.forEach(id => clearInterval(id));
+        this._intervals = [];
+    },
 
     init: function() {
         // [SINGLETON LOCK] Prevent Double-Initialization (Race Condition)
@@ -74,7 +88,6 @@ const TimeManager = {
         
         // 3. Setup Chrome (UI Shell)
         if (typeof SWMViewChrome !== 'undefined') {
-            SWMViewChrome.setupFooterLinks();
             SWMViewChrome.renderManifest();
         }
 
@@ -88,10 +101,6 @@ const TimeManager = {
         // 5. IRONCLAD: Initialize Models with Explicit Dependency Injection
         if (typeof SWMModel !== 'undefined') {
             SWMModel.init(window.userLocation); 
-        }
-
-        if (typeof SWMWeatherModel !== 'undefined') {
-            SWMWeatherModel.startFetchLoop(window.userLocation);
         }
 
         // [NEW v6.9.0] Initialize Solar Model
@@ -116,8 +125,7 @@ const TimeManager = {
     },
 
     setup: function() {
-        // Programmatic Event Binding (Preparing for HTML cleanup)
-        window.addEventListener('load', () => {
+        // Programmatic Event Binding (called once on DOMContentLoaded)
             const simToggle = document.getElementById('sim-toggle');
             if (simToggle) {
                 // Clear inline handlers if they exist to prevent double-firing during transition
@@ -204,7 +212,9 @@ const TimeManager = {
                     // Sync to T-0 (Start Time) for the full transit experience
                     if (newState.isTestMode && newState.scenarioStartTime) {
                         this.syncSimTime(newState.scenarioStartTime, 0);
-                        updateOffsetDisplay();
+                        if (typeof SWMViewChrome !== 'undefined') {
+                            SWMViewChrome.updateOffsetDisplay(TimeManager.offset);
+                        }
                     }
                     
                     // 3. Force Tick
@@ -253,36 +263,28 @@ const TimeManager = {
 
             if (btnExportWind) btnExportWind.addEventListener('click', () => handleExport('wind'));
             if (btnExportKp) btnExportKp.addEventListener('click', () => handleExport('kp'));
-        });
     },
 
     hydrateKeys: function() {
-        const storedGemini = safeStorage.get('gemini_api_key');
         const storedNasa = safeStorage.get('nasa_api_key');
-        const storedModel = safeStorage.get('gemini_model');
-
-        if (storedGemini) SECRETS.GEMINI_API_KEY = storedGemini;
-        if (storedNasa) SECRETS.NASA_API_KEY = storedNasa;
-        if (storedModel) CONFIG.GEMINI_MODEL = storedModel;
-
-        // Populate Settings UI if available
-        const modelSelect = document.getElementById('input-gemini-model');
-        if (modelSelect && CONFIG.GEMINI_MODEL_OPTIONS) {
-            modelSelect.innerHTML = CONFIG.GEMINI_MODEL_OPTIONS.map(m => 
-                `<option value="${m.value}" ${m.value === CONFIG.GEMINI_MODEL ? 'selected' : ''}>${m.label}</option>`
-            ).join('');
+        if (storedNasa) {
+            SECRETS.NASA_API_KEY = storedNasa;
+        } else {
+            SECRETS.NASA_API_KEY = 'DEMO_KEY';
         }
     },
 
     _hydrateLocation: function() {
         // Defaults from Config (Namespaced)
-        const defLat = (typeof APP_DEFAULTS !== 'undefined') ? APP_DEFAULTS.LAT : 0;
-        const defLon = (typeof APP_DEFAULTS !== 'undefined') ? APP_DEFAULTS.LON : 0;
-        const defAddr = (typeof APP_DEFAULTS !== 'undefined') ? APP_DEFAULTS.ADDRESS : "Unknown";
+        const defLat = (typeof USER_DEFAULTS !== 'undefined') ? USER_DEFAULTS.LAT : 45.0;
+        const defLon = (typeof USER_DEFAULTS !== 'undefined') ? USER_DEFAULTS.LON : -70.0;
+        const defAddr = (typeof USER_DEFAULTS !== 'undefined') ? USER_DEFAULTS.ADDRESS : "Observatory Default";
 
-        // Load from LocalStorage or Default
-        const lat = parseFloat(safeStorage.get('userLat')) || defLat;
-        const lon = parseFloat(safeStorage.get('userLon')) || defLon;
+        // Load from LocalStorage or Default (preserve 0 deg coordinates via Number.isFinite)
+        const parsedLat = parseFloat(safeStorage.get('userLat'));
+        const parsedLon = parseFloat(safeStorage.get('userLon'));
+        const lat = Number.isFinite(parsedLat) ? parsedLat : defLat;
+        const lon = Number.isFinite(parsedLon) ? parsedLon : defLon;
         const name = safeStorage.get('userLocationName') || defAddr;
 
         // [IRONCLAD] Maintain the Master Record here in the Controller
@@ -319,6 +321,8 @@ const TimeManager = {
     },
 
     startFetchers: function() {
+        this._clearFetchIntervals();
+
         // Wrap fetchers to update footer status upon completion
         const updateFooter = (id) => {
             if (typeof SWMViewChrome !== 'undefined') SWMViewChrome.updateFooterTimestamp(id);
@@ -349,24 +353,26 @@ const TimeManager = {
             }
         };
 
-        // [IRONCLAD] Weather Fetcher
-        if (typeof SWMWeatherModel !== 'undefined') {
-            SWMWeatherModel.updateData(window.userLocation).then(() => updateFooter('ts-weather'));
-        }
+        // [IRONCLAD] Weather Fetcher (single orchestrator)
+        const runWeather = () => {
+            if (typeof SWMWeatherModel !== 'undefined') {
+                SWMWeatherModel.updateData(window.userLocation).then(() => updateFooter('ts-weather'));
+            }
+        };
         
         // Initial Fetch
         runKp();
         runWind();
         runCme();
         runSolar();
+        runWeather();
 
-        // Timers
-        setInterval(runWind, CONFIG.REFRESH_RATES.SOLAR_WIND);
-        setInterval(runKp, CONFIG.REFRESH_RATES.KP_INDEX);
-        setInterval(runCme, CONFIG.REFRESH_RATES.CME_DATA);
-        
-        // [NEW v6.9.0] Solar Update Loop (5 mins)
-        setInterval(runSolar, 300000); 
+        // Timers (tracked so saveSettings() does not leak duplicate intervals)
+        this._intervals.push(setInterval(runWind, CONFIG.REFRESH_RATES.SOLAR_WIND));
+        this._intervals.push(setInterval(runKp, CONFIG.REFRESH_RATES.KP_INDEX));
+        this._intervals.push(setInterval(runCme, CONFIG.REFRESH_RATES.CME_DATA));
+        this._intervals.push(setInterval(runSolar, 300000));
+        this._intervals.push(setInterval(runWeather, CONFIG.REFRESH_RATES.LOCAL_WEATHER));
     },
 
     tick: function() {
@@ -652,13 +658,9 @@ window.openSettings = function() {
     if (!modal) return;
 
     // Pre-populate inputs from storage (Masked by default due to type="password" in HTML)
-    const gInput = document.getElementById('input-gemini-key');
     const nInput = document.getElementById('input-nasa-key');
-    const gKey = safeStorage.get('gemini_api_key');
     const nKey = safeStorage.get('nasa_api_key');
-
-    if (gInput && gKey) gInput.value = gKey;
-    if (nInput && nKey) nInput.value = nKey;
+    if (nInput) nInput.value = nKey || '';
 
     // [v5.9.3] Update Manifest on Open
     if (typeof SWMViewChrome !== 'undefined') {
@@ -686,19 +688,18 @@ window.toggleSecret = function(inputId, iconId) {
 
 window.closeSettings = function() { document.getElementById('settings-modal')?.close(); };
 window.saveSettings = function() { 
-    const gKey = document.getElementById('input-gemini-key').value.trim();
-    const nKey = document.getElementById('input-nasa-key').value.trim();
-    const modelSelect = document.getElementById('input-gemini-model');
-    
-    if (modelSelect) {
-        CONFIG.GEMINI_MODEL = modelSelect.value;
-        safeStorage.set('gemini_model', modelSelect.value);
+    const nInput = document.getElementById('input-nasa-key');
+    const nKey = nInput ? nInput.value.trim() : '';
+
+    if (nKey) {
+        safeStorage.set('nasa_api_key', nKey);
+        SECRETS.NASA_API_KEY = nKey;
+    } else {
+        safeStorage.remove('nasa_api_key');
+        SECRETS.NASA_API_KEY = 'DEMO_KEY';
     }
-    if(gKey) { safeStorage.set('gemini_api_key', gKey); SECRETS.GEMINI_API_KEY = gKey; }
-    if(nKey) { safeStorage.set('nasa_api_key', nKey); SECRETS.NASA_API_KEY = nKey; }
 
     document.getElementById('settings-modal')?.close();
-    // [POLISH-02] Removed alert
     TimeManager.startFetchers(); 
 };
 

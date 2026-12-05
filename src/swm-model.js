@@ -11,11 +11,12 @@
  * - EXPORTS: Exposes `activeViewData`, `init`, and update methods to the Controller.
  * - MODIFIED: Added Diagnostic Data Buffers (Flight Recorder) [v5.14.0].
  * - MODIFIED: Restored Full Fidelity & Added Aurora Reach Physics [v5.16.1].
+ * - FIXED: NOAA Kp object-array schema, ISO-8601 UTC wind timestamps, NaN pressure guard [v5.17.0].
  * ==========================================================================================
  */
 
-const SWM_MODEL_VERSION = "v5.16.1";
-const SWM_MODEL_BUILD_DT = "2025-12-16T08:20:00-05:00";
+const SWM_MODEL_VERSION = "v5.17.0";
+const SWM_MODEL_BUILD_DT = "2026-12-05T08:00:00-05:00";
 
 console.log("[INIT] swm-model.js " + SWM_MODEL_VERSION + " (" + SWM_MODEL_BUILD_DT + ")");
 
@@ -146,17 +147,33 @@ const SWMModel = (function() {
         return termA * termB;
     }
 
+    /**
+     * Parses NOAA UTC timestamp strings safely (both legacy "YYYY-MM-DD HH:MM:SS"
+     * and ISO-8601 "YYYY-MM-DDTHH:MM:SSZ").
+     */
+    function parseUtcTimestamp(raw) {
+        if (raw instanceof Date) return raw;
+        if (typeof raw !== 'string') return new Date(NaN);
+        let str = raw.trim();
+        if (!str) return new Date(NaN);
+        if (str.includes(' ') && !str.includes('T')) {
+            str = str.replace(' ', 'T');
+        }
+        if (!/[zZ]$/.test(str) && !/[+-]\d{2}:?\d{2}$/.test(str)) {
+            str += 'Z';
+        }
+        return new Date(str);
+    }
+
     // [NEW] Helper for Data Continuity
     function _findLastValid(rows, valIdx, timeIdx) {
         // Iterate backwards from the end of the array
         for (let i = rows.length - 1; i >= 0; i--) {
             const val = parseFloat(rows[i][valIdx]);
             if (!isNaN(val)) {
-                // Found valid data
-                const timeStr = rows[i][timeIdx].replace(' ', 'T') + 'Z';
                 return { 
                     val: val, 
-                    time: new Date(timeStr) 
+                    time: parseUtcTimestamp(rows[i][timeIdx])
                 };
             }
         }
@@ -170,20 +187,40 @@ const SWMModel = (function() {
             const res = await fetch(API_ENDPOINTS.NOAA_KP);
             if (!res.ok) throw new Error(`Kp API failed: ${res.status}`);
             const data = await res.json();
-            
-            const header = data[0].map(h => h.trim().toLowerCase());
-            const kpIdx = header.indexOf('kp');
-            const timeIdx = header.indexOf('time_tag');
-            const obsIdx = header.indexOf('observed');
 
-            const allData = data.slice(1).map(row => {
-                const timeStr = row[timeIdx].replace(' ', 'T') + 'Z';
-                return {
-                    time: new Date(timeStr),
+            if (!Array.isArray(data) || data.length === 0) {
+                throw new Error("Kp API returned empty payload");
+            }
+
+            let allData = [];
+            if (Array.isArray(data[0])) {
+                // Legacy NOAA array-of-arrays format (header row + data rows)
+                const header = data[0].map(h => String(h).trim().toLowerCase());
+                const kpIdx = header.indexOf('kp');
+                const timeIdx = header.indexOf('time_tag');
+                const obsIdx = header.indexOf('observed');
+
+                allData = data.slice(1).map(row => ({
+                    time: parseUtcTimestamp(row[timeIdx]),
                     kp: parseFloat(row[kpIdx]) || 0,
-                    observed: (obsIdx !== -1) ? row[obsIdx] : 'observed'
-                };
-            });
+                    observed: (obsIdx !== -1 && row[obsIdx]) ? row[obsIdx] : 'observed'
+                }));
+            } else if (typeof data[0] === 'object' && data[0] !== null) {
+                // Current NOAA object-array format ([{ time_tag, kp, observed, noaa_scale }, ...])
+                allData = data.map(row => ({
+                    time: parseUtcTimestamp(row.time_tag),
+                    kp: parseFloat(row.kp) || 0,
+                    observed: row.observed || 'observed'
+                }));
+            }
+
+            allData = allData
+                .filter(d => d.time instanceof Date && !isNaN(d.time.getTime()))
+                .sort((a, b) => a.time.getTime() - b.time.getTime());
+
+            if (allData.length === 0) {
+                throw new Error("Kp API parsed zero valid records");
+            }
 
             // [DIAGNOSTICS] Store Full Buffer
             LIVE_DATA_STORE.debugBuffer.kp = allData;
@@ -191,7 +228,7 @@ const SWMModel = (function() {
             const now = new Date(); 
             const history = allData.filter(d => d.time <= now);
             const forecast = allData.filter(d => d.time > now);
-            let currentObj = history.length > 0 ? history[history.length-1] : { kp: 0 };
+            let currentObj = history.length > 0 ? history[history.length-1] : allData[0];
 
             LIVE_DATA_STORE.kpForecast = forecast;
             LIVE_DATA_STORE.kpAllData = allData;
@@ -213,8 +250,12 @@ const SWMModel = (function() {
             const res = await fetch(API_ENDPOINTS.NOAA_WIND);
             if (!res.ok) throw new Error(`Wind API failed: ${res.status}`);
             const data = await res.json();
+
+            if (!Array.isArray(data) || data.length < 2 || !Array.isArray(data[0])) {
+                throw new Error("Wind API returned invalid payload");
+            }
             
-            const h = data[0].map(s=>s.trim().toLowerCase());
+            const h = data[0].map(s=>String(s).trim().toLowerCase());
             const sIdx = h.indexOf("speed");
             const bzIdx = h.indexOf("bz");
             const btIdx = h.indexOf("bt");
@@ -223,6 +264,7 @@ const SWMModel = (function() {
             const timeIdx = h.indexOf("time_tag");
             
             const rows = data.slice(1);
+            if (rows.length === 0) throw new Error("Wind API returned zero data rows");
 
             // [DIAGNOSTICS] Store Full Buffer (Raw Objects)
             LIVE_DATA_STORE.debugBuffer.solarWind = rows.map(r => ({
@@ -286,8 +328,10 @@ const SWMModel = (function() {
             const btTrend = calculateTacticalTrend(btHist.slice(-10)[0] || 0, currentBt, 'Bt (Total IMF)');
             const tempTrend = calculateTacticalTrend(tHist.slice(-10)[0] || 0, currentTemp, 'Solar Wind Temperature');
 
-            const pdyn = calculateDynamicPressure(currentDensity, safeCurrentSpeed);
-            const magnetopauseDist = calculateMagnetopauseDistance(currentBz, pdyn);
+            const calcDensity = (!isNaN(currentDensity)) ? currentDensity : (validDensity ? validDensity.val : 5.0);
+            const calcBz = (!isNaN(currentBz)) ? currentBz : (validBz ? validBz.val : 0.0);
+            const pdyn = calculateDynamicPressure(calcDensity, safeCurrentSpeed);
+            const magnetopauseDist = calculateMagnetopauseDistance(calcBz, pdyn);
 
             // [CRITICAL] Source of Truth: These variables reflect the EXACT current row (even if NaN)
             LIVE_DATA_STORE.bz = currentBz;
@@ -296,7 +340,7 @@ const SWMModel = (function() {
             LIVE_DATA_STORE.bt = currentBt;
             LIVE_DATA_STORE.windTemp = currentTemp;
             
-            LIVE_DATA_STORE.solarTimestamp = new Date(lastValidRow[timeIdx].replace(' ', 'T') + 'Z');
+            LIVE_DATA_STORE.solarTimestamp = parseUtcTimestamp(lastValidRow[timeIdx]);
             LIVE_DATA_STORE.pdyn = pdyn;
             LIVE_DATA_STORE.magnetopauseDist = magnetopauseDist;
             

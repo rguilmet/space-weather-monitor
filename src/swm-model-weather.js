@@ -11,11 +11,12 @@
  * - IRONCLAD: No hidden global location dependencies.
  * - MODIFIED: Implemented "Ironclad" explicit dependency injection [v1.2.0].
  * - MODIFIED: Added Standardized Build Timestamp & Logging [v1.3.0].
+ * - FIXED: 0% cloud cover falsy bug, 0-coord check, UTC Open-Meteo parsing, loop dedup [v1.4.0].
  * ==========================================================================================
  */
 
-const SWM_WEATHER_MODEL_VERSION = "v1.3.0";
-const SWM_WEATHER_MODEL_BUILD_DT = "2025-12-15T09:30:00-05:00";
+const SWM_WEATHER_MODEL_VERSION = "v1.4.0";
+const SWM_WEATHER_MODEL_BUILD_DT = "2026-12-05T08:00:00-05:00";
 
 console.log("[INIT] swm-model-weather.js " + SWM_WEATHER_MODEL_VERSION + " (" + SWM_WEATHER_MODEL_BUILD_DT + ")");
 
@@ -30,6 +31,16 @@ const SWMWeatherModel = (function() {
     
     // Private internal location state (set via updateData or init)
     let _internalLocation = null;
+    let _pollTimer = null;
+
+    function _parseOpenMeteoUtc(timeStr) {
+        if (typeof timeStr !== 'string') return new Date(NaN);
+        let s = timeStr.trim();
+        if (!/[zZ]$/.test(s) && !/[+-]\d{2}:?\d{2}$/.test(s)) {
+            s += 'Z';
+        }
+        return new Date(s);
+    }
 
     /**
      * Helper to determine the consolidated Aurora Chaser rating (Green, Yellow, Red).
@@ -42,8 +53,8 @@ const SWMWeatherModel = (function() {
             return { status: 'fallback', description: "N/A: Weather Data Unavailable" };
         }
 
-        const clouds = current.cloud_cover || 100; // Assume 100% if null
-        const wind = current.wind_speed_10m || 0;
+        const clouds = (current.cloud_cover !== null && current.cloud_cover !== undefined) ? current.cloud_cover : 100; // Preserve 0% clear sky
+        const wind = (current.wind_speed_10m !== null && current.wind_speed_10m !== undefined) ? current.wind_speed_10m : 0;
         
         const thresholds = WEATHER_CONFIG.THRESHOLDS;
         const status = { status: 'green', description: 'Optimal Sky: Clear & Calm.' };
@@ -72,7 +83,7 @@ const SWMWeatherModel = (function() {
      * IRONCLAD: Uses _internalLocation, does not touch window.userLocation.
      */
     async function _fetchJson() {
-        if (!_internalLocation || !_internalLocation.latitude || !_internalLocation.longitude) {
+        if (!_internalLocation || !Number.isFinite(_internalLocation.latitude) || !Number.isFinite(_internalLocation.longitude)) {
             console.warn("WeatherModel: Internal location not set. Skipping fetch.");
             return null;
         }
@@ -118,7 +129,7 @@ const SWMWeatherModel = (function() {
 
         // 1. Find the hourly data point closest to or immediately after 'now'
         for (let i = 0; i < times.length; i++) {
-            const forecastTime = new Date(times[i]);
+            const forecastTime = _parseOpenMeteoUtc(times[i]);
             // We want the current hour block if we are within the current hour,
             // or the next hour block if we are past it.
             // Using a tolerance of -59 minutes to select the current/next hour block.
@@ -138,7 +149,7 @@ const SWMWeatherModel = (function() {
 
         // 2. Extract the data for the closest point
         const currentDataPoint = {
-            time: new Date(hourly.time[closestIndex]),
+            time: _parseOpenMeteoUtc(hourly.time[closestIndex]),
             temperature_2m: hourly.temperature_2m[closestIndex],
             relative_humidity_2m: hourly.relative_humidity_2m[closestIndex],
             wind_speed_10m: hourly.wind_speed_10m[closestIndex],
@@ -151,7 +162,7 @@ const SWMWeatherModel = (function() {
         // 3. Update State
         state.currentWeather = currentDataPoint;
         state.forecastArray = hourly.time.map((t, i) => ({ 
-            time: new Date(t), 
+            time: _parseOpenMeteoUtc(t), 
             cloud_cover: hourly.cloud_cover[i] 
         }));
         state.lastFetch = new Date();
@@ -166,11 +177,13 @@ const SWMWeatherModel = (function() {
         if (initialLocation) {
             _internalLocation = initialLocation;
         }
-        
+        if (_pollTimer !== null) {
+            clearInterval(_pollTimer);
+        }
         // Initial fetch
         updateData();
         // Set up recurrence
-        setInterval(() => updateData(), CONFIG.REFRESH_RATES.LOCAL_WEATHER);
+        _pollTimer = setInterval(() => updateData(), CONFIG.REFRESH_RATES.LOCAL_WEATHER);
     }
 
     /**

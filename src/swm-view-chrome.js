@@ -10,11 +10,12 @@
  * - DOM AUTHORITY: Owns the "Chrome" elements (outside the specific data cards).
  * - PURE RENDERER: Receives state from Controller, does not hold state.
  * - MODIFIED: Synced with baseline restored Utility library v1.4.0 [v1.4.0].
+ * - FIXED: Added swm-model-solar.js to Manifest, removed dead setupFooterLinks [v1.5.0].
  * ==========================================================================================
  */
 
-const SWM_VIEW_CHROME_VERSION = "v1.4.0";
-const SWM_VIEW_CHROME_BUILD_DT = "2025-12-15T19:05:00-05:00";
+const SWM_VIEW_CHROME_VERSION = "v1.5.0";
+const SWM_VIEW_CHROME_BUILD_DT = "2026-12-05T08:00:00-05:00";
 
 console.log("[INIT] swm-view-chrome.js " + SWM_VIEW_CHROME_VERSION + " (" + SWM_VIEW_CHROME_BUILD_DT + ")");
 
@@ -290,6 +291,10 @@ const SWMViewChrome = (function() {
 			typeof CME_MODEL_VERSION !== 'undefined' ? CME_MODEL_VERSION : 'N/A', 
 			typeof CME_MODEL_BUILD_DT !== 'undefined' ? CME_MODEL_BUILD_DT : '');
 
+        updateRow('solar-model', 'swm-model-solar.js',
+			typeof SWM_SOLAR_MODEL_VERSION !== 'undefined' ? SWM_SOLAR_MODEL_VERSION : 'N/A',
+			typeof SWM_SOLAR_MODEL_BUILD_DT !== 'undefined' ? SWM_SOLAR_MODEL_BUILD_DT : '');
+
         // 4. Views
         updateRow('swm-telemetry', 'swm-view-telemetry.js', 
 			typeof SWM_VIEW_TELEMETRY_VERSION !== 'undefined' ? SWM_VIEW_TELEMETRY_VERSION : 'N/A', 
@@ -328,55 +333,6 @@ const SWMViewChrome = (function() {
     }
 
     /**
-     * Sets up the footer links with JIT security injection.
-     */
-    function setupFooterLinks() {
-        if (typeof API_ENDPOINTS === 'undefined') return;
-        
-        const links = {
-            'link-source-kp': API_ENDPOINTS.NOAA_KP,
-            'link-source-wind': API_ENDPOINTS.NOAA_WIND,
-            'link-source-cme-sim': API_ENDPOINTS.NASA_CME_SIM,
-            'link-source-cme-raw': API_ENDPOINTS.NASA_CME_RAW,
-            'link-source-cmeanalysis': API_ENDPOINTS.NASA_CME_ANALYSIS,
-            'link-source-weather': API_ENDPOINTS.OPEN_METEO_BASE
-        };
-
-        for (const [id, url] of Object.entries(links)) {
-            const el = document.getElementById(id);
-            if (el && url) {
-                // Security Hardening: Show Base URL on hover (UX), inject key on click (Security)
-                el.href = url; // Shows raw URL (without key) on hover
-                el.style.cursor = "pointer";
-                
-                // Add click listener for JIT injection
-                // Cloning removes potential duplicates
-                const newEl = el.cloneNode(true);
-                el.parentNode.replaceChild(newEl, el);
-                
-                newEl.addEventListener('click', (e) => {
-                    e.preventDefault(); 
-                    let finalUrl = url;
-                    
-                    // Just-in-Time Key Injection
-                    if (url.includes('api.nasa.gov')) {
-                        const separator = url.includes('?') ? '&' : '?';
-                        const key = (typeof SECRETS !== 'undefined' && SECRETS.NASA_API_KEY) ? SECRETS.NASA_API_KEY : 'DEMO_KEY';
-                        finalUrl = `${url}${separator}api_key=${key}`;
-                    } else if (url.includes('open-meteo')) {
-                        // Weather API - Construct full query
-                        if (typeof window.userLocation !== 'undefined') {
-                            finalUrl = `${WEATHER_CONFIG.ENDPOINT}?latitude=${window.userLocation.latitude}&longitude=${window.userLocation.longitude}&${WEATHER_CONFIG.PARAMETERS}`;
-                        }
-                    }
-                    
-                    window.open(finalUrl, '_blank');
-                });
-            }
-        }
-    }
-
-    /**
      * Updates a specific footer timestamp to green to indicate activity.
      */
     function updateFooterTimestamp(elementId) {
@@ -399,7 +355,6 @@ const SWMViewChrome = (function() {
         updateDynamicTimes,
         updateNavigationUI,
         renderManifest,
-        setupFooterLinks,
         updateFooterTimestamp
     };
 

@@ -1,0 +1,92 @@
+[
+  {
+    "time_tag": "2026-12-04T12:58:00Z",
+    "satellite": 18,
+    "flux": 5.5831210765688866e-09,
+    "observed_flux": 1.246305902924405e-08,
+    "electron_correction": 6.879937952675164e-09,
+    "electron_contaminaton": true,
+    "energy": "0.05-0.4nm"
+  },
+  {
+    "time_tag": "2026-12-04T12:58:00Z",
+    "satellite": 18,
+    "flux": 5.952236392658961e-07,
+    "observed_flux": 6.032088890606246e-07,
+    "electron_correction": 7.98524446565807e-09,
+    "electron_contaminaton": false,
+    "energy": "0.1-0.8nm"
+  },
+  {
+    "time_tag": "2026-12-04T12:59:00Z",
+    "satellite": 18,
+    "flux": 6.818576370193341e-09,
+    "observed_flux": 1.3514081409482515e-08,
+    "electron_correction": 6.695505483378383e-09,
+    "electron_contaminaton": false,
+    "energy": "0.05-0.4nm"
+  },
+  {
+    "time_tag": "2026-12-04T12:59:00Z",
+    "satellite": 18,
+    "flux": 6.232488090063271e-07,
+    "observed_flux": 6.314756433312141e-07,
+    "electron_correction": 8.226804126820753e-09,
+    "electron_contaminaton": false,
+    "energy": "0.1-0.8nm"
+  },
+  {
+    "time_tag": "2026-12-05T12:52:00Z",
+    "satellite": 18,
+    "flux": 0.0,
+    "observed_flux": 0.0,
+    "electron_correction": 0.0,
+    "electron_contaminaton": false,
+    "energy": "0.05-0.4nm"
+  },
+  {
+    "time_tag": "2026-12-05T12:52:00Z",
+    "satellite": 18,
+    "flux": 0.0,
+    "observed_flux": 0.0,
+    "electron_correction": 0.0,
+    "electron_contaminaton": false,
+    "energy": "0.1-0.8nm"
+  },
+  {
+    "time_tag": "2026-12-05T12:53:00Z",
+    "satellite": 18,
+    "flux": 0.0,
+    "observed_flux": 0.0,
+    "electron_correction": 0.0,
+    "electron_contaminaton": false,
+    "energy": "0.05-0.4nm"
+  },
+  {
+    "time_tag": "2026-12-05T12:53:00Z",
+    "satellite": 18,
+    "flux": 0.0,
+    "observed_flux": 0.0,
+    "electron_correction": 0.0,
+    "electron_contaminaton": false,
+    "energy": "0.1-0.8nm"
+  },
+  {
+    "time_tag": "2026-12-05T12:54:00Z",
+    "satellite": 18,
+    "flux": 0.0,
+    "observed_flux": 0.0,
+    "electron_correction": 0.0,
+    "electron_contaminaton": false,
+    "energy": "0.05-0.4nm"
+  },
+  {
+    "time_tag": "2026-12-05T12:54:00Z",
+    "satellite": 18,
+    "flux": 0.0,
+    "observed_flux": 0.0,
+    "electron_correction": 0.0,
+    "electron_contaminaton": false,
+    "energy": "0.1-0.8nm"
+  }
+]

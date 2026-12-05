@@ -13,11 +13,12 @@
  * - MODIFIED: Added Standardized Build Timestamp & Logging [v5.12.0].
  * - MODIFIED: Consolidated Solar Card Logic for visual consistency [v5.13.0].
  * - MODIFIED: Refactored renderTacticalHUD to accept explicit geomagneticLat argument [v5.13.1].
+ * - FIXED: Tactical HUD night gate reads data.celestial.isNight; removed dead parseSmartText [v5.14.0].
  * ==========================================================================================
  */
 
-const SWM_VIEW_TELEMETRY_VERSION = "v5.13.1";
-const SWM_VIEW_TELEMETRY_BUILD_DT = "2025-12-16T16:30:00-05:00";
+const SWM_VIEW_TELEMETRY_VERSION = "v5.14.0";
+const SWM_VIEW_TELEMETRY_BUILD_DT = "2026-12-05T08:00:00-05:00";
 
 console.log("[INIT] swm-view-telemetry.js " + SWM_VIEW_TELEMETRY_VERSION + " (" + SWM_VIEW_TELEMETRY_BUILD_DT + ")");
 
@@ -37,67 +38,6 @@ const SWMViewTelemetry = (function() {
         if (!rawType) return "UNKNOWN";
         // Remove content in parenthesis and trim whitespace
         return rawType.replace(/\s*\(.*?\)\s*/g, '').trim();
-    }
-
-    /**
-     * Parses raw AI text into stylized HTML using Marked (if available) + Custom Regex.
-     * Handles Markdown bold, bullets, specific headers, dynamic time tags, and Visual Conditioning.
-     * @param {string} rawText - The raw output from the LLM.
-     * @returns {string} HTML string.
-     */
-    function parseSmartText(rawText) {
-        if (!rawText) return '<span class="text-gray-400 italic">Waiting for analysis stream...</span>';
-        
-        let html = rawText;
-
-        // 1. Markdown Processing (Robustness Check)
-        if (typeof marked !== 'undefined' && typeof marked.parse === 'function') {
-            try {
-                html = marked.parse(rawText);
-            } catch (e) {
-                console.warn("Markdown parsing failed, falling back to raw.", e);
-                html = html.replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br>");
-            }
-        } else {
-            // Fallback if marked library is missing
-            html = html.replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br>");
-        }
-
-        // 2. Format Headers (STATUS, ASSESSMENT, OUTLOOK)
-        const headerClasses = "text-xs-caps font-bold tracking-widest block mt-4 mb-2 border-b border-gray-700 pb-1";
-        
-        html = html.replace(/(?:<p>)?(?:<strong>)?\s*(STATUS)\s*(?:<\/strong>)?\s*:\s*/gim, 
-            `<span class="${headerClasses} text-blue-400">STATUS</span>`);
-        
-        html = html.replace(/(?:<p>)?(?:<strong>)?\s*(ASSESSMENT)\s*(?:<\/strong>)?\s*:\s*/gim, 
-            `<span class="${headerClasses} text-purple-400">ASSESSMENT</span>`);
-        
-        html = html.replace(/(?:<p>)?(?:<strong>)?\s*(OUTLOOK)\s*(?:<\/strong>)?\s*:\s*/gim, 
-            `<span class="${headerClasses} text-green-400">OUTLOOK</span>`);
-
-        // 3. Visual Conditioning (Gamification of Status Keywords)
-        const makeSpan = (cls) => `<span class="${cls}">$1</span>`;
-
-        // Green Status
-        html = html.replace(/\b(GREEN|QUIET|NOMINAL)\b(?![^<]*>)/gi, 
-            makeSpan('text-green-400 font-extrabold text-lg tracking-wider'));
-        
-        // Yellow/Orange Status
-        html = html.replace(/\b(YELLOW|UNSETTLED|ACTIVE)\b(?![^<]*>)/gi, 
-            makeSpan('text-yellow-400 font-extrabold text-lg tracking-wider'));
-        
-        // Red Status
-        html = html.replace(/\b(RED|STORM|SEVERE|CRITICAL)\b(?![^<]*>)/gi, 
-            makeSpan('text-red-500 font-extrabold text-xl tracking-wider'));
-
-        // 4. Format Dynamic Time Tags ||TIME:ISO||
-        html = html.replace(/\|\|\s*TIME\s*:\s*(.*?)\s*\|\|/gi, 
-            `<span class="dynamic-time text-blue-300 font-mono border-b border-blue-900 border-dotted cursor-help" data-ts="$1" title="$1">Loading Time...</span>`);
-
-        // 5. Final Cleanup / Manual Bold Fallback
-        html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-
-        return html;
     }
 
     // [v5.13.0] Solar Helper: Log Scale for Flux
@@ -120,8 +60,7 @@ const SWMViewTelemetry = (function() {
         return { hex: "#3b82f6", text: "text-blue-500", bg: "bg-blue-500" }; // A Class
     }
 
-    // Attach to window for legacy controller support
-    window.parseSmartText = parseSmartText;
+    // [v5.14.0] Removed legacy window AI text parser bridge
 
     // --- 3. SVG GENERATORS ---
 
@@ -505,12 +444,14 @@ const SWMViewTelemetry = (function() {
         const cmeReadout = document.getElementById('cme-tactical-readout');
         
         const isCurrentValid = (val) => val !== null && !isNaN(val);
+        const latestValid = data.latestValid || {};
 
-        const displayBz = isCurrentValid(data.bz) ? data.bz : (data.latestValid.bz ? data.latestValid.bz.val : 0);
-        const displayBt = isCurrentValid(data.bt) ? data.bt : (data.latestValid.bt ? data.latestValid.bt.val : 0);
-        const displayDensity = isCurrentValid(data.windDensity) ? data.windDensity : (data.latestValid.density ? data.latestValid.density.val : 0);
-        const displaySpeed = isCurrentValid(data.windSpeed) ? data.windSpeed : (data.latestValid.speed ? data.latestValid.speed.val : 400);
-        const displayTemp = isCurrentValid(data.windTemp) ? data.windTemp : (data.latestValid.temp ? data.latestValid.temp.val : 0);
+        const displayBz = isCurrentValid(data.bz) ? data.bz : (latestValid.bz ? latestValid.bz.val : 0);
+        const displayBt = isCurrentValid(data.bt) ? data.bt : (latestValid.bt ? latestValid.bt.val : 0);
+        const displayDensity = isCurrentValid(data.windDensity) ? data.windDensity : (latestValid.density ? latestValid.density.val : 0);
+        const displaySpeed = isCurrentValid(data.windSpeed) ? data.windSpeed : (latestValid.speed ? latestValid.speed.val : 400);
+        const displayTemp = isCurrentValid(data.windTemp) ? data.windTemp : (latestValid.temp ? latestValid.temp.val : 0);
+        const isNight = Boolean(data.celestial && data.celestial.isNight);
         
         // Use injected geomagneticLat instead of global userGeomagneticLatitude
         const pStatus = getPersonalizedAuroraStatus(
@@ -518,7 +459,7 @@ const SWMViewTelemetry = (function() {
             geomagneticLat, 
             displayBz,
             displaySpeed,
-            celestialTimes.isNightTime || false,
+            isNight,
             data.forecastPeakKp || 0,
             data.windTrend || "STEADY"
         );
@@ -883,7 +824,6 @@ const SWMViewTelemetry = (function() {
         renderSpeedCard,
         renderTempCard,
         renderArrivalCard,
-        parseSmartText,
         // Re-export shared utils for compatibility if external modules rely on them here (Transition Safety)
         getLocalTimezoneLabel: SWMViewUtils.getLocalTimezoneLabel,
         formatTimeUTC: SWMViewUtils.formatTimeUTC,

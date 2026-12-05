@@ -9,11 +9,12 @@
  * - ZERO COMPRESSION: Output full code only.
  * - MODIFIED: Added Standardized Build Timestamp & Logging [v5.6.0].
  * - MODIFIED: Added Solar Cycle Endpoints and Thresholds [v5.7.0].
+ * - MODIFIED: Scrubbed coordinates, added Open-Meteo GMT timezone, removed dead Gemini AI config [v5.8.0].
  * ==========================================================================================
  */
 
-const SWM_CONFIG_VERSION = "v5.7.0";
-const SWM_CONFIG_BUILD_DT = "2025-12-16T09:30:00-05:00";
+const SWM_CONFIG_VERSION = "v5.8.0";
+const SWM_CONFIG_BUILD_DT = "2026-12-05T08:00:00-05:00";
 
 console.log("[INIT] swm-config.js " + SWM_CONFIG_VERSION + " (" + SWM_CONFIG_BUILD_DT + ")");
 
@@ -21,30 +22,14 @@ console.log("[INIT] swm-config.js " + SWM_CONFIG_VERSION + " (" + SWM_CONFIG_BUI
 // --- 1. API SECRETS & LIMITS ---
 
 const SECRETS = {
-    GEMINI_API_KEY: "", // Hydrated from LocalStorage in Controller
     NASA_API_KEY: "DEMO_KEY" // Default, overwritten by LocalStorage
 };
 
 const CONFIG = {
-    // Default Model (Overridden by LocalStorage)
-    GEMINI_MODEL: "gemini-2.0-flash-lite",
-    
-    // Available Models for Settings Dialog
-    GEMINI_MODEL_OPTIONS: [
-        { value: "gemini-2.0-flash-lite", label: "Gemini 2.0 Flash-Lite (Fast)" },
-        { value: "gemini-1.5-flash", label: "Gemini 1.5 Flash (Balanced)" },
-        { value: "gemini-1.5-pro", label: "Gemini 1.5 Pro (Reasoning)" }
-    ],
-
-    API_LIMITS: {
-        DAILY_QUOTA: 1500,
-        MAX_TOKENS: 350
-    },
     REFRESH_RATES: {
         SOLAR_WIND: 60000,     // 1 min
         KP_INDEX: 900000,      // 15 mins
         CME_DATA: 3600000,     // 1 hour
-        AI_ANALYSIS: 600000,   // 10 mins (Auto-Update)
         LOCAL_WEATHER: 300000  // 5 mins
     },
     THRESHOLDS: {
@@ -91,8 +76,6 @@ const API_ENDPOINTS = {
     NASA_CME_RAW: 'https://api.nasa.gov/DONKI/CME',
     NASA_CME_ANALYSIS: 'https://api.nasa.gov/DONKI/CMEAnalysis',
     OPEN_METEO_BASE: 'https://api.open-meteo.com/v1/forecast',
-    // Base URL - Model is appended dynamically in Controller
-    GEMINI_BASE: 'https://generativelanguage.googleapis.com/v1beta/models/',
     
     // [NEW v5.7.0] Solar Cycle Data
     SOLAR: {
@@ -140,7 +123,7 @@ const SCOPE_CONFIG = {
 
 const WEATHER_CONFIG = {
     ENDPOINT: API_ENDPOINTS.OPEN_METEO_BASE,
-    PARAMETERS: 'hourly=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,weather_code,precipitation_probability,cloud_cover&forecast_days=1',
+    PARAMETERS: 'hourly=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,weather_code,precipitation_probability,cloud_cover&forecast_days=1&timezone=GMT',
     THRESHOLDS: {
         CLOUDS_OBSCURE_RISK: 50, // >50% cloud cover is high risk (RED)
         CLOUDS_GOOD_PCT: 10,     // <10% cloud cover is optimal (GREEN)
@@ -492,7 +475,6 @@ const INITIAL_DATA_STATE = {
 
 var userGeomagneticLatitude = 60.0;
 var currentTimezone = 'UTC';
-var celestialTimes = {};
 var currentAuroraStatus = "Initializing...";
 
 // --- 10. BRIDGE POLYFILL ---
