@@ -4,6 +4,11 @@ All notable changes to **Space Weather Monitor (SWM)** will be documented in thi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.10.1] - 2026-12-05
+
+### Changed
+- **Nowcast Egg-Timer Spent Pip Color (`src/views/swm-view-weather.js`)**: Updated consumed pips from dark `bg-slate-800/90` to visible warm-amber `bg-amber-700/55` and lifted active pip contrast (`bg-sky-400/90` / `bg-amber-400/95`) so left-to-right countdown progress reads clearly against the dark pill container.
+
 ## [8.10.0] - 2026-12-05
 
 ### Added

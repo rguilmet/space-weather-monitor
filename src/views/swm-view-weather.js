@@ -76,14 +76,14 @@ export const SWMViewWeather = (() => {
     const tooltip = isOverdue
       ? `Nowcast due (${nextStr}) • Click to refresh`
       : `Next nowcast ~${nextStr} (${remainingPips}m left) • Click to refresh`;
-    const activeColor = remainingPips <= 2 ? 'bg-amber-400/90' : 'bg-sky-400/85';
+    const activeColor = remainingPips <= 2 ? 'bg-amber-400/95' : 'bg-sky-400/90';
     const borderCls = isOverdue
       ? 'border-amber-500/80 hover:border-amber-400'
       : 'border-slate-700/90 hover:border-cyan-500/70';
 
     let pipsHtml = '';
     for (let i = 0; i < 15; i++) {
-      const pipCls = i < spentPips ? 'egg-pip-spent bg-slate-800/90' : `egg-pip-active ${activeColor}`;
+      const pipCls = i < spentPips ? 'egg-pip-spent bg-amber-700/55' : `egg-pip-active ${activeColor}`;
       pipsHtml += `<span class="egg-pip h-1.5 w-1 rounded-[1px] ${pipCls}"></span>`;
     }
 

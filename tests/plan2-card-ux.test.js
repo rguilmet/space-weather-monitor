@@ -624,7 +624,9 @@ describe('v8.8.0 Viewing Conditions (Local Sky) Nowcast, Layers & Tooltips', () 
       expect(btn).not.toBeNull();
       expect(container.querySelectorAll('.egg-pip')).toHaveLength(15);
       expect(container.querySelectorAll('.egg-pip-active')).toHaveLength(9);
-      expect(container.querySelectorAll('.egg-pip-spent')).toHaveLength(6);
+      const spentPips = [...container.querySelectorAll('.egg-pip-spent')];
+      expect(spentPips).toHaveLength(6);
+      expect(spentPips.every((el) => el.className.includes('bg-amber-700/55'))).toBe(true);
       expect(btn.getAttribute('title')).toContain('Next nowcast ~19:15 UTC (9m left)');
       expect(btn.getAttribute('title')).toContain('Click to refresh');
 
