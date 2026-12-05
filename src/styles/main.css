@@ -84,8 +84,10 @@ body {
 dialog::backdrop { background-color: rgba(0, 0, 0, 0.8); backdrop-filter: blur(4px); }
 dialog { background-color: transparent; color: #c9d1d9; padding: 0; max-width: 680px; width: 95%; border: none; margin: auto; }
 
-/* Sparkline */
-.sparkline-container { margin-top: 5px; padding-top: 5px; border-top: 1px solid #30363d; width: 100%; min-height: 80px; height: auto; overflow: visible; }
+/* Sparkline & Kp Chart */
+.sparkline-container { margin-top: 6px; padding-top: 6px; border-top: 1px solid #30363d; width: 100%; flex-grow: 1; display: flex; flex-direction: column; min-height: 115px; height: auto; overflow: visible; }
+.kp-bar { transition: filter 0.12s ease, stroke 0.12s ease; }
+.kp-bar-active { filter: brightness(1.35); stroke: #f8fafc; stroke-width: 1; }
 
 /* Celestial Visuals */
 .celestial-arc-container { position: relative; width: 100%; margin: 0 auto; height: 195px; display: flex; justify-content: center; align-items: flex-end; padding: 0; }

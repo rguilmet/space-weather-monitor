@@ -19,15 +19,37 @@ function _buildHpiSparkline(vals, strokeHex) {
   const sampled = downsampleMinMax(vals, 80);
   const maxVal = Math.max(60, ...sampled);
   const viewW = 300;
-  const viewH = 70;
-  const pts = sampled
-    .map((v, i) => {
-      const x = (i / (sampled.length - 1)) * viewW;
-      const y = viewH - 6 - (Math.max(0, v) / maxVal) * (viewH - 12);
-      return `${x.toFixed(1)},${y.toFixed(1)}`;
+  const viewH = 100;
+  const padding = 6;
+  const drawH = viewH - padding * 2;
+  const valToY = (v) => viewH - padding - (Math.max(0, Math.min(maxVal, v)) / maxVal) * drawH;
+  const coords = sampled.map((v, i) => ({
+    x: (i / (sampled.length - 1)) * viewW,
+    y: valToY(v),
+  }));
+  const pts = coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+  const baseY = valToY(0);
+  const areaPts = `0,${baseY.toFixed(1)} ${pts} ${viewW},${baseY.toFixed(1)}`;
+  const midVal = Math.round(maxVal / 2);
+  const ticks = [
+    { val: maxVal, label: `${Math.round(maxVal)}` },
+    { val: midVal, label: `${midVal}` },
+    { val: 0, label: '0' },
+  ];
+  const gridSVG = ticks
+    .map((t) => {
+      const y = valToY(t.val);
+      return `<line x1="0" y1="${y.toFixed(1)}" x2="${viewW}" y2="${y.toFixed(1)}" stroke="#475569" stroke-width="0.6" stroke-dasharray="2,3" opacity="0.45" />`;
     })
-    .join(' ');
-  return `<div class="sparkline-container"><p class="text-xs-caps text-gray-400 mb-1 flex items-center justify-between gap-2"><span>Hemispheric Power Trend (GW)</span><span class="font-mono text-[10px] text-gray-400 normal-case">Min ${minRaw.toFixed(0)}–Max ${maxRaw.toFixed(0)} GW</span></p><svg width="100%" height="100%" viewBox="0 0 ${viewW} ${viewH}" preserveAspectRatio="none"><polyline fill="none" stroke="${strokeHex}" stroke-width="2" vector-effect="non-scaling-stroke" points="${pts}" /></svg></div>`;
+    .join('');
+  const tickOverlayHtml = ticks
+    .map((t) => {
+      const yPct = (valToY(t.val) / viewH) * 100;
+      const clampedTop = Math.max(6, Math.min(91, yPct));
+      return `<span class="absolute right-1.5 text-[9px] font-mono text-slate-400/85 leading-none" style="top:${clampedTop.toFixed(1)}%; transform:translateY(-50%);">${escapeHtml(t.label)}</span>`;
+    })
+    .join('');
+  return `<div class="sparkline-container mb-2"><p class="text-xs-caps text-gray-400 mb-1 flex items-center justify-between gap-2"><span>Hemispheric Power Trend (GW)</span><span class="font-mono text-[10px] text-gray-400 normal-case">Min ${minRaw.toFixed(0)}–Max ${maxRaw.toFixed(0)} GW</span></p><div class="sparkline-plot-frame relative flex-grow min-h-[112px] w-full rounded-md bg-slate-950/75 border border-slate-800/90 overflow-hidden"><svg class="w-full h-full block" viewBox="0 0 ${viewW} ${viewH}" preserveAspectRatio="none">${gridSVG}<polygon fill="${strokeHex}" fill-opacity="0.12" points="${areaPts}" /><polyline fill="none" stroke="${strokeHex}" stroke-width="2" vector-effect="non-scaling-stroke" points="${pts}" /></svg><div class="sparkline-y-ticks pointer-events-none absolute inset-0">${tickOverlayHtml}</div></div></div>`;
 }
 
 export const SWMViewAurora = {

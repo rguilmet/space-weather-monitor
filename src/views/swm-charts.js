@@ -53,6 +53,46 @@ export function downsampleMinMax(data, targetBuckets = 150) {
   return sampled;
 }
 
+function _buildSparklineTicks(metricKey, min, max) {
+  if (metricKey === 'Bt (Total IMF)') return [45, 20, 10, 0].map((v) => ({ val: v, label: String(v) }));
+  if (metricKey === 'Bz (IMF)') {
+    return [
+      { val: 25, label: '+25' },
+      { val: 0, label: '0' },
+      { val: -10, label: '-10' },
+      { val: -25, label: '-25' },
+    ];
+  }
+  if (metricKey === 'Solar Wind Speed') return [1000, 700, 500, 200].map((v) => ({ val: v, label: String(v) }));
+  if (metricKey === 'Solar Wind Density') return [30, 20, 10, 0].map((v) => ({ val: v, label: String(v) }));
+  if (metricKey === 'Solar Wind Temperature') {
+    return [
+      { val: 800000, label: '800k' },
+      { val: 600000, label: '600k' },
+      { val: 250000, label: '250k' },
+      { val: 10000, label: '10k' },
+    ];
+  }
+  if (metricKey === 'Predicted Arrival Time') return [80, 45, 35, 20].map((v) => ({ val: v, label: `${v}m` }));
+  if (min === -8 && max === -3) {
+    return [
+      { val: -3, label: 'X10' },
+      { val: -4, label: 'X1' },
+      { val: -5, label: 'M1' },
+      { val: -6, label: 'C1' },
+      { val: -7, label: 'B1' },
+      { val: -8, label: 'A1' },
+    ];
+  }
+  const mid = (min + max) / 2;
+  const fmt = (n) => (Math.abs(n) >= 100 ? Math.round(n).toString() : Number(n).toFixed(1));
+  return [
+    { val: max, label: fmt(max) },
+    { val: mid, label: fmt(mid) },
+    { val: min, label: fmt(min) },
+  ];
+}
+
 export function generateSparklineSVG(data, color, title, fixedMin = null, fixedMax = null, metricKey = '', { rangeText = '' } = {}) {
   if (!Array.isArray(data) || data.length < 2) return '';
 
@@ -72,8 +112,9 @@ export function generateSparklineSVG(data, color, title, fixedMin = null, fixedM
   const range = max - min || 1;
   const viewW = 300;
   const viewH = 100;
-  const padding = 10;
+  const padding = 6;
   const drawH = viewH - padding * 2;
+  const valToY = (v) => viewH - padding - ((Math.max(min, Math.min(max, v)) - min) / range) * drawH;
 
   let bandsSVG = '';
   if (config && config.bands) {
@@ -81,30 +122,46 @@ export function generateSparklineSVG(data, color, title, fixedMin = null, fixedM
       const bMax = Math.min(max, band.max);
       const bMin = Math.max(min, band.min);
       if (bMax > bMin) {
-        const y1 = viewH - padding - ((bMax - min) / range) * drawH;
-        const y2 = viewH - padding - ((bMin - min) / range) * drawH;
+        const y1 = valToY(bMax);
+        const y2 = valToY(bMin);
         bandsSVG += `<rect x="0" y="${y1}" width="${viewW}" height="${Math.abs(y2 - y1)}" fill="${band.color}" opacity="${band.opacity}" />`;
       }
     }
   }
 
-  const pts = sampledData
-    .map((v, i) => {
-      const x = (i / (sampledData.length - 1)) * viewW;
-      const clampedV = Math.max(min, Math.min(max, v));
-      const y = viewH - padding - ((clampedV - min) / range) * drawH;
-      return `${x},${y}`;
+  const ticks = _buildSparklineTicks(metricKey, min, max).filter((t) => t.val >= min && t.val <= max);
+  const gridSVG = ticks
+    .map((t) => {
+      const y = valToY(t.val);
+      return `<line x1="0" y1="${y.toFixed(1)}" x2="${viewW}" y2="${y.toFixed(1)}" stroke="#475569" stroke-width="0.6" stroke-dasharray="2,3" opacity="0.45" />`;
     })
-    .join(' ');
+    .join('');
+
+  const tickOverlayHtml = ticks
+    .map((t) => {
+      const yPct = (valToY(t.val) / viewH) * 100;
+      const clampedTop = Math.max(5, Math.min(91, yPct));
+      return `<span class="absolute right-1.5 text-[9px] font-mono text-slate-400/85 leading-none" style="top:${clampedTop.toFixed(1)}%; transform:translateY(-50%);">${escapeHtml(t.label)}</span>`;
+    })
+    .join('');
+
+  const coords = sampledData.map((v, i) => ({
+    x: (i / (sampledData.length - 1)) * viewW,
+    y: valToY(v),
+  }));
+  const pts = coords.map((c) => `${c.x},${c.y}`).join(' ');
+  const baselineVal = min < 0 && max > 0 ? 0 : min;
+  const baselineY = valToY(baselineVal);
+  const areaPts = `0,${baselineY} ${pts} ${viewW},${baselineY}`;
 
   let thresholdLine = '';
   if (config && config.threshold) {
-    const tY = viewH - padding - ((config.threshold - min) / range) * drawH;
+    const tY = valToY(config.threshold);
     thresholdLine = `<line x1="0" y1="${tY}" x2="${viewW}" y2="${tY}" stroke="#ffffff" stroke-width="0.5" stroke-dasharray="2,2" opacity="0.5" />`;
   }
 
   const rangeSpan = rangeText ? `<span class="font-mono text-[10px] text-gray-400 normal-case">${escapeHtml(rangeText)}</span>` : '';
-  return `<div class="sparkline-container mb-4"><p class="text-xs-caps text-gray-400 mb-1 flex items-center justify-between gap-2"><span>${escapeHtml(title)}</span>${rangeSpan}</p><svg width="100%" height="100%" viewBox="0 0 300 100" preserveAspectRatio="none">${bandsSVG}${thresholdLine}<polyline fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" points="${pts}"/></svg></div>`;
+  return `<div class="sparkline-container mb-2"><p class="text-xs-caps text-gray-400 mb-1 flex items-center justify-between gap-2"><span>${escapeHtml(title)}</span>${rangeSpan}</p><div class="sparkline-plot-frame relative flex-grow min-h-[112px] w-full rounded-md bg-slate-950/75 border border-slate-800/90 overflow-hidden"><svg class="w-full h-full block" viewBox="0 0 300 100" preserveAspectRatio="none">${bandsSVG}${gridSVG}${thresholdLine}<polygon fill="${color}" fill-opacity="0.12" points="${areaPts}"/><polyline fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" points="${pts}"/></svg><div class="sparkline-y-ticks pointer-events-none absolute inset-0">${tickOverlayHtml}</div></div></div>`;
 }
 
 export function generateKpBarChartSVG(historyData, currentTimestamp, userLocation, timezone, requiredKp = null) {
@@ -125,7 +182,15 @@ export function generateKpBarChartSVG(historyData, currentTimestamp, userLocatio
   const barSlot = viewW / 24;
   const barW = barSlot - 1;
 
+  const refGridLines = [3, 6, 9]
+    .map((kpLevel) => {
+      const gy = drawH - (kpLevel / 9) * drawH;
+      return `<line x1="0" y1="${gy.toFixed(1)}" x2="${viewW}" y2="${gy.toFixed(1)}" stroke="#334155" stroke-width="0.6" stroke-dasharray="2,3" opacity="0.55" />`;
+    })
+    .join('');
+
   let bars = '';
+  let hitTargets = '';
   let strip = '';
   let textLabels = '';
 
@@ -149,7 +214,14 @@ export function generateKpBarChartSVG(historyData, currentTimestamp, userLocatio
     const y = drawH - safeH;
     const color = SWMViewUtils.getKpColorRGB(d.kp);
     const opacity = d.observed === 'observed' ? 1.0 : d.observed === 'estimated' ? 0.8 : 0.5;
-    bars += `<rect x="${x}" y="${y}" width="${barW}" height="${safeH}" fill="${color}" opacity="${opacity}" />`;
+    const gScale = SWMViewUtils.getGScale(d.kp).scale;
+    const timeStr = d.time ? formatShortDate(d.time, timezone) : '';
+    const obsLabel = d.observed === 'observed' ? 'Observed' : d.observed === 'estimated' ? 'Estimated' : 'Predicted';
+    const xPct = (((x + barW / 2) / viewW) * 100).toFixed(2);
+    const titleTxt = `Kp ${d.kp.toFixed(2)} ${gScale}${timeStr ? ` • ${timeStr}` : ''} (${obsLabel})`;
+
+    bars += `<rect class="kp-bar" data-kp-slot="${i}" x="${x}" y="${y}" width="${barW}" height="${safeH}" fill="${color}" opacity="${opacity}" />`;
+    hitTargets += `<rect class="kp-bar-hit cursor-pointer" x="${x.toFixed(2)}" y="0" width="${barSlot.toFixed(2)}" height="108" fill="transparent" data-kp-slot="${i}" data-kp-val="${d.kp.toFixed(2)}" data-kp-scale="${escapeHtml(gScale)}" data-kp-time="${escapeHtml(timeStr)}" data-kp-obs="${escapeHtml(obsLabel)}" data-kp-xpct="${xPct}"><title>${escapeHtml(titleTxt)}</title></rect>`;
 
     if (d.time) {
       strip += `<rect x="${x}" y="102" width="${barW}" height="6" fill="${getStripColor(d.time)}" />`;
@@ -176,15 +248,15 @@ export function generateKpBarChartSVG(historyData, currentTimestamp, userLocatio
     `;
   }
 
-  const legendHtml = `
-    <div class="flex items-center justify-end gap-3 text-[9px] font-mono text-gray-400 mt-0.5">
+  const inlineLegendHtml = `
+    <span class="inline-flex items-center gap-2.5 text-[9px] font-mono text-gray-400 normal-case">
       <span class="inline-flex items-center gap-1"><span class="inline-block w-2 h-2 rounded-sm" style="background:#facc15"></span>Day</span>
       <span class="inline-flex items-center gap-1"><span class="inline-block w-2 h-2 rounded-sm" style="background:#475569"></span>Twil</span>
       <span class="inline-flex items-center gap-1"><span class="inline-block w-2 h-2 rounded-sm border border-gray-600" style="background:#090d16"></span>Night</span>
-    </div>
+    </span>
   `;
 
-  return `<div class="sparkline-container"><p class="text-xs-caps text-gray-400 mb-1">3-Day Trend (Forecast View)</p><svg width="100%" height="100%" viewBox="0 0 300 160" preserveAspectRatio="none">${bars}${reqLineSvg}${strip}${marker}${textLabels}</svg>${legendHtml}</div>`;
+  return `<div class="sparkline-container mb-2"><div class="text-xs-caps text-gray-400 mb-1 flex items-center justify-between gap-2 flex-wrap"><span>3-Day Trend (Forecast View)</span>${inlineLegendHtml}</div><div class="kp-chart-wrap relative flex-grow min-h-[126px] w-full rounded-md bg-slate-950/75 border border-slate-800/90 px-1 pt-1 pb-0.5"><svg class="w-full h-full block" viewBox="0 0 300 132" preserveAspectRatio="none">${refGridLines}${bars}${reqLineSvg}${strip}${marker}${textLabels}${hitTargets}</svg><div class="kp-bar-tooltip hidden pointer-events-none absolute top-1.5 z-30 px-2 py-1 rounded bg-slate-950/95 border border-cyan-500/70 shadow-lg text-[10px] font-mono text-gray-100 whitespace-nowrap" style="transform:translateX(-50%);"></div></div></div>`;
 }
 
 export function computeFlareDialCoords(flux, { cx = 40, cy = 35, r = 35 } = {}) {

@@ -15,6 +15,45 @@ import { SWMViewUtils } from './swm-view-utils.js';
 
 export { computeFlareDialCoords, downsampleMinMax, generateSparklineSVG };
 
+let kpBoundContainer = null;
+
+function _ensureKpHoverListeners(container) {
+  if (!container || kpBoundContainer === container) return;
+
+  const clearHover = () => {
+    container.querySelectorAll('.kp-bar-active').forEach((el) => el.classList.remove('kp-bar-active'));
+    const tip = container.querySelector('.kp-bar-tooltip');
+    if (tip) tip.classList.add('hidden');
+  };
+
+  container.addEventListener('pointermove', (e) => {
+    const hit = e.target.closest('.kp-bar-hit');
+    if (!hit) {
+      clearHover();
+      return;
+    }
+    const slot = hit.getAttribute('data-kp-slot');
+    container.querySelectorAll('.kp-bar-active').forEach((el) => el.classList.remove('kp-bar-active'));
+    container.querySelector(`.kp-bar[data-kp-slot="${slot}"]`)?.classList.add('kp-bar-active');
+
+    const tip = container.querySelector('.kp-bar-tooltip');
+    if (tip) {
+      const val = hit.getAttribute('data-kp-val') || '--';
+      const scale = hit.getAttribute('data-kp-scale') || '';
+      const time = hit.getAttribute('data-kp-time') || '';
+      const obs = hit.getAttribute('data-kp-obs') || '';
+      const rawPct = parseFloat(hit.getAttribute('data-kp-xpct'));
+      const leftPct = Number.isFinite(rawPct) ? Math.max(18, Math.min(82, rawPct)) : 50;
+      tip.textContent = `Kp ${val} ${scale}${time ? ` • ${time}` : ''}${obs ? ` • ${obs}` : ''}`;
+      tip.style.left = `${leftPct.toFixed(1)}%`;
+      tip.classList.remove('hidden');
+    }
+  });
+
+  container.addEventListener('pointerleave', clearHover);
+  kpBoundContainer = container;
+}
+
 function _sanitizeType(rawType) {
   if (!rawType) return 'UNKNOWN';
   return rawType.replace(/\s*\(.*?\)\s*/g, '').trim();
@@ -404,6 +443,7 @@ export const SWMViewTelemetry = {
   },
 
   renderKpCard(v, h, s, currentTimestamp, tacticalPeak, { userLocation, timezone = 'UTC', isSimulationMode = false, geomagneticLat = null } = {}) {
+    _ensureKpHoverListeners(document.getElementById('kp-container'));
     let trendOverride = null;
     let badge = '';
     if (tacticalPeak) {

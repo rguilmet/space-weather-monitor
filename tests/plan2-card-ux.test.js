@@ -5,7 +5,7 @@ import { STATUS_COLORS } from '../src/config/swm-config.js';
 import { computeSkyWatchEvents } from '../src/models/swm-model-astro-events.js';
 import { parseOpenMeteoResponse } from '../src/models/swm-model-weather.js';
 import { CMEView } from '../src/views/cme-view.js';
-import { generateKpBarChartSVG } from '../src/views/swm-charts.js';
+import { generateKpBarChartSVG, generateSparklineSVG } from '../src/views/swm-charts.js';
 import { SWMViewAstro, computeMoonFreeDarkWindow } from '../src/views/swm-view-astro.js';
 import { SWMViewAstroEvents } from '../src/views/swm-view-astro-events.js';
 import { SWMViewAurora } from '../src/views/swm-view-aurora.js';
@@ -378,5 +378,57 @@ describe('Wave C (v8.7.0): Weather Trend, Darkness Windows & Panorama Glow', () 
     svg.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 550, clientY: 120 }));
     expect(readout.textContent).toContain('Az ');
     expect(readout.textContent).toContain('Alt ');
+  });
+});
+
+describe('v8.7.1 Kp Bar Hover Tooltip & Framed Sparkline Backgrounds', () => {
+  it('SWMViewTelemetry.renderKpCard renders hoverable Kp bars and updates tooltip on pointermove / pointerleave', () => {
+    document.body.innerHTML = '<div id="kp-container"></div>';
+    const base = Date.UTC(2026, 11, 5, 0, 0, 0);
+    const kpAllData = Array.from({ length: 24 }, (_, i) => ({
+      time: new Date(base + i * 3 * 3600000),
+      kp: i === 10 ? 4.67 : 2.33,
+      observed: i < 8 ? 'observed' : 'predicted',
+    }));
+
+    SWMViewTelemetry.renderKpCard(
+      2.67,
+      kpAllData,
+      'live',
+      new Date(base + 7 * 3 * 3600000 + 1800000),
+      null,
+      { userLocation: { latitude: 43.65, longitude: -79.38 }, timezone: 'UTC', geomagneticLat: 54.2 }
+    );
+
+    const container = document.getElementById('kp-container');
+    const hits = container.querySelectorAll('.kp-bar-hit');
+    expect(hits.length).toBe(24);
+    const slot10 = container.querySelector('.kp-bar-hit[data-kp-slot="10"]');
+    expect(slot10.getAttribute('data-kp-val')).toBe('4.67');
+    expect(slot10.querySelector('title')?.textContent).toContain('Kp 4.67');
+
+    const tip = container.querySelector('.kp-bar-tooltip');
+    expect(tip.classList.contains('hidden')).toBe(true);
+
+    slot10.dispatchEvent(new MouseEvent('pointermove', { bubbles: true }));
+    expect(tip.classList.contains('hidden')).toBe(false);
+    expect(tip.textContent).toContain('Kp 4.67');
+    expect(container.querySelector('.kp-bar[data-kp-slot="10"]').classList.contains('kp-bar-active')).toBe(true);
+
+    container.dispatchEvent(new MouseEvent('pointerleave', { bubbles: false }));
+    expect(tip.classList.contains('hidden')).toBe(true);
+  });
+
+  it('generateSparklineSVG renders framed plot background, Y-axis scale ticks, and horizontal gridlines for Bt (Total IMF)', () => {
+    const html = generateSparklineSVG([5.2, 6.6, 8.1, 6.4], '#4ade80', '24H HISTORY', null, null, 'Bt (Total IMF)', {
+      rangeText: 'Min 2.5 / Max 11.0',
+    });
+    expect(html).toContain('sparkline-plot-frame');
+    expect(html).toContain('sparkline-y-ticks');
+    expect(html).toContain('>45<');
+    expect(html).toContain('>20<');
+    expect(html).toContain('>10<');
+    expect(html).toContain('>0<');
+    expect(html).toContain('<line ');
   });
 });

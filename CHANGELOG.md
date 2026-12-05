@@ -4,6 +4,15 @@ All notable changes to **Space Weather Monitor (SWM)** will be documented in thi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.7.1] - 2026-12-05
+
+### Added
+- **Kp Bar Hover Tooltip & Scale Lines (`src/views/swm-charts.js`, `src/views/swm-view-telemetry.js`, `src/styles/main.css`):** Added interactive `.kp-bar-hit` targets across all 24 three-hour slots with native `<title>` fallback and a floating `.kp-bar-tooltip` popup (`Kp X.XX (GX) • Date • Observed/Predicted`) plus bar highlight on hover and subtle `Kp 3 / 6 / 9` horizontal reference lines.
+- **Framed Full-Height Sparklines with Y-Axis Scale Ticks (`src/views/swm-charts.js`, `src/views/swm-view-aurora.js`, `src/styles/main.css`):** Wrapped all telemetry, solar cycle, transit, and HPI sparklines in a faint dark-slate `.sparkline-plot-frame` matching the Kp card plot height, added dashed horizontal reference gridlines, subtle translucent area fill beneath the curve, and right-aligned scale labels (`45 / 20 / 10 / 0` nT on `Bt`, etc.) so fixed-range graphical bounds read clearly without unused card space.
+
+### Fixed
+- **Kp Twilight Legend Overlap (`src/views/swm-charts.js`):** Moved the `Day • Twil • Night` legend inline into the `3-Day Trend (Forecast View)` header bar and tightened the Kp chart `viewBox` (`300×132`) so it never collides with the bottom status pill.
+
 ## [8.7.0] - 2026-12-05
 
 ### Added
