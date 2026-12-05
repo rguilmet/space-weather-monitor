@@ -218,7 +218,7 @@ export function parseHorizonProfileText(text) {
   samples.sort((a, b) => a.az - b.az);
   return Array.from({ length: HORIZON_BIN_COUNT }, (_, idx) => {
     const targetAz = idx * 5;
-    let upper = samples.findIndex((s) => s.az >= targetAz);
+    const upper = samples.findIndex((s) => s.az >= targetAz);
     let s0;
     let s1;
     let span;

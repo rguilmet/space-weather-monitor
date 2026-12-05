@@ -48,7 +48,7 @@ This file defines the repository-native engineering, security, and AI collaborat
 * **Surgical Edits over Full-File Regeneration:** Use targeted diffs on existing files. Bump `"version"` in `package.json` as the single source of truth (injected at build time by `vite.config.js`).
 * **Semantic Versioning & Changelog:** Record user-visible changes in `CHANGELOG.md`.
 * **Verification Before Done:**
-  * Run `npm run verify` (runs `npm test`, `npm run build`, `python scripts/check_secrets.py`, and `python scripts/verify_docs.py`) after edits and report exact observed pass/fail output.
+  * Run `npm run verify` (runs `npm run lint`, `npm test`, `npm run build`, `python scripts/check_secrets.py`, and `python scripts/verify_docs.py`) after edits and report exact observed pass/fail output.
   * Track roadmap work in `plans/` and archive completed plans to `plans/archive/`.
 
 ---

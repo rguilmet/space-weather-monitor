@@ -1,21 +1,29 @@
 import {
-  HORIZON_BIN_COUNT,
-  HORIZON_PRESETS,
   azimuthToCardinal,
   computeSkySnapshot,
   getHorizonAltitudeAt,
-  normalizeHorizonBins,
-  parseHorizonProfileText,
 } from '../models/swm-model-sky.js';
 import { escapeHtml } from '../utils/sanitize.js';
 import { safeStorage } from '../utils/storage.js';
 import { formatTimeForZone } from '../utils/time.js';
+import {
+  STORAGE_KEY_CONSTELLATIONS,
+  bindSkyEditorListeners,
+  buildEditorDrawerHtml,
+  buildPhotoLayerSvg,
+  computePhotoLighting,
+  loadHorizonPhoto,
+  loadHorizonProfile,
+  loadSavedAzimuth,
+  saveAzimuth,
+  saveHorizonPhoto,
+  saveHorizonProfile,
+  wrap360,
+  wrapSigned180,
+} from './swm-view-sky-editor.js';
 import { SWMViewUtils } from './swm-view-utils.js';
 
-const STORAGE_KEY_AZ = 'swm_sky_azimuth';
-const STORAGE_KEY_HORIZON = 'swm_horizon_profile_v1';
-const STORAGE_KEY_PHOTO = 'swm_horizon_photo_v1';
-const STORAGE_KEY_CONSTELLATIONS = 'swm_sky_constellations';
+export { computePhotoLighting };
 
 const SVG_W = 1100;
 const SVG_H = 270;
@@ -26,12 +34,6 @@ const PLOT_W = SVG_W - PAD_X * 2;
 const PLOT_H = HORIZON_Y - TOP_Y;
 const FOV_DEG = 180;
 
-const wrap360 = (deg) => ((deg % 360) + 360) % 360;
-const wrapSigned180 = (deg) => {
-  const w = wrap360(deg);
-  return w > 180 ? w - 360 : w;
-};
-
 function _azToX(azDeg, centerAz) {
   const delta = wrapSigned180(azDeg - centerAz);
   return PAD_X + ((delta + FOV_DEG / 2) / FOV_DEG) * PLOT_W;
@@ -40,43 +42,6 @@ function _azToX(azDeg, centerAz) {
 function _altToY(altDeg) {
   const clamped = Math.max(-5, Math.min(90, altDeg));
   return HORIZON_Y - (clamped / 90) * PLOT_H;
-}
-
-function _loadSavedAzimuth(userLocation) {
-  const raw = parseFloat(safeStorage.get(STORAGE_KEY_AZ));
-  if (Number.isFinite(raw)) return wrap360(raw);
-  return !userLocation || userLocation.latitude >= 0 ? 180 : 0;
-}
-
-function _loadHorizonProfile() {
-  const stored = safeStorage.getJson(STORAGE_KEY_HORIZON, null);
-  if (stored && Array.isArray(stored.bins)) {
-    const clean = normalizeHorizonBins(stored.bins);
-    if (clean) {
-      return {
-        presetId: typeof stored.presetId === 'string' ? stored.presetId : 'custom',
-        bins: clean,
-      };
-    }
-  }
-  return { presetId: 'open', bins: [...HORIZON_PRESETS.open.bins] };
-}
-
-function _loadHorizonPhoto() {
-  const stored = safeStorage.getJson(STORAGE_KEY_PHOTO, null);
-  if (
-    stored &&
-    typeof stored.dataUrl === 'string' &&
-    /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(stored.dataUrl)
-  ) {
-    return {
-      dataUrl: stored.dataUrl,
-      opacity: Number.isFinite(stored.opacity) ? Math.max(0.15, Math.min(0.85, stored.opacity)) : 0.45,
-      offsetDeg: Number.isFinite(stored.offsetDeg) ? Math.max(-180, Math.min(180, stored.offsetDeg)) : 0,
-      autoLighting: stored.autoLighting !== false,
-    };
-  }
-  return null;
 }
 
 function _buildHorizonPaths(bins, centerAz) {
@@ -99,94 +64,6 @@ function _skyColorsForSun(sunAlt) {
   if (sunAlt > -6) return { top: '#0e172c', bottom: '#3f273c', label: 'Civil Twilight' };
   if (sunAlt > -18) return { top: '#070c18', bottom: '#172338', label: 'Astronomical Twilight' };
   return { top: '#02040a', bottom: '#0a1220', label: 'Dark Sky' };
-}
-
-const _clamp01 = (v) => Math.max(0, Math.min(1, v));
-const _lerp = (a, b, t) => a + (b - a) * _clamp01(t);
-
-export function computePhotoLighting(sunAlt, moonAlt = -30, moonIllum = 0, autoEnabled = true) {
-  if (!autoEnabled) {
-    return {
-      brightness: 1,
-      saturate: 1,
-      contrast: 1,
-      sepia: 0,
-      opacityFactor: 1,
-      skyTopOpacity: 1,
-      filterCss: 'none',
-      mode: 'manual',
-    };
-  }
-
-  const safeSun = Number.isFinite(sunAlt) ? sunAlt : -30;
-  const safeMoonAlt = Number.isFinite(moonAlt) ? moonAlt : -30;
-  const safeMoonIllum = Number.isFinite(moonIllum) ? _clamp01(moonIllum) : 0;
-
-  let brightness = 0.22;
-  let saturate = 0.3;
-  let contrast = 1.16;
-  let sepia = 0;
-  let opacityFactor = 0.78;
-  let skyTopOpacity = 0.14;
-  let mode = 'night';
-
-  if (safeSun >= 6) {
-    brightness = 1.0;
-    saturate = 1.0;
-    contrast = 1.0;
-    sepia = 0;
-    opacityFactor = 1.0;
-    skyTopOpacity = 1.0;
-    mode = 'day';
-  } else if (safeSun >= -6) {
-    const t = (6 - safeSun) / 12;
-    brightness = _lerp(1.0, 0.55, t);
-    saturate = _lerp(1.0, 0.85, t);
-    contrast = _lerp(1.0, 1.06, t);
-    sepia = Math.sin(t * Math.PI) * 0.22;
-    opacityFactor = _lerp(1.0, 0.9, t);
-    skyTopOpacity = _lerp(1.0, 0.65, t);
-    mode = 'twilight';
-  } else if (safeSun >= -18) {
-    const t = (-6 - safeSun) / 12;
-    brightness = _lerp(0.55, 0.22, t);
-    saturate = _lerp(0.85, 0.3, t);
-    contrast = _lerp(1.06, 1.16, t);
-    sepia = 0;
-    opacityFactor = _lerp(0.9, 0.78, t);
-    skyTopOpacity = _lerp(0.65, 0.14, t);
-    mode = 'twilight';
-  }
-
-  if (safeSun < -6 && safeMoonAlt > 0 && safeMoonIllum > 0.1) {
-    const nightWeight = _clamp01((-6 - safeSun) / 12);
-    const moonAltFactor = _clamp01(safeMoonAlt / 45);
-    const moonLift = nightWeight * moonAltFactor * safeMoonIllum * 0.14;
-    brightness += moonLift;
-    saturate += moonLift * 0.6;
-    skyTopOpacity = Math.min(0.45, skyTopOpacity + moonLift * 0.9);
-    if (mode === 'night' && moonLift >= 0.04) {
-      mode = 'moonlit';
-    }
-  }
-
-  const parts = [
-    `brightness(${brightness.toFixed(2)})`,
-    `saturate(${saturate.toFixed(2)})`,
-    `contrast(${contrast.toFixed(2)})`,
-  ];
-  if (sepia >= 0.01) parts.push(`sepia(${sepia.toFixed(2)})`);
-
-  return {
-    brightness,
-    saturate,
-    contrast,
-    sepia,
-    opacityFactor,
-    skyTopOpacity,
-    filterCss: parts.join(' '),
-    mode,
-  };
 }
 
 function _buildAuroraGlowSvg(centerAz, userLocation, aurora) {
@@ -218,111 +95,23 @@ function _buildAuroraGlowSvg(centerAz, userLocation, aurora) {
   `;
 }
 
-function _downscaleImageFile(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        const maxW = 1200;
-        const maxH = 360;
-        const scale = Math.min(1, maxW / img.width, maxH / img.height);
-        const w = Math.max(1, Math.round(img.width * scale));
-        const h = Math.max(1, Math.round(img.height * scale));
-        const canvas = document.createElement('canvas');
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return reject(new Error('Canvas unavailable'));
-        ctx.drawImage(img, 0, 0, w, h);
-        resolve(canvas.toDataURL('image/jpeg', 0.72));
-      };
-      img.onerror = () => reject(new Error('Invalid image file'));
-      img.src = String(reader.result);
-    };
-    reader.onerror = () => reject(new Error('Failed to read image'));
-    reader.readAsDataURL(file);
-  });
-}
-
 export const SWMViewSky = (() => {
   let centerAz = null;
-  let horizonProfile = _loadHorizonProfile();
-  let horizonPhoto = _loadHorizonPhoto();
+  let horizonProfile = loadHorizonProfile();
+  let horizonPhoto = loadHorizonPhoto();
   let showConstellations = safeStorage.get(STORAGE_KEY_CONSTELLATIONS) !== '0';
   let editorOpen = false;
   let importStatusMsg = '';
   let lastRenderState = null;
   let boundContainer = null;
-  let isPainting = false;
-  let lastPaintBin = null;
 
   function _saveAzimuth(az) {
-    centerAz = wrap360(az);
-    safeStorage.set(STORAGE_KEY_AZ, centerAz);
-  }
-
-  function _saveHorizon(profile) {
-    horizonProfile = profile;
-    safeStorage.setJson(STORAGE_KEY_HORIZON, profile);
-  }
-
-  function _savePhoto(photo) {
-    horizonPhoto = photo;
-    if (photo) safeStorage.setJson(STORAGE_KEY_PHOTO, photo);
-    else safeStorage.remove(STORAGE_KEY_PHOTO);
+    centerAz = saveAzimuth(az);
   }
 
   function _rerender() {
     if (!lastRenderState) return;
     renderSkyPanoramaCard(lastRenderState.now, lastRenderState.userLocation, lastRenderState.options);
-  }
-
-  function _eventToSkyCoords(svgEl, evt) {
-    const rect = svgEl.getBoundingClientRect();
-    const w = rect.width || SVG_W;
-    const h = rect.height || SVG_H;
-    const svgX = ((evt.clientX - rect.left) / w) * SVG_W;
-    const svgY = ((evt.clientY - rect.top) / h) * SVG_H;
-    const fracX = Math.max(0, Math.min(1, (svgX - PAD_X) / PLOT_W));
-    const az = wrap360((centerAz ?? 180) - 90 + fracX * FOV_DEG);
-    const alt = Math.max(0, Math.min(75, Math.round(((HORIZON_Y - svgY) / PLOT_H) * 90)));
-    const binIdx = Math.round(az / 5) % HORIZON_BIN_COUNT;
-    return { az, alt, binIdx };
-  }
-
-  function _updateCursorReadout(az, alt) {
-    const readout = document.getElementById('sky-cursor-readout');
-    if (readout) {
-      readout.textContent = `Az ${Math.round(az)}° ${azimuthToCardinal(az)} • Alt ${alt}°`;
-    }
-  }
-
-  function _paintFromPointerEvent(svgEl, evt) {
-    if (!editorOpen || !svgEl) return;
-    const { az, alt, binIdx } = _eventToSkyCoords(svgEl, evt);
-    _updateCursorReadout(az, alt);
-
-    const nextBins = [...horizonProfile.bins];
-    if (lastPaintBin !== null && lastPaintBin !== binIdx) {
-      const diff = wrapSigned180((binIdx - lastPaintBin) * 5) / 5;
-      const steps = Math.min(20, Math.abs(Math.round(diff)));
-      const dir = diff >= 0 ? 1 : -1;
-      const startAlt = nextBins[lastPaintBin];
-      for (let s = 1; s <= steps; s++) {
-        const b = (lastPaintBin + dir * s + HORIZON_BIN_COUNT) % HORIZON_BIN_COUNT;
-        nextBins[b] = Math.round(startAlt + (alt - startAlt) * (s / steps));
-      }
-    } else {
-      nextBins[binIdx] = alt;
-    }
-
-    lastPaintBin = binIdx;
-    horizonProfile = { presetId: 'custom', bins: nextBins };
-
-    const { ridgePath, fillPath } = _buildHorizonPaths(nextBins, centerAz);
-    document.getElementById('sky-horizon-mask-path')?.setAttribute('d', fillPath);
-    document.getElementById('sky-horizon-ridge-path')?.setAttribute('d', ridgePath);
   }
 
   function _ensureListeners(container) {
@@ -354,151 +143,37 @@ export const SWMViewSky = (() => {
         editorOpen = !editorOpen;
         importStatusMsg = '';
         _rerender();
-        return;
-      }
-      const presetBtn = e.target.closest('[data-horizon-preset]');
-      if (presetBtn) {
-        const pid = presetBtn.getAttribute('data-horizon-preset');
-        const p = HORIZON_PRESETS[pid];
-        if (p) {
-          _saveHorizon({ presetId: p.id, bins: [...p.bins] });
-          importStatusMsg = `Applied "${p.label}".`;
-          _rerender();
-        }
-        return;
-      }
-      if (e.target.closest('[data-sky-action="clear-photo"]')) {
-        _savePhoto(null);
-        importStatusMsg = 'Background panorama photo cleared.';
-        _rerender();
-        return;
-      }
-      if (e.target.closest('[data-sky-action="export-horizon"]')) {
-        const payload = JSON.stringify({ version: 1, ...horizonProfile }, null, 2);
-        const blob = new Blob([payload], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'swm-horizon-profile.json';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
       }
     });
 
-    container.addEventListener('input', (e) => {
-      if (e.target.id === 'sky-photo-opacity') {
-        const base = horizonPhoto || lastRenderState?.options?.photoOverride;
-        if (!base) return;
-        const nextOpacity = parseFloat(e.target.value);
-        const nextPhoto = { ...base, opacity: nextOpacity };
+    bindSkyEditorListeners(container, {
+      geom: { SVG_W, SVG_H, PAD_X, PLOT_W, HORIZON_Y, PLOT_H, FOV_DEG },
+      isEditorOpen: () => editorOpen,
+      getCenterAz: () => centerAz,
+      getHorizonProfile: () => horizonProfile,
+      setHorizonProfile: (next, persist) => {
+        horizonProfile = persist ? saveHorizonProfile(next) : next;
+      },
+      getHorizonPhoto: () => horizonPhoto,
+      setHorizonPhoto: (next, persist) => {
+        horizonPhoto = persist ? saveHorizonPhoto(next) : next;
+      },
+      getPhotoOverride: () => lastRenderState?.options?.photoOverride || null,
+      setPhotoOverride: (next) => {
         if (lastRenderState?.options?.photoOverride) {
-          lastRenderState.options.photoOverride = nextPhoto;
+          lastRenderState.options.photoOverride = next;
         }
-        horizonPhoto = nextPhoto;
-        const factor = parseFloat(document.getElementById('sky-photo-layer')?.dataset.opacityFactor) || 1;
-        const effectiveOp = (nextOpacity * factor).toFixed(3);
-        document.querySelectorAll('.sky-bg-photo-tile').forEach((el) => {
-          el.setAttribute('opacity', effectiveOp);
-        });
-        const labelSpan = document.getElementById('sky-photo-opacity-val');
-        if (labelSpan) labelSpan.textContent = `${Math.round(nextOpacity * 100)}%`;
-      } else if (e.target.id === 'sky-photo-offset') {
-        const base = horizonPhoto || lastRenderState?.options?.photoOverride;
-        if (!base) return;
-        const nextPhoto = { ...base, offsetDeg: parseFloat(e.target.value) || 0 };
-        if (lastRenderState?.options?.photoOverride) {
-          lastRenderState.options.photoOverride = nextPhoto;
-        }
-        _savePhoto(nextPhoto);
-        _rerender();
-      }
+      },
+      setImportStatus: (msg) => {
+        importStatusMsg = msg;
+      },
+      onHorizonPreview: (nextBins) => {
+        const { ridgePath, fillPath } = _buildHorizonPaths(nextBins, centerAz);
+        document.getElementById('sky-horizon-mask-path')?.setAttribute('d', fillPath);
+        document.getElementById('sky-horizon-ridge-path')?.setAttribute('d', ridgePath);
+      },
+      rerender: _rerender,
     });
-
-    container.addEventListener('change', async (e) => {
-      if (e.target.id === 'sky-photo-opacity' || e.target.id === 'sky-photo-offset') {
-        if (horizonPhoto) _savePhoto(horizonPhoto);
-        return;
-      }
-      if (e.target.id === 'sky-photo-auto-lighting') {
-        const base = horizonPhoto || lastRenderState?.options?.photoOverride;
-        if (!base) return;
-        const nextPhoto = { ...base, autoLighting: Boolean(e.target.checked) };
-        if (lastRenderState?.options?.photoOverride) {
-          lastRenderState.options.photoOverride = nextPhoto;
-        }
-        _savePhoto(nextPhoto);
-        _rerender();
-        return;
-      }
-      if (e.target.id === 'input-sky-photo') {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        try {
-          const dataUrl = await _downscaleImageFile(file);
-          _savePhoto({
-            dataUrl,
-            opacity: horizonPhoto?.opacity ?? 0.45,
-            offsetDeg: horizonPhoto?.offsetDeg ?? 0,
-            autoLighting: horizonPhoto?.autoLighting ?? true,
-          });
-          importStatusMsg = 'Custom horizon panorama image loaded.';
-        } catch (err) {
-          importStatusMsg = `Image load failed: ${err.message}`;
-        }
-        e.target.value = '';
-        _rerender();
-        return;
-      }
-      if (e.target.id === 'input-horizon-import') {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        const txt = await file.text();
-        const bins = parseHorizonProfileText(txt);
-        if (bins) {
-          _saveHorizon({ presetId: 'custom', bins });
-          importStatusMsg = 'Horizon profile imported successfully.';
-        } else {
-          importStatusMsg = 'Could not parse horizon file (expected JSON bins or "azimuth altitude" columns).';
-        }
-        e.target.value = '';
-        _rerender();
-      }
-    });
-
-    container.addEventListener('pointerdown', (e) => {
-      if (!editorOpen) return;
-      const svg = e.target.closest('#sky-panorama-svg');
-      if (!svg) return;
-      isPainting = true;
-      lastPaintBin = null;
-      _paintFromPointerEvent(svg, e);
-    });
-
-    container.addEventListener('pointermove', (e) => {
-      if (!editorOpen) return;
-      const svg = e.target.closest('#sky-panorama-svg') || document.getElementById('sky-panorama-svg');
-      if (!svg) return;
-      if (isPainting) {
-        _paintFromPointerEvent(svg, e);
-      } else if (e.target.closest('#sky-panorama-svg')) {
-        const { az, alt } = _eventToSkyCoords(svg, e);
-        _updateCursorReadout(az, alt);
-      }
-    });
-
-    const stopPaint = () => {
-      const readout = document.getElementById('sky-cursor-readout');
-      if (readout && !isPainting) readout.textContent = '';
-      if (!isPainting) return;
-      isPainting = false;
-      lastPaintBin = null;
-      _saveHorizon(horizonProfile);
-      _rerender();
-    };
-    container.addEventListener('pointerup', stopPaint);
-    container.addEventListener('pointerleave', stopPaint);
 
     boundContainer = container;
   }
@@ -511,7 +186,7 @@ export const SWMViewSky = (() => {
     lastRenderState = { now, userLocation, options };
 
     if (centerAz === null) {
-      centerAz = _loadSavedAzimuth(userLocation);
+      centerAz = loadSavedAzimuth(userLocation);
     }
 
     const { isSimulationMode = false, timezone = 'UTC', aurora = null } = options;
@@ -547,22 +222,12 @@ export const SWMViewSky = (() => {
       .join('');
 
     // Background panorama photo tiled seamlessly across the 0/360 boundary
-    let photoSvgHtml = '';
-    if (activePhoto?.dataUrl) {
-      const fullW = PLOT_W * 2;
-      const viewStartAz = centerAz - 90;
-      let xStart = PAD_X + ((wrap360(activePhoto.offsetDeg - viewStartAz) - 360) / FOV_DEG) * PLOT_W;
-      while (xStart > PAD_X) xStart -= fullW;
-      const tileOp = (activePhoto.opacity * photoLighting.opacityFactor).toFixed(3);
-      const tiles = [xStart, xStart + fullW]
-        .map(
-          (tx) =>
-            `<image class="sky-bg-photo-tile" href="${escapeHtml(activePhoto.dataUrl)}" x="${tx.toFixed(1)}" y="${TOP_Y}" width="${fullW}" height="${PLOT_H}" preserveAspectRatio="none" opacity="${tileOp}" />`
-        )
-        .join('');
-      const maskAttr = photoLighting.skyTopOpacity < 0.99 ? ' mask="url(#skyPhotoNightMask)"' : '';
-      photoSvgHtml = `<g id="sky-photo-layer" data-lighting-mode="${escapeHtml(photoLighting.mode)}" data-opacity-factor="${photoLighting.opacityFactor.toFixed(3)}"${maskAttr} style="filter:${escapeHtml(photoLighting.filterCss)};">${tiles}</g>`;
-    }
+    const photoSvgHtml = buildPhotoLayerSvg({
+      activePhoto,
+      centerAz,
+      photoLighting,
+      geom: { PAD_X, TOP_Y, PLOT_W, PLOT_H, FOV_DEG },
+    });
 
     // Ecliptic path inside FOV
     const eclipticSegs = [];
@@ -719,64 +384,14 @@ export const SWMViewSky = (() => {
         : '<span class="text-xs text-gray-400 italic">No Sun, Moon, or planets currently above 0° horizon from this location.</span>';
 
     // Collapsible Horizon Editor Drawer
-    const editorDrawerHtml = editorOpen
-      ? `
-      <div class="mb-3 p-3 rounded-lg bg-gray-950/80 border border-amber-700/60 space-y-2.5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <span class="text-[10px] font-mono uppercase text-amber-300 font-bold mr-1">Horizon Mask:</span>
-            ${Object.values(HORIZON_PRESETS)
-              .map((p) => {
-                const active = horizonProfile.presetId === p.id;
-                const cls = active
-                  ? 'bg-amber-600 text-white border-amber-500'
-                  : 'bg-gray-800 hover:bg-gray-700 text-gray-300 border-gray-600';
-                return `<button type="button" data-horizon-preset="${escapeHtml(p.id)}" class="px-2 py-1 rounded text-[11px] border ${cls}">${escapeHtml(p.label)}</button>`;
-              })
-              .join('')}
-          </div>
-          <div class="flex items-center gap-2 flex-wrap">
-            <label class="px-2 py-1 rounded text-[11px] bg-gray-800 hover:bg-gray-700 text-blue-300 border border-gray-600 cursor-pointer">
-              Upload Photo
-              <input id="input-sky-photo" type="file" accept="image/*" class="hidden">
-            </label>
-            ${activePhoto ? '<button type="button" data-sky-action="clear-photo" class="px-2 py-1 rounded text-[11px] bg-gray-800 hover:bg-red-900/50 text-red-300 border border-gray-600">Clear Photo</button>' : ''}
-            <label class="px-2 py-1 rounded text-[11px] bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-600 cursor-pointer">
-              Import (.txt/.json)
-              <input id="input-horizon-import" type="file" accept=".txt,.json,text/plain,application/json" class="hidden">
-            </label>
-            <button type="button" data-sky-action="export-horizon" class="px-2 py-1 rounded text-[11px] bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-600">Export JSON</button>
-          </div>
-        </div>
-        ${
-          activePhoto
-            ? `
-        <div class="flex flex-wrap items-center gap-4 text-[11px] text-gray-300 pt-1">
-          <label class="flex items-center gap-2">
-            <span>Photo Azimuth Offset (${Math.round(activePhoto.offsetDeg)}°):</span>
-            <input id="sky-photo-offset" type="range" min="-180" max="180" step="5" value="${activePhoto.offsetDeg}" class="accent-amber-400">
-          </label>
-          <label class="flex items-center gap-2">
-            <span>Opacity (<span id="sky-photo-opacity-val">${Math.round(activePhoto.opacity * 100)}%</span>):</span>
-            <input id="sky-photo-opacity" type="range" min="0.15" max="0.85" step="0.05" value="${activePhoto.opacity}" class="accent-amber-400">
-          </label>
-          <label class="flex items-center gap-1.5 cursor-pointer" title="Automatically dim, grade, and fade sky photo by solar/lunar lighting">
-            <input id="sky-photo-auto-lighting" type="checkbox" ${autoLightingEnabled ? 'checked' : ''} class="accent-amber-400">
-            <span>Auto Day/Night</span>
-            <span class="px-1.5 py-0.5 rounded bg-gray-900 border border-gray-700 font-mono text-[10px] text-cyan-300">${escapeHtml({ day: 'Day', twilight: 'Twilight', moonlit: 'Moonlit', night: 'Night', manual: 'Raw' }[photoLighting.mode] || 'Auto')}</span>
-          </label>
-        </div>`
-            : ''
-        }
-        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-          <span class="text-amber-200/90">Click or drag directly on the sky chart below to paint tree &amp; building heights around 360°.</span>
-          <div class="flex items-center gap-3">
-            <span id="sky-cursor-readout" class="font-mono text-amber-300 text-[11px]"></span>
-            <span class="text-blue-300 font-mono">${escapeHtml(importStatusMsg)}</span>
-          </div>
-        </div>
-      </div>`
-      : '';
+    const editorDrawerHtml = buildEditorDrawerHtml({
+      editorOpen,
+      horizonProfile,
+      activePhoto,
+      autoLightingEnabled,
+      photoLighting,
+      importStatusMsg,
+    });
 
     const headingCardinal = azimuthToCardinal(centerAz);
 

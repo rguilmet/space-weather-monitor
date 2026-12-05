@@ -37,7 +37,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run full verification suite (tests, build, secrets, docs)
+      - name: Run full verification suite (lint, tests, build, secrets, docs)
         run: npm run verify
 
       - name: Upload GitHub Pages artifact

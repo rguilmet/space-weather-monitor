@@ -21,6 +21,7 @@ function runNpm(label, scriptArgs) {
   return runStep(label, 'npm', scriptArgs);
 }
 
+runNpm('ESLint Static Analysis', ['run', 'lint']);
 runNpm('Vitest Unit & DOM Tests', ['test']);
 runNpm('Vite Production Build', ['run', 'build']);
 
@@ -42,4 +43,4 @@ if (docRes.error) {
   process.exit(1);
 }
 
-console.log('\n[VERIFY PASS] All tests, build, secret scan, and doc link checks succeeded.');
+console.log('\n[VERIFY PASS] All lint, tests, build, secret scan, and doc link checks succeeded.');

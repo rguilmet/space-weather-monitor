@@ -172,7 +172,6 @@ function _drawRadarGuides(svgId, isMeridional, bowShockX, windSpeed) {
   const sunX = GEO.SUN_X;
   const earthX = GEO.EARTH_X;
   const centerY = isMeridional ? GEO.MERIDIONAL_CENTER_Y : GEO.ECLIPTIC_CENTER_Y;
-  const viewH = centerY * 2;
   const ref = isMeridional
     ? document.getElementById('magnetotail-meridional')
     : document.getElementById('magnetotail-ecliptic');

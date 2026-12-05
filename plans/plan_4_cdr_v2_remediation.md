@@ -1,6 +1,6 @@
 # Plan 4: CDR `v2.0.0` Remediation & Sky Truth Enhancements
 
-**Status:** Waves A–C Complete (`v8.15.0`) • Wave D Planned  
+**Status:** Complete (`v8.16.0`)  
 **Source Audit:** [`../doc/critical_design_review_v2.md`](../doc/critical_design_review_v2.md) (`v2.0.0`)  
 **Baseline:** `main @ 334af47` (`v8.12.0`)
 
@@ -35,6 +35,11 @@
 - **2-Hour Manual `"Report Local Sky"` Override (`src/views/swm-view-weather.js`, `src/main.js`, `src/config/swm-config.js`):** Added `Report Sky` inline preset picker (`Clear`, `Partly`, `Cloudy`, `Precip`, `Auto`) persisted in `swm_manual_sky_v1` with 2-hour TTL auto-expiry and highest verdict precedence.
 - **Tactical HUD, CSP, SW & Verification:** Surfaced manual reports and diverging METAR alerts on the Tactical HUD sky pill (`swm-view-telemetry.js`), added `api.weather.gov` to CSP `connect-src` (`index.html`) and `API_HOSTS` (`public/sw.js`), and added `8` unit/DOM tests in `tests/plan4-wave-c.test.js`.
 
-### Wave D — Structural Refactor *(Planned)*
+### Wave D (`v8.16.0`) — Structural Refactor & ESLint Gate ✅ Complete
 
-- Split `src/views/swm-view-telemetry.js` (`868` LOC → extract HUD module) and `src/views/swm-view-sky.js` (`865` LOC → extract editor/photo module); add ESLint to `npm run verify`.
+- **View Module Splits (`< 500` LOC each, 100% Backwards-Compatible):**
+  - Extracted `src/views/swm-view-hud.js` (`443` LOC) from `src/views/swm-view-telemetry.js` (`450` LOC) with re-exports preserving every caller contract.
+  - Extracted `src/views/swm-view-sky-editor.js` (`476` LOC) from `src/views/swm-view-sky.js` (`479` LOC), relocating editor state storage, wrapped horizon bin interpolation, photo lighting/downscale, and editor listener bindings cleanly.
+  - Registered `hud-view` and `sky-editor-view` in `src/config/swm-config.js` `MODULE_MANIFEST` (`32` total entries at `APP_VERSION`).
+- **ESLint 9 Static Analysis Gate (`eslint.config.js`, `scripts/verify.mjs`, `.github/workflows/ci.yml`):** Installed `eslint@^9`, `@eslint/js@^9`, and `globals`; added flat config enforcing classic `sourceType: 'script'` on `public/sw.js`; wired `npm run lint` into `npm run verify` and CI; resolved pre-existing `cme-view.js` (`viewH`) and `swm-model-sky.js` (`upper`) lint findings (`0` errors, `0` warnings).
+- **Regression Coverage:** Added `tests/plan4-wave-d.test.js` (`3` tests verifying identity re-exports, wrapped horizon bin painting, photo/editor helpers, `< 550`-LOC structural bounds, and ESLint config/script wiring).

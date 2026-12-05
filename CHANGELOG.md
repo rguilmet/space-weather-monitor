@@ -4,6 +4,17 @@ All notable changes to **Space Weather Monitor (SWM)** will be documented in thi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.16.0] - 2026-12-05
+
+### Added
+- **Plan 4 Wave D — Structural View Splits & ESLint 9 Gate:**
+  - Extracted [`src/views/swm-view-hud.js`](src/views/swm-view-hud.js) (`443` LOC) from [`src/views/swm-view-telemetry.js`](src/views/swm-view-telemetry.js) (`450` LOC) and [`src/views/swm-view-sky-editor.js`](src/views/swm-view-sky-editor.js) (`476` LOC) from [`src/views/swm-view-sky.js`](src/views/swm-view-sky.js) (`479` LOC) with 100% backwards-compatible re-exports.
+  - Installed **ESLint 9** (`eslint`, `@eslint/js`, `globals`), added [`eslint.config.js`](eslint.config.js) (`sourceType: 'script'` enforced for `public/sw.js`), added `"lint": "eslint ."` to `package.json`, and wired `ESLint Static Analysis` first inside `scripts/verify.mjs` and CI.
+  - Registered `hud-view` and `sky-editor-view` in `MODULE_MANIFEST` (`32` entries) and added `tests/plan4-wave-d.test.js` (`3` structural/export tests).
+
+### Fixed
+- **Static Analysis Hygiene (`src/views/cme-view.js`, `src/models/swm-model-sky.js`):** Removed unused `viewH` local in `_drawRadarGuides()` and switched `upper` to `const` in `parseHorizonProfileText()`, bringing ESLint to `0` errors and `0` warnings.
+
 ## [8.15.0] - 2026-12-05
 
 ### Added

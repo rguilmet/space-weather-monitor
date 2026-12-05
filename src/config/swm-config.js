@@ -2,7 +2,7 @@
  * Central configuration, endpoints, visual vocabulary, and physics profiles.
  */
 
-export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'v8.15.0';
+export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'v8.16.0';
 export const APP_BUILD_DT = typeof __APP_BUILD_DT__ !== 'undefined' ? __APP_BUILD_DT__ : '2026-12-05T09:00:00-05:00';
 
 export const MODULE_MANIFEST = [
@@ -26,10 +26,12 @@ export const MODULE_MANIFEST = [
   { key: 'sky-model', file: 'src/models/swm-model-sky.js', version: APP_VERSION },
   { key: 'star-catalog', file: 'src/models/swm-star-catalog.js', version: APP_VERSION },
   { key: 'swm-telemetry', file: 'src/views/swm-view-telemetry.js', version: APP_VERSION },
+  { key: 'hud-view', file: 'src/views/swm-view-hud.js', version: APP_VERSION },
   { key: 'aurora-view', file: 'src/views/swm-view-aurora.js', version: APP_VERSION },
   { key: 'swm-astro', file: 'src/views/swm-view-astro.js', version: APP_VERSION },
   { key: 'astro-events-view', file: 'src/views/swm-view-astro-events.js', version: APP_VERSION },
   { key: 'sky-view', file: 'src/views/swm-view-sky.js', version: APP_VERSION },
+  { key: 'sky-editor-view', file: 'src/views/swm-view-sky-editor.js', version: APP_VERSION },
   { key: 'swm-weather', file: 'src/views/swm-view-weather.js', version: APP_VERSION },
   { key: 'swm-scope', file: 'src/views/swm-view-scope.js', version: APP_VERSION },
   { key: 'cme-view', file: 'src/views/cme-view.js', version: APP_VERSION },

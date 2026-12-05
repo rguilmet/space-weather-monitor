@@ -30,11 +30,12 @@ $env:Path = 'C:\Program Files\nodejs;' + $env:Path
 npm run verify
 ```
 
-Confirm all four gates pass in stdout/stderr:
-1. **Vitest Unit & DOM Tests:** All test files pass with zero `safeStorage` stderr spam (`tests/setup.js`).
-2. **Vite Production Build:** Clean bundle (`dist/`), zero build errors, `dist/sw.js` stamped to `swm-vX.Y.Z`.
-3. **Secrets & Privacy Scan (`scripts/check_secrets.py`):** `[PASS] No secrets or private data violations detected.`
-4. **Documentation Link Check (`scripts/verify_docs.py`):** `[PASS] All relative Markdown links resolved.`
+Confirm all five gates pass in stdout/stderr:
+1. **ESLint Static Analysis (`eslint.config.js`):** `0` errors (`eslint .`), verifying classic `script` mode for `public/sw.js`.
+2. **Vitest Unit & DOM Tests:** All test files pass with zero `safeStorage` stderr spam (`tests/setup.js`).
+3. **Vite Production Build:** Clean bundle (`dist/`), zero build errors, `dist/sw.js` stamped to `swm-vX.Y.Z`.
+4. **Secrets & Privacy Scan (`scripts/check_secrets.py`):** `[PASS] No secrets or private data violations detected.`
+5. **Documentation Link Check (`scripts/verify_docs.py`):** `[PASS] All relative Markdown links resolved.`
 
 If `npm run verify` fails twice on the same issue or reveals an unexpected architectural conflict, halt iterative patching and escalate to Plan Mode (`enter_plan_mode`).
 
