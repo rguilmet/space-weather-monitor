@@ -8,7 +8,7 @@ import { CMEModel } from '../src/models/cme-model.js';
 import { generateScenarioTape, parseSolarWindPayload } from '../src/models/swm-model.js';
 import { extractOvationProbability, parseHpiText } from '../src/models/swm-model-aurora.js';
 import { computeSkyWatchEvents } from '../src/models/swm-model-astro-events.js';
-import { SWMViewAstro } from '../src/views/swm-view-astro.js';
+import { SWMViewAstro, buildCelestialArcGeometry } from '../src/views/swm-view-astro.js';
 import { SWMViewChrome } from '../src/views/swm-view-chrome.js';
 import { SWMViewScope } from '../src/views/swm-view-scope.js';
 import { computeFlareDialCoords, downsampleMinMax } from '../src/views/swm-view-telemetry.js';
@@ -419,5 +419,58 @@ describe('v8.2.0 Card Reordering, Section Grouping & 3x3/2x2 Grid Balance', () =
     const lastGridDown = listEl.querySelector(`[data-card-move="${gridCards[gridCards.length - 1].id}"][data-delta="1"]`);
     expect(firstGridUp.disabled).toBe(true);
     expect(lastGridDown.disabled).toBe(true);
+  });
+});
+
+describe('v8.2.1 Real Celestial Diurnal Arcs', () => {
+  it('buildCelestialArcGeometry models lower winter sun vs higher summer sun and places nighttime sun below horizon', () => {
+    const loc = { latitude: 45, longitude: -75 };
+    const winter = buildCelestialArcGeometry('sun', new Date('2026-12-21T17:00:00Z'), loc);
+    const summer = buildCelestialArcGeometry('sun', new Date('2026-06-21T17:00:00Z'), loc);
+
+    expect(winter.peakAltDeg).toBeGreaterThan(19);
+    expect(winter.peakAltDeg).toBeLessThan(24);
+    expect(summer.peakAltDeg).toBeGreaterThan(66);
+    expect(summer.peakAltDeg).toBeLessThan(71);
+    expect(winter.peakY).toBeGreaterThan(summer.peakY);
+    expect(winter.abovePath).toContain('M ');
+    expect(winter.belowPath).toContain('M ');
+    expect(winter.abovePath).not.toContain('A 48 48');
+
+    const nightSun = buildCelestialArcGeometry('sun', new Date('2026-12-05T05:00:00Z'), loc);
+    expect(nightSun.nowAltDeg).toBeLessThan(0);
+    expect(nightSun.nowY).toBeGreaterThan(nightSun.horizonY);
+
+    const moon = buildCelestialArcGeometry('moon', new Date('2026-12-05T14:00:00Z'), loc);
+    expect(Number.isFinite(moon.nowX)).toBe(true);
+    expect(Number.isFinite(moon.nowY)).toBe(true);
+    expect(Number.isFinite(moon.peakAltDeg)).toBe(true);
+    expect(Boolean(moon.abovePath || moon.belowPath)).toBe(true);
+  });
+
+  it('SWMViewAstro renders the 260x115 real-arc SVG without fixed A 48 48 semicircles', () => {
+    document.body.innerHTML = '<div id="sun-container"></div><div id="moon-container"></div>';
+    const data = {
+      celestial: {
+        sunAltitude: 18.2,
+        moonAltitude: -12.4,
+        moonIllumination: 0.35,
+        moonPhaseName: 'Waning Crescent',
+        moonPhaseIcon: '🌘',
+        times: {},
+      },
+    };
+    const now = new Date('2026-12-05T15:00:00Z');
+    SWMViewAstro.renderSunCard(data, 'live', now, { userLocation: { latitude: 45, longitude: -75 } });
+    SWMViewAstro.renderMoonCard(data, 'live', now, { userLocation: { latitude: 45, longitude: -75 } });
+
+    const sunHtml = document.getElementById('sun-container').innerHTML;
+    const moonHtml = document.getElementById('moon-container').innerHTML;
+    expect(sunHtml).toContain('viewBox="0 0 260 115"');
+    expect(moonHtml).toContain('viewBox="0 0 260 115"');
+    expect(sunHtml).not.toContain('A 48 48');
+    expect(moonHtml).not.toContain('A 48 48');
+    expect(sunHtml).toContain('>S</text>');
+    expect(moonHtml).toContain('>S</text>');
   });
 });

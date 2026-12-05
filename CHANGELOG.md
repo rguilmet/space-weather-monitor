@@ -4,6 +4,15 @@ All notable changes to **Space Weather Monitor (SWM)** will be documented in thi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.2.1] - 2026-12-05
+
+### Changed
+- **Real Astronomical Diurnal Sky Arcs (`src/views/swm-view-astro.js`, `src/styles/main.css`):** Replaced the fixed `A 48 48` semicircles on the Sun and Moon cards with real SunCalc-computed diurnal elevation paths (`buildCelestialArcGeometry`) centered on solar noon / lunar transit:
+  - Scales true seasonal elevation (`0°`–`90°` above horizon, `-90°`–`0°` below horizon) with subtle `30°`/`60°` elevation guides and peak altitude annotation.
+  - Splits paths cleanly at exact horizon crossings with a soft gradient glow above the horizon and a dashed arc below the horizon.
+  - Positions the Sun/Moon indicator smoothly along its actual below- or above-horizon elevation instead of pinning nighttime markers near the horizon.
+- **Regression Coverage (`tests/phase3-physics-and-cards.test.js`):** Added tests for winter vs summer Sun elevation, below-horizon nighttime placement, Moon diurnal geometry, and rendered `viewBox="0 0 260 115"` SVGs.
+
 ## [8.2.0] - 2026-12-05
 
 ### Added
