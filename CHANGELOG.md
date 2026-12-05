@@ -4,6 +4,18 @@ All notable changes to **Space Weather Monitor (SWM)** will be documented in thi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.3.0] - 2026-12-05
+
+### Added
+- **Full-Width Sky Panorama Card (`src/models/swm-model-sky.js`, `src/views/swm-view-sky.js`, `#panorama-section`, `sky-panorama`):**
+  - Client-side JPL Standish J2000–2050 planetary ephemeris (`Mercury` through `Neptune`), ~52 J2000 bright stars, constellation lines (Orion, Big Dipper, Cassiopeia, Summer Triangle, Southern Cross), ecliptic arc, Sun, and Moon projected onto an interactive 180° azimuth panorama (`viewBox="0 0 900 260"`).
+  - Interactive compass direction controls (`N`, `E`, `S`, `W`), `◀` / `▶` (`±30°`) panning, click-to-pan visible planet badges (`CLEAR` vs `OBSTRUCTED`), and persisted viewing heading (`swm_sky_azimuth`).
+  - **Custom Local Horizon Obstruction Editor:** Preset masks (`Open 0°`, `Suburban`, `Backyard`), click/drag painting directly on the 360° horizon silhouette (`72` × 5° bins persisted in `swm_horizon_profile_v1`), Stellarium `.txt` / JSON horizon import/export, and optional downscaled local panoramic background photo upload (`swm_horizon_photo_v1`) with azimuth offset & opacity sliders.
+
+### Changed
+- **Sun & Moon Card Height Utilization & Header Peak Pill (`src/views/swm-view-astro.js`, `src/styles/main.css`):** Expanded the astronomical SVG canvas to `420x155` inside a `195px` container with dynamic seasonal vertical scaling (`45°`–`90°`) so low winter arcs fill the available space, and moved `Peak <deg>°` out of the SVG into the right side of the card header to prevent overlapping altitude labels.
+- **Registry Section Support (`src/core/card-registry.js`):** Added dedicated non-reorderable `panorama` section (`Full-Width Observatory Banner (1 per row)`) toggling `#panorama-section` visibility cleanly.
+
 ## [8.2.1] - 2026-12-05
 
 ### Changed

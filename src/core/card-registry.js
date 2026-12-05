@@ -9,12 +9,13 @@ export const CARD_CATEGORIES = [
   { id: 'ai-brief', label: 'AI Sky Brief (Planned)' },
 ];
 
-export const SECTION_ORDER = ['hero', 'grid', 'astro'];
+export const SECTION_ORDER = ['hero', 'grid', 'astro', 'panorama'];
 
 export const CARD_SECTIONS = [
   { id: 'hero', label: 'Hero Flight Deck (Visibility Only)', reorderable: false },
   { id: 'grid', label: 'Space Weather Telemetry Grid (3 per row)', reorderable: true },
   { id: 'astro', label: 'Wide Celestial & Local Row (2 per row)', reorderable: true },
+  { id: 'panorama', label: 'Full-Width Observatory Banner (1 per row)', reorderable: false },
 ];
 
 export const DEFAULT_CARDS = [
@@ -34,6 +35,7 @@ export const DEFAULT_CARDS = [
   { id: 'moon', title: 'Moon Data (Phase & Interference)', category: 'astro', section: 'astro', defaultEnabled: true },
   { id: 'local-weather', title: 'Local Conditions (Weather)', category: 'local-weather', section: 'astro', defaultEnabled: true },
   { id: 'sky-watch', title: 'Sky Watch (Meteor Showers & Dark Windows)', category: 'astro', section: 'astro', defaultEnabled: true },
+  { id: 'sky-panorama', title: 'Sky Panorama (Planets, Stars & Horizon)', category: 'astro', section: 'panorama', defaultEnabled: true },
 ];
 
 const CARD_META_MAP = new Map(DEFAULT_CARDS.map((c) => [c.id, c]));
@@ -53,7 +55,7 @@ export const LAYOUT_PRESETS = {
   'local-sky': {
     id: 'local-sky',
     label: 'Local Sky & PWS Foundation',
-    enabled: ['tactical-hud', 'kp', 'solar-cycle', 'aurora-power', 'sun', 'moon', 'local-weather', 'sky-watch'],
+    enabled: ['tactical-hud', 'kp', 'solar-cycle', 'aurora-power', 'sun', 'moon', 'local-weather', 'sky-watch', 'sky-panorama'],
   },
 };
 
@@ -79,7 +81,7 @@ function _normalizeLayout(raw) {
     : [];
 
   // Group card order strictly by section so cards never interleave or jump across sections
-  const buckets = { hero: [], grid: [], astro: [] };
+  const buckets = { hero: [], grid: [], astro: [], panorama: [] };
   const seen = new Set();
   for (const id of rawOrder) {
     if (seen.has(id)) continue;
@@ -200,7 +202,7 @@ export function createCardRegistry(storage = safeStorage) {
     const idx = layout.order.indexOf(cardId);
     if (idx === -1 || !Number.isInteger(delta) || delta === 0) return false;
     const cardMeta = CARD_META_MAP.get(cardId);
-    if (!cardMeta || cardMeta.section === 'hero') return false;
+    if (!cardMeta || cardMeta.section === 'hero' || cardMeta.section === 'panorama') return false;
 
     const sectionIds = layout.order.filter((id) => CARD_META_MAP.get(id)?.section === cardMeta.section);
     const secIdx = sectionIds.indexOf(cardId);
@@ -259,11 +261,15 @@ export function createCardRegistry(storage = safeStorage) {
       }
     });
 
-    // Keep hero left stack wrapper hidden if both tactical-hud and north-scope are disabled
+    // Keep hero left stack wrapper and full-width panorama section hidden when their cards are disabled
     const heroLeft = rootDoc.getElementById('hero-left-stack');
     if (heroLeft) {
       const showLeft = enabledSet.has('tactical-hud') || enabledSet.has('north-scope');
       heroLeft.classList.toggle('hidden', !showLeft);
+    }
+    const panoramaSection = rootDoc.getElementById('panorama-section');
+    if (panoramaSection) {
+      panoramaSection.classList.toggle('hidden', !enabledSet.has('sky-panorama'));
     }
 
     // Reorder cards cleanly within #card-grid and #astro-grid

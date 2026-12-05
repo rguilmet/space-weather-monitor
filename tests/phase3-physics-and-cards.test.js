@@ -8,9 +8,17 @@ import { CMEModel } from '../src/models/cme-model.js';
 import { generateScenarioTape, parseSolarWindPayload } from '../src/models/swm-model.js';
 import { extractOvationProbability, parseHpiText } from '../src/models/swm-model-aurora.js';
 import { computeSkyWatchEvents } from '../src/models/swm-model-astro-events.js';
+import {
+  computePlanetPositions,
+  computeSkySnapshot,
+  getHorizonAltitudeAt,
+  parseHorizonProfileText,
+  raDecToAltAz,
+} from '../src/models/swm-model-sky.js';
 import { SWMViewAstro, buildCelestialArcGeometry } from '../src/views/swm-view-astro.js';
 import { SWMViewChrome } from '../src/views/swm-view-chrome.js';
 import { SWMViewScope } from '../src/views/swm-view-scope.js';
+import { SWMViewSky } from '../src/views/swm-view-sky.js';
 import { computeFlareDialCoords, downsampleMinMax } from '../src/views/swm-view-telemetry.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -361,16 +369,20 @@ describe('v8.2.0 Card Reordering, Section Grouping & 3x3/2x2 Grid Balance', () =
     const reg = createCardRegistry(storage);
     const cards = reg.getCards();
     const sections = cards.map((c) => c.section);
-    // Sections must be strictly contiguous: hero*, grid*, astro*
+    // Sections must be strictly contiguous: hero*, grid*, astro*, panorama*
     const firstGrid = sections.indexOf('grid');
     const lastGrid = sections.lastIndexOf('grid');
     const firstAstro = sections.indexOf('astro');
+    const lastAstro = sections.lastIndexOf('astro');
+    const firstPanorama = sections.indexOf('panorama');
     expect(sections.slice(0, firstGrid).every((s) => s === 'hero')).toBe(true);
     expect(sections.slice(firstGrid, lastGrid + 1).every((s) => s === 'grid')).toBe(true);
-    expect(sections.slice(firstAstro).every((s) => s === 'astro')).toBe(true);
+    expect(sections.slice(firstAstro, lastAstro + 1).every((s) => s === 'astro')).toBe(true);
+    expect(sections.slice(firstPanorama).every((s) => s === 'panorama')).toBe(true);
 
-    // Moving a hero card is disallowed
+    // Moving hero or panorama cards is disallowed
     expect(reg.moveCard('tactical-hud', 1)).toBe(false);
+    expect(reg.moveCard('sky-panorama', -1)).toBe(false);
 
     // Adjacent move within grid shifts by exactly 1 slot without jumping into hero or astro
     const gridBefore = reg
@@ -402,6 +414,12 @@ describe('v8.2.0 Card Reordering, Section Grouping & 3x3/2x2 Grid Balance', () =
     expect(astroGrid.className).not.toContain('xl:grid-cols-3');
     const astroIds = [...astroGrid.querySelectorAll('[data-card-id]')].map((el) => el.getAttribute('data-card-id'));
     expect(astroIds).toEqual(['sun', 'moon', 'local-weather', 'sky-watch']);
+
+    const panoramaSection = doc.getElementById('panorama-section');
+    const panoramaCard = doc.getElementById('sky-panorama-container');
+    expect(panoramaSection).not.toBeNull();
+    expect(panoramaCard.getAttribute('data-card-id')).toBe('sky-panorama');
+    expect(panoramaCard.className).toContain('w-full');
   });
 
   it('SWMViewChrome.renderCardsManager renders section headers and boundary-disables move buttons cleanly', () => {
@@ -410,9 +428,10 @@ describe('v8.2.0 Card Reordering, Section Grouping & 3x3/2x2 Grid Balance', () =
     SWMViewChrome.renderCardsManager(reg);
 
     const listEl = document.getElementById('cards-manager-list');
-    expect(listEl.querySelectorAll('[data-card-section]').length).toBe(3);
-    // Hero cards must not have move buttons
+    expect(listEl.querySelectorAll('[data-card-section]').length).toBe(4);
+    // Hero and panorama cards must not have move buttons
     expect(listEl.querySelector('[data-card-move="tactical-hud"]')).toBeNull();
+    expect(listEl.querySelector('[data-card-move="sky-panorama"]')).toBeNull();
 
     const gridCards = reg.getCards().filter((c) => c.section === 'grid');
     const firstGridUp = listEl.querySelector(`[data-card-move="${gridCards[0].id}"][data-delta="-1"]`);
@@ -432,6 +451,8 @@ describe('v8.2.1 Real Celestial Diurnal Arcs', () => {
     expect(winter.peakAltDeg).toBeLessThan(24);
     expect(summer.peakAltDeg).toBeGreaterThan(66);
     expect(summer.peakAltDeg).toBeLessThan(71);
+    expect(winter.maxScaleDeg).toBe(45);
+    expect(summer.maxScaleDeg).toBe(90);
     expect(winter.peakY).toBeGreaterThan(summer.peakY);
     expect(winter.abovePath).toContain('M ');
     expect(winter.belowPath).toContain('M ');
@@ -448,12 +469,12 @@ describe('v8.2.1 Real Celestial Diurnal Arcs', () => {
     expect(Boolean(moon.abovePath || moon.belowPath)).toBe(true);
   });
 
-  it('SWMViewAstro renders the 260x115 real-arc SVG without fixed A 48 48 semicircles', () => {
+  it('SWMViewAstro renders the expanded 420x155 real-arc SVG with Peak pill moved to header', () => {
     document.body.innerHTML = '<div id="sun-container"></div><div id="moon-container"></div>';
     const data = {
       celestial: {
         sunAltitude: 18.2,
-        moonAltitude: -12.4,
+        moonAltitude: 22.4,
         moonIllumination: 0.35,
         moonPhaseName: 'Waning Crescent',
         moonPhaseIcon: '🌘',
@@ -464,13 +485,92 @@ describe('v8.2.1 Real Celestial Diurnal Arcs', () => {
     SWMViewAstro.renderSunCard(data, 'live', now, { userLocation: { latitude: 45, longitude: -75 } });
     SWMViewAstro.renderMoonCard(data, 'live', now, { userLocation: { latitude: 45, longitude: -75 } });
 
-    const sunHtml = document.getElementById('sun-container').innerHTML;
-    const moonHtml = document.getElementById('moon-container').innerHTML;
-    expect(sunHtml).toContain('viewBox="0 0 260 115"');
-    expect(moonHtml).toContain('viewBox="0 0 260 115"');
-    expect(sunHtml).not.toContain('A 48 48');
-    expect(moonHtml).not.toContain('A 48 48');
-    expect(sunHtml).toContain('>S</text>');
-    expect(moonHtml).toContain('>S</text>');
+    const sunEl = document.getElementById('sun-container');
+    const moonEl = document.getElementById('moon-container');
+    expect(sunEl.innerHTML).toContain('viewBox="0 0 420 155"');
+    expect(moonEl.innerHTML).toContain('viewBox="0 0 420 155"');
+    expect(sunEl.querySelector('svg').textContent).not.toContain('Peak');
+    expect(moonEl.querySelector('svg').textContent).not.toContain('Peak');
+    expect(sunEl.textContent).toContain('Peak ');
+    expect(moonEl.textContent).toContain('Peak ');
+    expect(sunEl.innerHTML).not.toContain('A 48 48');
+    expect(moonEl.innerHTML).not.toContain('A 48 48');
+    expect(sunEl.innerHTML).toContain('>S</text>');
+    expect(moonEl.innerHTML).toContain('>S</text>');
+  });
+});
+
+describe('v8.3.0 Sky Panorama (Planets, Stars & Custom Horizon)', () => {
+  it('raDecToAltAz places Polaris near observer latitude and due North', () => {
+    const pos = raDecToAltAz(37.954, 89.264, new Date('2026-12-05T03:00:00Z'), 45, -75);
+    expect(Math.abs(pos.altitude - 45)).toBeLessThan(1.5);
+    expect(pos.azimuth < 3 || pos.azimuth > 357).toBe(true);
+  });
+
+  it('computePlanetPositions returns finite coordinates for all 7 planets', () => {
+    const planets = computePlanetPositions(new Date('2026-12-05T03:00:00Z'), { latitude: 45, longitude: -75 });
+    expect(planets.map((p) => p.name)).toEqual([
+      'Mercury',
+      'Venus',
+      'Mars',
+      'Jupiter',
+      'Saturn',
+      'Uranus',
+      'Neptune',
+    ]);
+    for (const p of planets) {
+      expect(Number.isFinite(p.altitude)).toBe(true);
+      expect(Number.isFinite(p.azimuth)).toBe(true);
+      expect(p.altitude).toBeGreaterThanOrEqual(-90);
+      expect(p.altitude).toBeLessThanOrEqual(90);
+      expect(p.azimuth).toBeGreaterThanOrEqual(0);
+      expect(p.azimuth).toBeLessThan(360);
+    }
+  });
+
+  it('getHorizonAltitudeAt interpolates & wraps around 360 deg and parseHorizonProfileText parses Stellarium & JSON', () => {
+    const bins = Array(72).fill(0);
+    bins[71] = 20; // 355 deg
+    bins[0] = 10; // 0 deg
+    expect(getHorizonAltitudeAt(bins, 357.5)).toBeCloseTo(15, 5);
+
+    const stellariumTxt = '# Sample horizon\n0 10\n90 30\n180 10\n270 20\n';
+    const parsedTxt = parseHorizonProfileText(stellariumTxt);
+    expect(parsedTxt).toHaveLength(72);
+    expect(parsedTxt[0]).toBe(10);
+    expect(parsedTxt[18]).toBe(30); // bin 18 = 90 deg
+
+    const parsedJson = parseHorizonProfileText(JSON.stringify({ bins }));
+    expect(parsedJson).toHaveLength(72);
+    expect(parsedJson[71]).toBe(20);
+  });
+
+  it('computeSkySnapshot marks low planets obstructed behind a raised horizon mask', () => {
+    const date = new Date('2026-12-05T03:00:00Z');
+    const loc = { latitude: 45, longitude: -75 };
+    const openSnap = computeSkySnapshot(date, loc, Array(72).fill(0));
+    const raisedSnap = computeSkySnapshot(date, loc, Array(72).fill(45));
+
+    const aboveOpen = openSnap.planets.filter((p) => p.altitude > 0 && p.altitude < 45);
+    expect(aboveOpen.length).toBeGreaterThan(0);
+    expect(aboveOpen.every((p) => p.isObstructed === false)).toBe(true);
+
+    const matchedRaised = aboveOpen.map((p) => raisedSnap.planets.find((r) => r.id === p.id));
+    expect(matchedRaised.every((p) => p.isObstructed === true)).toBe(true);
+  });
+
+  it('SWMViewSky.renderSkyPanoramaCard renders panorama SVG, compass controls, and reacts to N click without inline handlers', () => {
+    document.body.innerHTML = '<div id="sky-panorama-container" data-card-id="sky-panorama"></div>';
+    const container = document.getElementById('sky-panorama-container');
+
+    SWMViewSky.renderSkyPanoramaCard(new Date('2026-12-05T03:00:00Z'), { latitude: 45, longitude: -75 });
+    expect(container.innerHTML).toContain('viewBox="0 0 900 260"');
+    expect(container.innerHTML).not.toContain('onclick=');
+    expect(container.querySelector('[data-sky-action="toggle-editor"]')).not.toBeNull();
+
+    const northBtn = container.querySelector('[data-sky-az="0"]');
+    expect(northBtn).not.toBeNull();
+    northBtn.click();
+    expect(container.textContent).toContain('0° N');
   });
 });

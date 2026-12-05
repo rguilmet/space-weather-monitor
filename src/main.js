@@ -22,6 +22,7 @@ import { SWMViewAstroEvents } from './views/swm-view-astro-events.js';
 import { SWMViewAurora } from './views/swm-view-aurora.js';
 import { SWMViewChrome } from './views/swm-view-chrome.js';
 import { SWMViewScope } from './views/swm-view-scope.js';
+import { SWMViewSky } from './views/swm-view-sky.js';
 import { SWMViewTelemetry } from './views/swm-view-telemetry.js';
 import { SWMViewWeather } from './views/swm-view-weather.js';
 
@@ -154,6 +155,7 @@ function tick(forceFull = false) {
     });
     const skyEvents = computeSkyWatchEvents(now, store.state.location);
     SWMViewAstroEvents.renderSkyWatchCard(skyEvents, { isSimulationMode: isSim, timezone: tz });
+    SWMViewSky.renderSkyPanoramaCard(now, store.state.location, { isSimulationMode: isSim, timezone: tz });
   }
   if (forceFull || store.consumeDirty('scope')) {
     SWMViewScope.render(viewData, store.state.location, store.state.geomagneticLat);

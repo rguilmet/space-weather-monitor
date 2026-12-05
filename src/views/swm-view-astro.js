@@ -3,17 +3,17 @@ import { escapeHtml } from '../utils/sanitize.js';
 import { formatTimeForZone } from '../utils/time.js';
 import { SWMViewUtils } from './swm-view-utils.js';
 
-const ARC_WIDTH = 260;
-const ARC_HEIGHT = 115;
-const ARC_PAD_X = 14;
-const ARC_HORIZON_Y = 78;
-const ARC_SKY_H = 66;
-const ARC_BELOW_H = 22;
+const ARC_WIDTH = 420;
+const ARC_HEIGHT = 155;
+const ARC_PAD_X = 20;
+const ARC_HORIZON_Y = 112;
+const ARC_SKY_H = 92;
+const ARC_BELOW_H = 26;
 const ARC_SAMPLES = 49;
 
-function _altToY(altDeg) {
+function _altToY(altDeg, maxScaleDeg = 90) {
   if (altDeg >= 0) {
-    return ARC_HORIZON_Y - (Math.min(90, altDeg) / 90) * ARC_SKY_H;
+    return ARC_HORIZON_Y - (Math.min(maxScaleDeg, altDeg) / maxScaleDeg) * ARC_SKY_H;
   }
   return ARC_HORIZON_Y + (Math.min(90, -altDeg) / 90) * ARC_BELOW_H;
 }
@@ -89,14 +89,11 @@ function _segmentsToPaths(aboveSegments, belowSegments) {
 
 export function buildCelestialArcGeometry(body, now = new Date(), userLocation = null) {
   const usableWidth = ARC_WIDTH - ARC_PAD_X * 2;
-  const skyGuide30Y = _altToY(30);
-  const skyGuide60Y = _altToY(60);
   const hasLoc = userLocation && Number.isFinite(userLocation.latitude) && Number.isFinite(userLocation.longitude);
 
-  const points = [];
+  const rawSamples = [];
   let peakAltDeg = -90;
   let peakX = ARC_WIDTH / 2;
-  let peakY = ARC_HORIZON_Y;
   let nowX = ARC_WIDTH / 2;
   let nowAltDeg = 0;
 
@@ -127,12 +124,10 @@ export function buildCelestialArcGeometry(body, now = new Date(), userLocation =
       const tMs = startMs + frac * (endMs - startMs);
       const altDeg = _getAltitudeDeg(body, new Date(tMs), lat, lon);
       const x = ARC_PAD_X + frac * usableWidth;
-      const y = _altToY(altDeg);
-      points.push({ x, y, altDeg });
+      rawSamples.push({ x, altDeg });
       if (altDeg > peakAltDeg) {
         peakAltDeg = altDeg;
         peakX = x;
-        peakY = y;
       }
     }
 
@@ -144,19 +139,27 @@ export function buildCelestialArcGeometry(body, now = new Date(), userLocation =
       const frac = i / (ARC_SAMPLES - 1);
       const altDeg = -25 + 70 * Math.sin(frac * Math.PI);
       const x = ARC_PAD_X + frac * usableWidth;
-      const y = _altToY(altDeg);
-      points.push({ x, y, altDeg });
+      rawSamples.push({ x, altDeg });
       if (altDeg > peakAltDeg) {
         peakAltDeg = altDeg;
         peakX = x;
-        peakY = y;
       }
     }
     nowAltDeg = 15;
     nowX = ARC_WIDTH / 2;
   }
 
-  const nowY = _altToY(nowAltDeg);
+  // Dynamically scale vertical sky axis so low winter arcs fill available card height cleanly
+  const maxScaleDeg = Math.min(90, Math.max(45, Math.ceil((Math.max(0, peakAltDeg) + 12) / 15) * 15));
+  const points = rawSamples.map((pt) => ({ x: pt.x, y: _altToY(pt.altDeg, maxScaleDeg), altDeg: pt.altDeg }));
+  const peakY = _altToY(peakAltDeg, maxScaleDeg);
+  const nowY = _altToY(nowAltDeg, maxScaleDeg);
+
+  const guideDegs = maxScaleDeg <= 45 ? [15, 30] : [30, 60];
+  const guides = guideDegs
+    .filter((deg) => deg < maxScaleDeg)
+    .map((deg) => ({ deg, y: _altToY(deg, maxScaleDeg) }));
+
   const { aboveSegments, belowSegments } = _splitHorizonSegments(points);
   const { abovePath, aboveFillPath, belowPath } = _segmentsToPaths(aboveSegments, belowSegments);
 
@@ -165,6 +168,8 @@ export function buildCelestialArcGeometry(body, now = new Date(), userLocation =
     height: ARC_HEIGHT,
     horizonY: ARC_HORIZON_Y,
     padX: ARC_PAD_X,
+    maxScaleDeg,
+    guides,
     abovePath,
     aboveFillPath,
     belowPath,
@@ -174,8 +179,6 @@ export function buildCelestialArcGeometry(body, now = new Date(), userLocation =
     peakAltDeg,
     peakX,
     peakY,
-    skyGuide30Y,
-    skyGuide60Y,
   };
 }
 
@@ -191,33 +194,34 @@ function _renderCelestialArcSVG({
   iconColor,
 }) {
   const safeAlt = isNaN(altDeg) ? 'N/A' : altDeg.toFixed(1);
-  const peakLabelY = Math.max(10, geom.peakY - 6);
-  const showPeakLabel = geom.peakAltDeg > 2;
-  const altLabelY = geom.nowY < 32 ? geom.nowY + 15 : Math.max(12, geom.nowY - 12);
+  const altLabelY = geom.nowY < 32 ? geom.nowY + 18 : Math.max(14, geom.nowY - 14);
+  const guidesHtml = geom.guides
+    .map(
+      (g) => `
+      <line x1="16" y1="${g.y.toFixed(1)}" x2="404" y2="${g.y.toFixed(1)}" stroke="#334155" stroke-width="0.7" stroke-dasharray="2,4" opacity="0.6" />
+      <text x="407" y="${(g.y + 2.5).toFixed(1)}" text-anchor="start" fill="#64748b" font-size="8" font-family="monospace">${g.deg}°</text>`
+    )
+    .join('');
 
   return `
     <svg class="celestial-arc-svg" viewBox="0 0 ${geom.width} ${geom.height}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="${accentHex}" stop-opacity="0.22" />
+          <stop offset="0%" stop-color="${accentHex}" stop-opacity="0.24" />
           <stop offset="100%" stop-color="${accentHex}" stop-opacity="0.0" />
         </linearGradient>
       </defs>
-      <line x1="10" y1="${geom.skyGuide60Y.toFixed(1)}" x2="250" y2="${geom.skyGuide60Y.toFixed(1)}" stroke="#334155" stroke-width="0.6" stroke-dasharray="2,3" opacity="0.55" />
-      <text x="252" y="${(geom.skyGuide60Y + 2).toFixed(1)}" text-anchor="start" fill="#64748b" font-size="6.5">60°</text>
-      <line x1="10" y1="${geom.skyGuide30Y.toFixed(1)}" x2="250" y2="${geom.skyGuide30Y.toFixed(1)}" stroke="#334155" stroke-width="0.6" stroke-dasharray="2,3" opacity="0.55" />
-      <text x="252" y="${(geom.skyGuide30Y + 2).toFixed(1)}" text-anchor="start" fill="#64748b" font-size="6.5">30°</text>
-      ${geom.belowPath ? `<path d="${geom.belowPath}" fill="none" stroke="${belowHex}" stroke-width="1.3" stroke-dasharray="3,3" opacity="0.5" />` : ''}
+      ${guidesHtml}
+      ${geom.belowPath ? `<path d="${geom.belowPath}" fill="none" stroke="${belowHex}" stroke-width="1.4" stroke-dasharray="3,4" opacity="0.55" />` : ''}
       ${geom.aboveFillPath ? `<path d="${geom.aboveFillPath}" fill="url(#${gradId})" stroke="none" />` : ''}
       ${geom.abovePath ? `<path d="${geom.abovePath}" class="celestial-arc-path" stroke="${accentHex}" stroke-opacity="${isUp ? 1 : 0.7}" />` : ''}
-      ${showPeakLabel ? `<text x="${geom.peakX.toFixed(1)}" y="${peakLabelY.toFixed(1)}" text-anchor="middle" fill="#94a3b8" font-size="7" font-family="monospace">Peak ${Math.round(geom.peakAltDeg)}°</text>` : ''}
-      <line x1="10" y1="${geom.horizonY}" x2="250" y2="${geom.horizonY}" class="celestial-arc-horizon" />
-      <text x="14" y="111" text-anchor="start" fill="#6b7280" font-size="8">E</text>
-      <text x="130" y="111" text-anchor="middle" fill="#6b7280" font-size="8">${horizonCenter}</text>
-      <text x="246" y="111" text-anchor="end" fill="#6b7280" font-size="8">W</text>
-      <circle cx="${geom.nowX.toFixed(1)}" cy="${geom.nowY.toFixed(1)}" r="10" fill="${accentHex}" opacity="${isUp ? 0.16 : 0.08}" />
-      <text x="${geom.nowX.toFixed(1)}" y="${geom.nowY.toFixed(1)}" class="celestial-icon" opacity="${isUp ? 1 : 0.65}" style="font-size:15px; fill:${iconColor};">${icon}</text>
-      <text x="${geom.nowX.toFixed(1)}" y="${altLabelY.toFixed(1)}" text-anchor="middle" fill="#cbd5e1" font-size="8" font-family="monospace" font-weight="bold">${escapeHtml(safeAlt)}°</text>
+      <line x1="16" y1="${geom.horizonY}" x2="404" y2="${geom.horizonY}" class="celestial-arc-horizon" />
+      <text x="20" y="150" text-anchor="start" fill="#6b7280" font-size="9.5" font-family="monospace">E</text>
+      <text x="210" y="150" text-anchor="middle" fill="#6b7280" font-size="9.5" font-family="monospace">${horizonCenter}</text>
+      <text x="400" y="150" text-anchor="end" fill="#6b7280" font-size="9.5" font-family="monospace">W</text>
+      <circle cx="${geom.nowX.toFixed(1)}" cy="${geom.nowY.toFixed(1)}" r="12" fill="${accentHex}" opacity="${isUp ? 0.16 : 0.08}" />
+      <text x="${geom.nowX.toFixed(1)}" y="${geom.nowY.toFixed(1)}" class="celestial-icon" opacity="${isUp ? 1 : 0.65}" style="font-size:18px; fill:${iconColor};">${icon}</text>
+      <text x="${geom.nowX.toFixed(1)}" y="${altLabelY.toFixed(1)}" text-anchor="middle" fill="#e2e8f0" font-size="10" font-family="monospace" font-weight="bold">${escapeHtml(safeAlt)}°</text>
     </svg>
   `;
 }
@@ -248,6 +252,10 @@ export const SWMViewAstro = {
     const setText = sunset ? formatTimeForZone(sunset, timezone) : 'N/A';
     const dawnText = dawn ? `Dawn: ${formatTimeForZone(dawn, timezone)}` : '';
     const duskText = dusk ? `Dusk: ${formatTimeForZone(dusk, timezone)}` : '';
+    const peakBadge =
+      geom.peakAltDeg > 0
+        ? `<span class="text-[11px] font-mono px-2 py-0.5 rounded bg-gray-800/80 border border-gray-700 text-yellow-300">Peak ${Math.round(geom.peakAltDeg)}°</span>`
+        : '';
 
     const horizonCenter = !userLocation || userLocation.latitude >= 0 ? 'S' : 'N';
     const containerEl = container.querySelector('.metric-card');
@@ -268,8 +276,9 @@ export const SWMViewAstro = {
 
     container.innerHTML = `
       <div class="metric-card ${cardClass} p-5 rounded-xl shadow-lg h-full flex flex-col justify-start min-h-card">
-        <div class="flex items-center justify-between mb-3 border-b border-gray-700 pb-2">
+        <div class="flex items-center justify-between mb-3 border-b border-gray-700 pb-2 gap-2">
           <h3 class="text-xl font-semibold text-gray-200">☀️ Sun Data (Aurora Viewing)</h3>
+          ${peakBadge}
         </div>
         <div class="flex-grow flex flex-col justify-center items-center">
           <div class="celestial-arc-container">${arcSVG}</div>
@@ -311,6 +320,10 @@ export const SWMViewAstro = {
     const phaseText = celestial.moonPhaseName || 'Calculating...';
     const icon = celestial.moonPhaseIcon || '🌑';
     const illum = ((celestial.moonIllumination || 0) * 100).toFixed(0);
+    const peakBadge =
+      geom.peakAltDeg > 0
+        ? `<span class="text-[11px] font-mono px-2 py-0.5 rounded bg-gray-800/80 border border-gray-700 text-slate-300">Peak ${Math.round(geom.peakAltDeg)}°</span>`
+        : '';
 
     const horizonCenter = !userLocation || userLocation.latitude >= 0 ? 'S' : 'N';
     const containerEl = container.querySelector('.metric-card');
@@ -331,8 +344,9 @@ export const SWMViewAstro = {
 
     container.innerHTML = `
       <div class="metric-card ${cardClass} p-5 rounded-xl shadow-lg h-full flex flex-col justify-start min-h-card">
-        <div class="flex items-center justify-between mb-3 border-b border-gray-700 pb-2">
+        <div class="flex items-center justify-between mb-3 border-b border-gray-700 pb-2 gap-2">
           <h3 class="text-xl font-semibold text-gray-200">🌘 Moon Data (Interference)</h3>
+          ${peakBadge}
         </div>
         <div class="flex-grow flex flex-col justify-center items-center">
           <div class="celestial-arc-container">${arcSVG}</div>
