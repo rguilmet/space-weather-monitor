@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { STATUS_COLORS } from '../src/config/swm-config.js';
-import { selectStrategicHudCme } from '../src/models/cme-model.js';
+import { buildLiveCmeList, selectStrategicHudCme } from '../src/models/cme-model.js';
 import { computeSkyWatchEvents } from '../src/models/swm-model-astro-events.js';
 import { computeClearingSummary, generateChaserRating, parseOpenMeteoResponse } from '../src/models/swm-model-weather.js';
 import { CMEView } from '../src/views/cme-view.js';
@@ -10,6 +10,7 @@ import { generateKpBarChartSVG, generateSparklineSVG } from '../src/views/swm-ch
 import { SWMViewAstro, computeMoonFreeDarkWindow } from '../src/views/swm-view-astro.js';
 import { SWMViewAstroEvents } from '../src/views/swm-view-astro-events.js';
 import { SWMViewAurora } from '../src/views/swm-view-aurora.js';
+import { SWMViewChrome } from '../src/views/swm-view-chrome.js';
 import { SWMViewScope } from '../src/views/swm-view-scope.js';
 import { SWMViewSky } from '../src/views/swm-view-sky.js';
 import { getPersonalizedAuroraStatus, SWMViewTelemetry } from '../src/views/swm-view-telemetry.js';
@@ -783,6 +784,203 @@ describe('v8.8.0 Viewing Conditions (Local Sky) Nowcast, Layers & Tooltips', () 
       const stormHudText = document.getElementById('tactical-hud-container').textContent;
       expect(stormHudText).toContain('53.3°M');
       expect(stormHudText).toContain('OVERHEAD');
+    });
+  });
+
+  describe('v8.10.0 Plan 3 Option C: LIVE CME List & Flight Deck Button Polish', () => {
+    it('buildLiveCmeList orders active Earth-directed hits with closest impact first, then in-transit misses, excluding expired hits', () => {
+      const now = new Date('2026-12-05T19:00:00Z');
+      const expiredHit = {
+        activityID: 'CME-EXPIRED',
+        startTime: '2026-12-01T00:00:00Z',
+        arrivalTime: '2026-12-03T00:00:00Z',
+        completionTime: '2026-12-03T18:00:00Z',
+        impactType: 'DIRECT',
+      };
+      const laterHit = {
+        activityID: 'CME-LATER-HIT',
+        startTime: '2026-12-05T06:00:00Z',
+        arrivalTime: '2026-12-07T06:00:00Z',
+        impactType: 'DIRECT',
+      };
+      const soonHit = {
+        activityID: 'CME-SOON-HIT',
+        startTime: '2026-12-04T12:00:00Z',
+        arrivalTime: '2026-12-06T03:00:00Z',
+        impactType: 'GLANCING',
+      };
+      const impactingHit = {
+        activityID: 'CME-IMPACTING',
+        startTime: '2026-12-03T12:00:00Z',
+        arrivalTime: '2026-12-05T16:00:00Z',
+        completionTime: '2026-12-06T10:00:00Z',
+        impactType: 'DIRECT',
+      };
+      const transitMiss = {
+        activityID: 'CME-TRANSIT-MISS',
+        startTime: '2026-12-05T10:00:00Z',
+        arrivalTime: '2026-12-06T20:00:00Z',
+        impactType: 'MISS',
+      };
+
+      const res = buildLiveCmeList([expiredHit, laterHit, transitMiss, soonHit, impactingHit], now);
+      expect(res.listMode).toBe('active');
+      expect(res.activeThreatCount).toBe(3);
+      expect(res.inTransitMissCount).toBe(1);
+      expect(res.priorityId).toBe('CME-IMPACTING');
+      expect(res.items.map((c) => c.activityID)).toEqual([
+        'CME-IMPACTING',
+        'CME-SOON-HIT',
+        'CME-LATER-HIT',
+        'CME-TRANSIT-MISS',
+      ]);
+    });
+
+    it('buildLiveCmeList switches to transit mode when only in-transit MISS CMEs exist', () => {
+      const now = new Date('2026-12-05T19:00:00Z');
+      const transitMiss1 = {
+        activityID: 'MISS-1',
+        startTime: '2026-12-05T08:00:00Z',
+        arrivalTime: '2026-12-07T08:00:00Z',
+        impactType: 'MISS',
+      };
+      const transitMiss2 = {
+        activityID: 'MISS-2',
+        startTime: '2026-12-04T18:00:00Z',
+        arrivalTime: '2026-12-06T14:00:00Z',
+        impactType: 'MISS',
+      };
+      const oldHit = {
+        activityID: 'OLD-HIT',
+        startTime: '2026-11-30T10:00:00Z',
+        arrivalTime: '2026-12-02T10:00:00Z',
+        completionTime: '2026-12-03T04:00:00Z',
+        impactType: 'DIRECT',
+      };
+
+      const res = buildLiveCmeList([oldHit, transitMiss1, transitMiss2], now);
+      expect(res.listMode).toBe('transit');
+      expect(res.activeThreatCount).toBe(0);
+      expect(res.inTransitMissCount).toBe(2);
+      expect(res.items.map((c) => c.activityID)).toEqual(['MISS-2', 'MISS-1']);
+    });
+
+    it('buildLiveCmeList falls back to recent 7-day Earth-directed hits (excluding >7d) or single most recent hit when 7d empty', () => {
+      const now = new Date('2026-12-05T19:00:00Z');
+      const hit2d = {
+        activityID: 'HIT-2D',
+        startTime: '2026-12-01T00:00:00Z',
+        arrivalTime: '2026-12-03T12:00:00Z',
+        completionTime: '2026-12-04T06:00:00Z',
+        impactType: 'POTENTIAL HIT (ANALYSIS)',
+      };
+      const hit5d = {
+        activityID: 'HIT-5D',
+        startTime: '2026-11-28T00:00:00Z',
+        arrivalTime: '2026-11-30T12:00:00Z',
+        completionTime: '2026-12-01T06:00:00Z',
+        impactType: 'GLANCING',
+      };
+      const hit20d = {
+        activityID: 'HIT-20D',
+        startTime: '2026-11-12T00:00:00Z',
+        arrivalTime: '2026-11-15T12:00:00Z',
+        completionTime: '2026-11-16T06:00:00Z',
+        impactType: 'DIRECT',
+      };
+      const pastMiss = {
+        activityID: 'MISS-OLD',
+        startTime: '2026-12-01T00:00:00Z',
+        arrivalTime: '2026-12-03T00:00:00Z',
+        completionTime: '2026-12-03T04:00:00Z',
+        impactType: 'MISS',
+      };
+
+      const res7d = buildLiveCmeList([hit20d, hit5d, pastMiss, hit2d], now);
+      expect(res7d.listMode).toBe('recent');
+      expect(res7d.activeThreatCount).toBe(0);
+      expect(res7d.items.map((c) => c.activityID)).toEqual(['HIT-2D', 'HIT-5D']);
+
+      const resSingleFallback = buildLiveCmeList([hit20d, pastMiss], now);
+      expect(resSingleFallback.listMode).toBe('recent');
+      expect(resSingleFallback.items.map((c) => c.activityID)).toEqual(['HIT-20D']);
+    });
+
+    it('SWMViewChrome.updateNavigationUI renders state-aware button styles, reset cue (↺), descriptive tooltips & arrow disable', () => {
+      document.body.innerHTML = `
+        <button type="button" id="cmd-prev"></button>
+        <button type="button" id="cmd-status"></button>
+        <button type="button" id="cmd-next"></button>
+      `;
+      const prevBtn = document.getElementById('cmd-prev');
+      const statusBtn = document.getElementById('cmd-status');
+      const nextBtn = document.getElementById('cmd-next');
+
+      SWMViewChrome.updateNavigationUI({
+        visualIndex: 1,
+        visualTotal: 3,
+        isTestMode: false,
+        listMode: 'active',
+        activeThreatCount: 2,
+        isAtPriority: false,
+      });
+      expect(statusBtn.textContent).toBe('2/3 ↺');
+      expect(statusBtn.className).toContain('text-emerald-300');
+      expect(statusBtn.title).toContain('2 active Earth-directed CMEs');
+      expect(prevBtn.disabled).toBe(false);
+      expect(nextBtn.disabled).toBe(false);
+
+      SWMViewChrome.updateNavigationUI({
+        visualIndex: 0,
+        visualTotal: 2,
+        isTestMode: false,
+        listMode: 'transit',
+        inTransitMissCount: 2,
+        isAtPriority: true,
+      });
+      expect(statusBtn.textContent).toBe('1/2');
+      expect(statusBtn.className).toContain('text-sky-300');
+      expect(statusBtn.title).toContain('2 in-transit CMEs');
+
+      SWMViewChrome.updateNavigationUI({
+        visualIndex: 0,
+        visualTotal: 1,
+        isTestMode: false,
+        listMode: 'recent',
+        isAtPriority: true,
+      });
+      expect(statusBtn.textContent).toBe('1/1');
+      expect(statusBtn.className).toContain('text-slate-300');
+      expect(statusBtn.title).toContain('Recent CME 1/1 (7d)');
+      expect(prevBtn.disabled).toBe(true);
+      expect(nextBtn.disabled).toBe(true);
+
+      SWMViewChrome.updateNavigationUI({
+        visualIndex: 4,
+        visualTotal: 15,
+        isTestMode: true,
+        listMode: 'archive',
+        isAtPriority: false,
+      });
+      expect(statusBtn.textContent).toBe('5/15 ↺');
+      expect(statusBtn.className).toContain('text-purple-300');
+      expect(statusBtn.title).toContain('TEST Archive 5/15');
+    });
+
+    it('index.html renders #cmd-status and #sim-time-display as semantic <button type="button"> controls inside #flight-deck-footer', () => {
+      const html = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8');
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const footer = doc.getElementById('flight-deck-footer');
+      const cmdStatus = doc.getElementById('cmd-status');
+      const simTimeDisplay = doc.getElementById('sim-time-display');
+
+      expect(footer).not.toBeNull();
+      expect(cmdStatus?.tagName).toBe('BUTTON');
+      expect(cmdStatus?.getAttribute('type')).toBe('button');
+      expect(simTimeDisplay?.tagName).toBe('BUTTON');
+      expect(simTimeDisplay?.getAttribute('type')).toBe('button');
+      expect(footer.contains(cmdStatus)).toBe(true);
+      expect(footer.contains(simTimeDisplay)).toBe(true);
     });
   });
 });

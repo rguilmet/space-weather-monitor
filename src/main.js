@@ -431,7 +431,11 @@ function bindEvents() {
   document.getElementById('cmd-prev')?.addEventListener('click', () => handleCycle(-1));
   document.getElementById('cmd-next')?.addEventListener('click', () => handleCycle(1));
   document.getElementById('cmd-status')?.addEventListener('click', () => {
-    CMEModel.resetAutoSelection(getEffectiveNow(), store.state.isSimulationMode);
+    const resetState = CMEModel.resetAutoSelection(getEffectiveNow(), store.state.isSimulationMode);
+    if (store.state.isSimulationMode && resetState?.scenarioStartTime) {
+      syncSimTime(resetState.scenarioStartTime, 0);
+      SWMViewChrome.updateOffsetDisplay(store.state.offsetMs);
+    }
     store.markDirty('all');
     tick(true);
   });

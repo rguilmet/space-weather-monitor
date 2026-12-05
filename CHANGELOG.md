@@ -4,6 +4,14 @@ All notable changes to **Space Weather Monitor (SWM)** will be documented in thi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.10.0] - 2026-12-05
+
+### Added
+- **LIVE-Mode CME List Scoping (`src/models/cme-model.js`)**: Implemented Plan 3 Option C via `buildLiveCmeList()`, sorting active Earth-directed impacts closest-first (`IMPACTING` nearest to arrival -> soonest inbound `DIRECT`/`GLANCING`/`HIT`), followed by live in-transit `MISS` eruptions, falling back to recent 7-day Earth-directed history (or single most recent event when quiet). Exposed `activeThreatCount`, `inTransitMissCount`, `listMode`, `priorityId`, and `isAtPriority` on `CMEModel.getState()`.
+
+### Changed
+- **Flight Deck Segmented Button Polish (`index.html`, `src/views/swm-view-chrome.js`, `src/main.js`)**: Converted `#cmd-status` and `#sim-time-display` into semantic `<button type="button">` controls inside a segmented `◀ | idx/total | ▶` group with state-aware surface/border styling (`emerald` for active threats, `sky` for in-transit misses, neutral `slate` for 7-day recent history, `purple` for TEST archive), dynamic hover tooltips, and a `↺` reset cue when navigated away from the priority/closest CME.
+
 ## [8.9.0] - 2026-12-05
 
 ### Added

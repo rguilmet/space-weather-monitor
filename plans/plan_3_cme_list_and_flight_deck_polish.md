@@ -1,6 +1,6 @@
 # Plan 3: LIVE-Mode CME List Scoping & Flight Deck Control Polish
 
-**Status:** Draft / Awaiting Option Selection  
+**Status:** Complete (`v8.10.0` — Option C: Earth-Directed Closest Impact First)  
 **Target Release:** `v8.10.0`  
 **Baseline:** `main @ 0ae5972` (`v8.9.0`)
 

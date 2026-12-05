@@ -119,6 +119,33 @@ export function parseNestedStream(rawList) {
   });
 }
 
+function _isEarthDirected(record) {
+  const type = String(record?.impactType || '').toUpperCase();
+  return type.includes('DIRECT') || type.includes('GLANCING') || type.includes('HIT');
+}
+
+function _getEventTimes(record) {
+  const isHit = _isEarthDirected(record);
+  const startMs = record?.startTime ? new Date(record.startTime).getTime() : NaN;
+  const arrivalMs = record?.arrivalTime ? new Date(record.arrivalTime).getTime() : NaN;
+  const rawCompMs = record?.completionTime ? new Date(record.completionTime).getTime() : NaN;
+  const completionMs = Number.isFinite(rawCompMs)
+    ? rawCompMs
+    : Number.isFinite(arrivalMs)
+      ? arrivalMs + (isHit ? 18 : 4) * 3600000
+      : Number.isFinite(startMs)
+        ? startMs + 96 * 3600000
+        : NaN;
+  return { startMs, arrivalMs, completionMs, isHit };
+}
+
+function _getHitSeverity(record) {
+  const type = String(record?.impactType || '').toUpperCase();
+  if (type.includes('DIRECT') || type.includes('HIT')) return 2;
+  if (type.includes('GLANCING')) return 1;
+  return 0;
+}
+
 export function selectStrategicHudCme(cmeList, now = new Date()) {
   if (!Array.isArray(cmeList) || cmeList.length === 0) {
     return { active: null, lastPast: null };
@@ -128,15 +155,10 @@ export function selectStrategicHudCme(cmeList, now = new Date()) {
 
   const earthDirected = [];
   for (const record of cmeList) {
-    if (!record || !record.arrivalTime) continue;
-    const type = String(record.impactType || '').toUpperCase();
-    if (!type.includes('DIRECT') && !type.includes('GLANCING') && !type.includes('HIT')) continue;
-    const arrivalMs = new Date(record.arrivalTime).getTime();
-    if (!Number.isFinite(arrivalMs)) continue;
-    const rawCompMs = record.completionTime ? new Date(record.completionTime).getTime() : NaN;
-    const completionMs = Number.isFinite(rawCompMs) ? rawCompMs : arrivalMs + 18 * 3600000;
-    const severity = type.includes('DIRECT') || type.includes('HIT') ? 2 : 1;
-    earthDirected.push({ record, arrivalMs, completionMs, severity });
+    if (!record) continue;
+    const { arrivalMs, completionMs, isHit } = _getEventTimes(record);
+    if (!isHit || !Number.isFinite(arrivalMs)) continue;
+    earthDirected.push({ record, arrivalMs, completionMs, severity: _getHitSeverity(record) });
   }
 
   const active = earthDirected
@@ -159,6 +181,96 @@ export function selectStrategicHudCme(cmeList, now = new Date()) {
   };
 }
 
+export function buildLiveCmeList(cmeList, now = new Date(), recentWindowDays = 7) {
+  if (!Array.isArray(cmeList) || cmeList.length === 0) {
+    return { items: [], activeThreatCount: 0, inTransitMissCount: 0, listMode: 'recent', priorityId: null };
+  }
+  const nowDate = now instanceof Date ? now : new Date(now);
+  const nowMs = !isNaN(nowDate.getTime()) ? nowDate.getTime() : Date.now();
+  const recentCutoffMs = recentWindowDays * 86400000;
+
+  const activeHits = [];
+  const inTransitMisses = [];
+  const recentHits = [];
+  const allPastHits = [];
+
+  for (const record of cmeList) {
+    if (!record || !record.activityID) continue;
+    const { startMs, arrivalMs, completionMs, isHit } = _getEventTimes(record);
+    const refMs = Number.isFinite(arrivalMs) ? arrivalMs : startMs;
+
+    if (isHit && Number.isFinite(completionMs) && nowMs <= completionMs) {
+      activeHits.push({ record, startMs, arrivalMs, completionMs, severity: _getHitSeverity(record) });
+    } else if (
+      !isHit &&
+      Number.isFinite(completionMs) &&
+      nowMs <= completionMs &&
+      (!Number.isFinite(startMs) || nowMs >= startMs - 6 * 3600000)
+    ) {
+      inTransitMisses.push({ record, startMs, arrivalMs, completionMs });
+    } else if (isHit && Number.isFinite(completionMs) && nowMs > completionMs) {
+      allPastHits.push({ record, startMs, arrivalMs, refMs });
+      if (Number.isFinite(refMs) && nowMs - refMs <= recentCutoffMs) {
+        recentHits.push({ record, startMs, arrivalMs, refMs });
+      }
+    }
+  }
+
+  // Earth-directed closest impact first: currently impacting (nearest to arrival) -> soonest future arrival -> severity
+  activeHits.sort((a, b) => {
+    const aImpacting = Number.isFinite(a.arrivalMs) && nowMs >= a.arrivalMs ? 1 : 0;
+    const bImpacting = Number.isFinite(b.arrivalMs) && nowMs >= b.arrivalMs ? 1 : 0;
+    if (bImpacting !== aImpacting) return bImpacting - aImpacting;
+    if (aImpacting && bImpacting) {
+      const distDiff = Math.abs(nowMs - a.arrivalMs) - Math.abs(nowMs - b.arrivalMs);
+      if (distDiff !== 0) return distDiff;
+    }
+    const aHasArr = Number.isFinite(a.arrivalMs);
+    const bHasArr = Number.isFinite(b.arrivalMs);
+    if (aHasArr && bHasArr) {
+      const arrDiff = a.arrivalMs - b.arrivalMs;
+      if (arrDiff !== 0) return arrDiff;
+    } else if (aHasArr !== bHasArr) {
+      return aHasArr ? -1 : 1;
+    }
+    if (b.severity !== a.severity) return b.severity - a.severity;
+    return (b.startMs || 0) - (a.startMs || 0);
+  });
+
+  inTransitMisses.sort((a, b) => {
+    const aHasArr = Number.isFinite(a.arrivalMs);
+    const bHasArr = Number.isFinite(b.arrivalMs);
+    if (aHasArr && bHasArr) return a.arrivalMs - b.arrivalMs;
+    if (aHasArr !== bHasArr) return aHasArr ? -1 : 1;
+    return (b.startMs || 0) - (a.startMs || 0);
+  });
+
+  const sortDesc = (a, b) => (Number.isFinite(b.refMs) ? b.refMs : 0) - (Number.isFinite(a.refMs) ? a.refMs : 0);
+  recentHits.sort(sortDesc);
+  allPastHits.sort(sortDesc);
+
+  let items = [];
+  let listMode = 'recent';
+  if (activeHits.length > 0 || inTransitMisses.length > 0) {
+    items = [...activeHits, ...inTransitMisses].map((x) => x.record);
+    listMode = activeHits.length > 0 ? 'active' : 'transit';
+  } else if (recentHits.length > 0) {
+    items = recentHits.map((x) => x.record);
+    listMode = 'recent';
+  } else if (allPastHits.length > 0) {
+    items = [allPastHits[0].record];
+    listMode = 'recent';
+  }
+
+  return {
+    items,
+    activeThreatCount: activeHits.length,
+    inTransitMissCount: inTransitMisses.length,
+    listMode,
+    priorityId: items[0]?.activityID || null,
+  };
+}
+
 export const CMEModel = (() => {
   const state = {
     currentRecord: null,
@@ -169,6 +281,10 @@ export const CMEModel = (() => {
     isTestMode: false,
     isRateLimited: false,
     dataAgeHours: 0,
+    activeThreatCount: 0,
+    inTransitMissCount: 0,
+    listMode: 'recent',
+    priorityId: null,
   };
 
   let scenarioStartTime = null;
@@ -210,71 +326,92 @@ export const CMEModel = (() => {
     }
   }
 
+  function _pickTestPriorityEvent(source, tNow) {
+    if (!source || source.length === 0) return null;
+    const futureHits = source.filter(
+      (e) => _isEarthDirected(e) && e.arrivalTime && !isNaN(new Date(e.arrivalTime).getTime()) && new Date(e.arrivalTime).getTime() > tNow
+    );
+    if (futureHits.length > 0) {
+      return [...futureHits].sort((a, b) => {
+        const arrDiff = new Date(a.arrivalTime).getTime() - new Date(b.arrivalTime).getTime();
+        if (arrDiff !== 0) return arrDiff;
+        return _getHitSeverity(b) - _getHitSeverity(a);
+      })[0];
+    }
+    const withArrival = source.filter((e) => e.arrivalTime && !isNaN(new Date(e.arrivalTime).getTime()));
+    if (withArrival.length > 0) {
+      return [...withArrival].sort(
+        (a, b) =>
+          Math.abs(new Date(a.arrivalTime).getTime() - tNow) -
+          Math.abs(new Date(b.arrivalTime).getTime() - tNow)
+      )[0];
+    }
+    return source[source.length - 1];
+  }
+
   function autoSelectPriorityEvent(simTime) {
     const source = state.activeThreats.length > 0 ? state.activeThreats : state.unifiedMasterList;
-    if (!source || source.length === 0) return;
-
-    const tNow = simTime.getTime();
-    const futureEvents = source.filter((e) => e.arrivalTime && new Date(e.arrivalTime).getTime() > tNow);
-
-    let selected = null;
-    if (futureEvents.length > 0) {
-      futureEvents.sort((a, b) => {
-        const getScore = (e) => {
-          const type = (e.impactType || '').toUpperCase();
-          if (type.includes('DIRECT') || type.includes('HIT')) return 2;
-          if (type.includes('GLANCING')) return 1;
-          return 0;
-        };
-        const diff = getScore(b) - getScore(a);
-        if (diff !== 0) return diff;
-        return new Date(a.arrivalTime).getTime() - new Date(b.arrivalTime).getTime();
-      });
-      selected = futureEvents[0];
-    } else {
-      const sorted = [...source].sort((a, b) => {
-        const tA = a.arrivalTime ? new Date(a.arrivalTime).getTime() : 0;
-        const tB = b.arrivalTime ? new Date(b.arrivalTime).getTime() : 0;
-        return tA - tB;
-      });
-      selected = sorted[sorted.length - 1];
+    if (!source || source.length === 0) {
+      state.priorityId = null;
+      return;
     }
 
-    if (selected) selectEvent(selected.activityID, false);
+    const simDate = simTime instanceof Date ? simTime : new Date(simTime || Date.now());
+    const tNow = !isNaN(simDate.getTime()) ? simDate.getTime() : Date.now();
+
+    const selected = state.isTestMode ? _pickTestPriorityEvent(source, tNow) : source[0];
+    if (selected) {
+      state.priorityId = selected.activityID;
+      selectEvent(selected.activityID, false);
+    }
   }
 
   function refreshSimulation(simulatedNow, isSimModeExplicit = null) {
     if (isSimModeExplicit !== null) state.isTestMode = isSimModeExplicit;
     const sourceList = state.unifiedMasterList;
+    const refDate = simulatedNow instanceof Date ? simulatedNow : new Date(simulatedNow || Date.now());
+    const refNow = !isNaN(refDate.getTime()) ? refDate : new Date();
 
     if (!sourceList || sourceList.length === 0) {
       state.activeThreats = [];
       state.currentRecord = null;
       state.targetDate = null;
+      state.activeThreatCount = 0;
+      state.inTransitMissCount = 0;
+      state.listMode = state.isTestMode ? 'archive' : 'recent';
+      state.priorityId = null;
       return;
     }
 
-    const activeList = sourceList
-      .filter((t) => {
-        if (!t.activityID) return false;
-        if (state.isTestMode) return true;
-        const type = t.impactType || 'MISS';
-        return type.includes('DIRECT') || type.includes('GLANCING') || type.includes('HIT');
-      })
-      .sort((a, b) => {
-        if (!a.arrivalTime && !b.arrivalTime) return new Date(b.startTime) - new Date(a.startTime);
-        if (!a.arrivalTime) return 1;
-        if (!b.arrivalTime) return -1;
-        return a.arrivalTime - b.arrivalTime;
-      });
-
-    state.activeThreats = activeList;
+    if (state.isTestMode) {
+      const archiveList = sourceList
+        .filter((t) => Boolean(t && t.activityID))
+        .sort((a, b) => {
+          if (!a.arrivalTime && !b.arrivalTime) return new Date(b.startTime) - new Date(a.startTime);
+          if (!a.arrivalTime) return 1;
+          if (!b.arrivalTime) return -1;
+          return new Date(a.arrivalTime).getTime() - new Date(b.arrivalTime).getTime();
+        });
+      const liveCounts = buildLiveCmeList(sourceList, refNow);
+      state.activeThreats = archiveList;
+      state.activeThreatCount = liveCounts.activeThreatCount;
+      state.inTransitMissCount = liveCounts.inTransitMissCount;
+      state.listMode = 'archive';
+      state.priorityId = _pickTestPriorityEvent(archiveList, refNow.getTime())?.activityID || null;
+    } else {
+      const live = buildLiveCmeList(sourceList, refNow);
+      state.activeThreats = live.items;
+      state.activeThreatCount = live.activeThreatCount;
+      state.inTransitMissCount = live.inTransitMissCount;
+      state.listMode = live.listMode;
+      state.priorityId = live.priorityId;
+    }
 
     let isSelectionValid = false;
     if (state.currentRecord) {
       isSelectionValid = state.activeThreats.some((t) => t.activityID === state.currentRecord.activityID);
     }
-    if (!isSelectionValid) autoSelectPriorityEvent(simulatedNow);
+    if (!isSelectionValid) autoSelectPriorityEvent(refNow);
     state.targetDate = state.currentRecord ? state.currentRecord.arrivalTime : null;
   }
 
@@ -328,6 +465,7 @@ export const CMEModel = (() => {
       ...state,
       visualIndex: vIndex,
       visualTotal: vTotal,
+      isAtPriority: Boolean(state.currentRecord && state.priorityId && state.currentRecord.activityID === state.priorityId),
       scenarioStartTime,
     };
   }

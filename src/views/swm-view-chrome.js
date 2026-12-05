@@ -99,21 +99,60 @@ export const SWMViewChrome = {
     const nextBtn = document.getElementById('cmd-next');
     if (!statusEl) return;
 
-    if (!cmeState) {
-      statusEl.textContent = '--/--';
+    statusEl.style.color = '';
+    const baseBtnCls =
+      'px-2.5 py-1 text-xs font-mono font-semibold border-y min-w-[4.75rem] text-center transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-cyan-400';
+
+    const setNavArrows = (enabled) => {
+      for (const btn of [prevBtn, nextBtn]) {
+        if (!btn) continue;
+        btn.disabled = !enabled;
+        btn.classList.toggle('opacity-40', !enabled);
+        btn.classList.toggle('cursor-not-allowed', !enabled);
+      }
+    };
+
+    const total = cmeState?.visualTotal || 0;
+    if (!cmeState || total === 0) {
+      statusEl.textContent = '0/0';
+      statusEl.className = `${baseBtnCls} bg-slate-900/80 text-slate-500 border-gray-700 cursor-default`;
+      const emptyTip = 'No CMEs in current view';
+      statusEl.title = emptyTip;
+      statusEl.setAttribute('aria-label', emptyTip);
+      setNavArrows(false);
       return;
     }
 
-    const idx = cmeState.visualIndex !== undefined ? cmeState.visualIndex + 1 : 0;
-    const total = cmeState.visualTotal || 0;
-    statusEl.textContent = `${idx}/${total}`;
-    statusEl.style.color = cmeState.isTestMode ? '#c084fc' : '#4ade80';
-    statusEl.className = 'text-[10px] font-mono w-16 text-center cursor-pointer hover:text-white transition-colors';
-    statusEl.title = 'Click to Auto-Select Priority Threat';
+    const idx = cmeState.visualIndex !== undefined ? cmeState.visualIndex + 1 : 1;
+    const isTest = Boolean(cmeState.isTestMode || cmeState.listMode === 'archive');
+    const mode = isTest ? 'archive' : cmeState.listMode || 'recent';
+    const showResetCue = total > 1 && cmeState.isAtPriority === false;
+    statusEl.textContent = `${idx}/${total}${showResetCue ? ' ↺' : ''}`;
 
-    const btnOpacity = total > 1 ? '1' : '0.4';
-    if (prevBtn) prevBtn.style.opacity = btnOpacity;
-    if (nextBtn) nextBtn.style.opacity = btnOpacity;
+    let stateCls =
+      'bg-slate-800/90 hover:bg-slate-700 active:bg-slate-600 text-slate-300 hover:text-white border-gray-600 cursor-pointer';
+    let tooltip = `0 active • Recent CME ${idx}/${total} (7d) • Click to return to most recent`;
+
+    if (mode === 'archive') {
+      stateCls =
+        'bg-purple-950/60 hover:bg-purple-900/70 active:bg-purple-800/70 text-purple-300 hover:text-purple-100 border-purple-700/80 cursor-pointer';
+      tooltip = `TEST Archive ${idx}/${total} • Click to jump to closest CME`;
+    } else if (mode === 'active') {
+      const activeCount = cmeState.activeThreatCount ?? total;
+      stateCls =
+        'bg-emerald-950/60 hover:bg-emerald-900/70 active:bg-emerald-800/70 text-emerald-300 hover:text-emerald-100 border-emerald-700/80 cursor-pointer';
+      tooltip = `${activeCount} active Earth-directed CME${activeCount === 1 ? '' : 's'} (${idx}/${total}) • Click to jump to closest impact`;
+    } else if (mode === 'transit') {
+      const transitCount = cmeState.inTransitMissCount ?? total;
+      stateCls =
+        'bg-sky-950/60 hover:bg-sky-900/70 active:bg-sky-800/70 text-sky-300 hover:text-sky-100 border-sky-700/80 cursor-pointer';
+      tooltip = `0 Earth hits • ${transitCount} in-transit CME${transitCount === 1 ? '' : 's'} (${idx}/${total}) • Click to jump to closest`;
+    }
+
+    statusEl.className = `${baseBtnCls} ${stateCls}`;
+    statusEl.title = tooltip;
+    statusEl.setAttribute('aria-label', tooltip);
+    setNavArrows(total > 1);
   },
 
   renderVersion(timezone = 'UTC') {
