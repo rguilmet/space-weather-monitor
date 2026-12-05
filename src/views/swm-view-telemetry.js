@@ -492,13 +492,16 @@ export const SWMViewTelemetry = {
         const wStatus = weatherState.rating?.status || 'slate';
         const wColor = STATUS_COLORS[wStatus] || STATUS_COLORS.slate;
         let skyText = clouds <= 10 ? `Sky: Clear (${clouds}%)` : `Sky: ${clouds}% Clouds`;
-        if (Array.isArray(weatherState.hourlyData) && weatherState.hourlyData.length > 0) {
-          const clearing = computeClearingSummary(weatherState.hourlyData, now);
-          if (clearing?.status === 'CLEARING' && clearing.clearTime) {
-            skyText += ` • Clears ~${formatTimeForZone(clearing.clearTime, timezone)}`;
-          } else if (clearing?.status === 'CLEAR_UNTIL' && clearing.untilTime) {
-            skyText += ` • til ~${formatTimeForZone(clearing.untilTime, timezone)}`;
-          }
+        const trendPoints = weatherState.next12hClouds || weatherState.forecastArray;
+        const clearing =
+          weatherState.clearing ||
+          (Array.isArray(trendPoints) && trendPoints.length > 0
+            ? computeClearingSummary(weatherState.currentWeather, trendPoints)
+            : null);
+        if (clearing?.status === 'CLEARING' && clearing.clearTime) {
+          skyText += ` • Clears ~${formatTimeForZone(clearing.clearTime, timezone)}`;
+        } else if (clearing?.status === 'CLEAR_UNTIL' && clearing.untilTime) {
+          skyText += ` • til ~${formatTimeForZone(clearing.untilTime, timezone)}`;
         }
         skyBadgeHtml = `<span class="px-1.5 py-0.5 rounded text-[10px] font-mono border border-gray-700 bg-gray-900/70 ${wColor.text}">${escapeHtml(skyText)}</span>`;
       }

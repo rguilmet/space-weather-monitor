@@ -11,6 +11,7 @@ This directory tracks active, gated execution roadmaps for **Space Weather Monit
 
 | Document | Status | Scope |
 | :--- | :---: | :--- |
+| [`plan_4_cdr_v2_remediation.md`](plan_4_cdr_v2_remediation.md) | **Wave A Complete (`v8.13.0`)** | CDR `v2.0.0` remediation: Wave A (`v8.13.0`: `F-1`–`F-7`, 15m multi-model `minutely_15=` nowcast & fetch timeouts) complete; Waves B–D planned. |
 | [`plan_3_cme_list_and_flight_deck_polish.md`](plan_3_cme_list_and_flight_deck_polish.md) | **Complete (`v8.10.0`)** | Option C LIVE-mode CME list scoping (closest Earth-directed impact first + in-transit misses / 7d recent fallback) and semantic Flight Deck `cmd-status` button polish (`v8.10.0`). |
 | [`plan_2_card_ux_and_observatory_polish.md`](plan_2_card_ux_and_observatory_polish.md) | **Complete (`v8.7.0`)** | Card-by-card UX, telemetry integrity & observatory polish across Waves A (`v8.5.0`), B (`v8.6.0`), and C (`v8.7.0`). |
 | [`plan_1_swm_hardening_and_modernization.md`](plan_1_swm_hardening_and_modernization.md) | **Draft / Awaiting Sign-Off** | CDR remediation: Repo/Security baseline, P0/P1 live API & logic fixes, ES module & DOM modernization, physics/UI polish, automated test + CI gate. |

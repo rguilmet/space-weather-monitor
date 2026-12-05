@@ -136,7 +136,10 @@ Live API verification against Open-Meteo `/v1/forecast` on December 5, 2026 conf
 
 ## 9. Suggested Next Roadmap (`Plan 4` Candidates)
 
-1. **Wave A — Quick Accuracy, Nowcast & Perf Fix (`v8.13.0`):**
+> [!NOTE]
+> **Update (`v8.13.0`):** **Plan 4 Wave A** resolved findings `F-1`–`F-7` (tracked in [`../plans/plan_4_cdr_v2_remediation.md`](../plans/plan_4_cdr_v2_remediation.md)). Waves B–D remain planned below.
+
+1. **Wave A — Quick Accuracy, Nowcast & Perf Fix (`v8.13.0` — Complete):**
    - Switch `SWMWeatherModel` nowcast extraction to Open-Meteo `minutely_15=` multi-model consensus (`forecast_minutely_15=2`) so 4-model cloud cover steps every 15 minutes in sync with the egg timer (`F-3`).
    - Fix `renderTacticalHUD()` clearing pill (`next12hClouds` / `weatherState.clearing`, `F-1`), restore `tick(false)` in fetcher callbacks (`F-2`), round `generateChaserRating()` cloud percentage (`F-4`), gate `updateFooterTimestamp()` on `ok` (`F-5`), stop duplicate 5-min weather polling (`F-6`), and add `AbortSignal.timeout(15000)` (`F-7`).
 2. **Wave B — Repo, Test & Doc Sync:** Update `README.md`, `plans/README.md`, `MODULE_MANIFEST`, strip dead `.btn-ai` CSS, fix `verify.mjs` `DEP0190`, silence jsdom `localStorage` test spam, un-nest/split `plan2-card-ux.test.js`, avoid caching NASA keys in `public/sw.js`, and tag releases.

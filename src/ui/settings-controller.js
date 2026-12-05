@@ -3,6 +3,7 @@ import { SWMDiagnostics } from '../diagnostics/swm-diagnostics.js';
 import { calculateGeomagneticLatitude } from '../models/swm-model.js';
 import { SWMAuroraModel } from '../models/swm-model-aurora.js';
 import { SWMWeatherModel } from '../models/swm-model-weather.js';
+import { fetchWithTimeout } from '../utils/network.js';
 import { safeStorage } from '../utils/storage.js';
 import { SWMViewChrome } from '../views/swm-view-chrome.js';
 
@@ -44,10 +45,10 @@ export function createSettingsController({ store, cardRegistry, SWMModel, startF
     if (mlatDisplay) mlatDisplay.textContent = `Mag. Lat: ${store.state.geomagneticLat.toFixed(1)}°`;
     SWMAuroraModel.recomputeLocation(store.state.location);
 
-    SWMWeatherModel.updateData(store.state.location).then(() => {
-      SWMViewChrome.updateFooterTimestamp('ts-weather');
-      store.markDirty('all');
-      tick(true);
+    SWMWeatherModel.updateData(store.state.location).then((ok) => {
+      if (ok) SWMViewChrome.updateFooterTimestamp('ts-weather');
+      store.markDirty('weather', 'telemetry');
+      tick(false);
     });
     store.markDirty('all');
     tick(true);
@@ -137,7 +138,7 @@ export function createSettingsController({ store, cardRegistry, SWMModel, startF
     }
 
     try {
-      const res = await fetch(url);
+      const res = await fetchWithTimeout(url);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const blob = await res.blob();
       const blobUrl = URL.createObjectURL(blob);

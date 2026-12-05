@@ -1,4 +1,5 @@
 import { API_ENDPOINTS } from '../config/swm-config.js';
+import { fetchWithTimeout } from '../utils/network.js';
 import { parseUtcTimestamp } from '../utils/time.js';
 
 export function calculateFlareClass(flux) {
@@ -111,7 +112,7 @@ export const SWMSolarModel = (() => {
 
   async function _fetchJson(url) {
     try {
-      const res = await fetch(url);
+      const res = await fetchWithTimeout(url);
       if (!res.ok) throw new Error(`Status ${res.status}`);
       return await res.json();
     } catch (e) {
@@ -147,12 +148,15 @@ export const SWMSolarModel = (() => {
       if (xrayData || regionData || radioData) {
         state.lastUpdate = new Date();
         state.isStale = false;
+        return true;
       } else {
         state.isStale = true;
+        return false;
       }
     } catch (e) {
       console.error('SWM Solar Model: Update Failed', e);
       state.isStale = true;
+      return false;
     }
   }
 

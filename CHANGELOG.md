@@ -4,6 +4,14 @@ All notable changes to **Space Weather Monitor (SWM)** will be documented in thi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.13.0] - 2026-12-05
+
+### Added
+- **Plan 4 Wave A (`F-3`, `F-7`):** Added shared `fetchWithTimeout()` (`src/utils/network.js`, 15 s default `AbortController` timeout) across all 8 `fetch()` call sites, and upgraded Open-Meteo requests (`src/config/swm-config.js`, `src/models/swm-model-weather.js`) to include 4-model `minutely_15=` consensus (`forecast_minutely_15=4`) with circular-mean wind direction, precipitation drizzle bump, and monotonic sequence guard (`nowcastCadence: '15m'` shown in hover tooltip).
+
+### Fixed
+- **HUD Clearing Pill, Dirty-Flag Rendering, Verdict Rounding & Polling (`F-1`, `F-2`, `F-4`, `F-5`, `F-6`):** Fixed `renderTacticalHUD()` (`src/views/swm-view-telemetry.js`) to use `weatherState.clearing` / `next12hClouds` instead of nonexistent `hourlyData`; switched background fetcher callbacks (`src/main.js`) and `updateLocation()` (`src/ui/settings-controller.js`) from `tick(true)` to `tick(false)`; rounded half-integer cloud percentages in `generateChaserRating()`; gated `ts-cme-raw`, `ts-solar`, and `ts-weather` footer timestamps on successful fetches; and relaxed redundant `LOCAL_WEATHER` interval polling from 5m to 30m alongside 15m rollover sync.
+
 ## [8.12.0] - 2026-12-05
 
 ### Fixed

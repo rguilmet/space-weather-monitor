@@ -7,6 +7,7 @@ import {
   VISUAL_LANGUAGE_CONFIG,
 } from '../config/swm-config.js';
 import { formatTimeLocal, formatTimeUTC, parseUtcTimestamp } from '../utils/time.js';
+import { fetchWithTimeout } from '../utils/network.js';
 import { calculateInversePhysics, createSeededRng, generateScenarioTape, hashStringToSeed } from './swm-simulator.js';
 
 export { createSeededRng, generateScenarioTape, hashStringToSeed, parseUtcTimestamp };
@@ -165,7 +166,7 @@ export const SWMModel = (() => {
 
   async function updateKpStream() {
     try {
-      const res = await fetch(API_ENDPOINTS.NOAA_KP);
+      const res = await fetchWithTimeout(API_ENDPOINTS.NOAA_KP);
       if (!res.ok) throw new Error(`Kp API failed: ${res.status}`);
       const data = await res.json();
       const allData = parseKpPayload(data);
@@ -193,7 +194,7 @@ export const SWMModel = (() => {
 
   async function updateSolarWindStream() {
     try {
-      const res = await fetch(API_ENDPOINTS.NOAA_WIND);
+      const res = await fetchWithTimeout(API_ENDPOINTS.NOAA_WIND);
       if (!res.ok) throw new Error(`Wind API failed: ${res.status}`);
       const data = await res.json();
       const parsed = parseSolarWindPayload(data);

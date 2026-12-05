@@ -1,4 +1,5 @@
 import { WEATHER_CONFIG } from '../config/swm-config.js';
+import { fetchWithTimeout } from '../utils/network.js';
 import { parseUtcTimestamp } from '../utils/time.js';
 
 function _estimateDewPointC(tempC, rh) {
@@ -28,22 +29,55 @@ function _median(values) {
   return vals.length % 2 ? vals[mid] : (vals[mid - 1] + vals[mid]) / 2;
 }
 
+function _circularMeanDeg(angles) {
+  const valid = angles.filter((a) => Number.isFinite(a));
+  if (valid.length === 0) return null;
+  let sinSum = 0;
+  let cosSum = 0;
+  for (const deg of valid) {
+    const rad = (deg * Math.PI) / 180;
+    sinSum += Math.sin(rad);
+    cosSum += Math.cos(rad);
+  }
+  if (Math.hypot(sinSum, cosSum) < 1e-6) return valid[0];
+  return (((Math.atan2(sinSum, cosSum) * 180) / Math.PI) % 360 + 360) % 360;
+}
+
+function _findActiveSlotIndex(times, now) {
+  if (!Array.isArray(times) || times.length === 0) return -1;
+  const nowMs = now.getTime();
+  let activeIdx = -1;
+  let activeTs = -Infinity;
+  let firstValidIdx = -1;
+  for (let i = 0; i < times.length; i++) {
+    const dt = parseUtcTimestamp(times[i]);
+    const ts = dt.getTime();
+    if (isNaN(ts)) continue;
+    if (firstValidIdx === -1) firstValidIdx = i;
+    if (ts <= nowMs && ts >= activeTs) {
+      activeTs = ts;
+      activeIdx = i;
+    }
+  }
+  return activeIdx !== -1 ? activeIdx : firstValidIdx;
+}
+
 /**
- * Collects one hourly variable across every forecast model (`<base>_<model>` keys from a multi-model
+ * Collects one series variable across every forecast model (`<base>_<model>` keys from a multi-model
  * Open-Meteo response) or falls back to the plain `<base>` array for single-model payloads.
  */
-function _hourlyEnsemble(hourly, base, idx) {
+function _seriesEnsemble(series, base, idx) {
   const models = WEATHER_CONFIG.MODELS || [];
   const labels = WEATHER_CONFIG.MODEL_LABELS || {};
   const perModel = [];
   for (const model of models) {
-    const arr = hourly[`${base}_${model}`];
+    const arr = series[`${base}_${model}`];
     if (!Array.isArray(arr)) continue;
     const value = _finiteOrNull(arr[idx]);
     if (value !== null) perModel.push({ model, label: labels[model] || model, value });
   }
-  if (perModel.length === 0 && Array.isArray(hourly[base])) {
-    const value = _finiteOrNull(hourly[base][idx]);
+  if (perModel.length === 0 && Array.isArray(series[base])) {
+    const value = _finiteOrNull(series[base][idx]);
     if (value !== null) perModel.push({ model: 'default', label: 'Default', value });
   }
   const values = perModel.map((p) => p.value);
@@ -131,15 +165,16 @@ export function generateChaserRating(current) {
     (lowC === null || lowC < 20) &&
     (midC === null || midC < 25);
 
+  const roundedClouds = Math.round(clouds);
   if (isThinHighCirrus) {
     status.status = 'yellow';
-    status.description = `Thin High Cirrus (${Math.round(clouds)}%): Bright aurora/planets may show.`;
+    status.description = `Thin High Cirrus (${roundedClouds}%): Bright aurora/planets may show.`;
   } else if (clouds >= thresholds.CLOUDS_OBSCURE_RISK) {
     status.status = 'red';
-    status.description = `Obscured: ${clouds}% Cloud Cover.`;
+    status.description = `Obscured: ${roundedClouds}% Cloud Cover.`;
   } else if (clouds > thresholds.CLOUDS_GOOD_PCT) {
     status.status = 'yellow';
-    status.description = `Partial View Risk: ${clouds}% Cloud Cover.`;
+    status.description = `Partial View Risk: ${roundedClouds}% Cloud Cover.`;
   }
 
   const precipCode = Number(current.weather_code);
@@ -184,91 +219,138 @@ export function parseOpenMeteoResponse(rawData, now = new Date()) {
 
   const cur = rawData.current && rawData.current.time ? rawData.current : null;
   const idx0 = closestIndex;
-  const cloudEns = _hourlyEnsemble(hourly, 'cloud_cover', idx0);
-  const lowEns = _hourlyEnsemble(hourly, 'cloud_cover_low', idx0);
-  const midEns = _hourlyEnsemble(hourly, 'cloud_cover_mid', idx0);
-  const highEns = _hourlyEnsemble(hourly, 'cloud_cover_high', idx0);
-  const codeEns = _hourlyEnsemble(hourly, 'weather_code', idx0);
-  const precipEns = _hourlyEnsemble(hourly, 'precipitation_probability', idx0);
-  const useEnsemble = cloudEns.count >= 2;
+  const hrCloudEns = _seriesEnsemble(hourly, 'cloud_cover', idx0);
+  const hrLowEns = _seriesEnsemble(hourly, 'cloud_cover_low', idx0);
+  const hrMidEns = _seriesEnsemble(hourly, 'cloud_cover_mid', idx0);
+  const hrHighEns = _seriesEnsemble(hourly, 'cloud_cover_high', idx0);
+  const hrCodeEns = _seriesEnsemble(hourly, 'weather_code', idx0);
+  const hrPrecipEns = _seriesEnsemble(hourly, 'precipitation_probability', idx0);
 
-  const pick = (ens, curKey) => {
+  const m15 = rawData.minutely_15 && Array.isArray(rawData.minutely_15.time) ? rawData.minutely_15 : null;
+  const m15Idx = m15 ? _findActiveSlotIndex(m15.time, now) : -1;
+  const m15CloudEns = m15 && m15Idx !== -1 ? _seriesEnsemble(m15, 'cloud_cover', m15Idx) : null;
+  const useM15Ensemble = Boolean(m15CloudEns && m15CloudEns.count >= 2);
+  const useHourlyEnsemble = !useM15Ensemble && hrCloudEns.count >= 2;
+  const useEnsemble = useM15Ensemble || useHourlyEnsemble;
+
+  const activeCloudEns = useM15Ensemble ? m15CloudEns : hrCloudEns;
+  const activeLowEns = useM15Ensemble ? _seriesEnsemble(m15, 'cloud_cover_low', m15Idx) : hrLowEns;
+  const activeMidEns = useM15Ensemble ? _seriesEnsemble(m15, 'cloud_cover_mid', m15Idx) : hrMidEns;
+  const activeHighEns = useM15Ensemble ? _seriesEnsemble(m15, 'cloud_cover_high', m15Idx) : hrHighEns;
+  const activeCodeEns = useM15Ensemble ? _seriesEnsemble(m15, 'weather_code', m15Idx) : hrCodeEns;
+
+  const pickLayer = (ens, hrFallback, curKey) => {
     if (useEnsemble && ens.median !== null) return ens.median;
+    if (useM15Ensemble && hrFallback.median !== null) return hrFallback.median;
     if (cur && Number.isFinite(cur[curKey])) return cur[curKey];
-    return ens.median;
+    return ens.median ?? hrFallback.median;
+  };
+
+  const pickMetric = (m15Key, hrKey) => {
+    if (useM15Ensemble) {
+      const m15Val = _seriesEnsemble(m15, m15Key, m15Idx).median;
+      if (m15Val !== null) return m15Val;
+    }
+    if (cur && Number.isFinite(cur[m15Key])) return cur[m15Key];
+    return _seriesEnsemble(hourly, hrKey || m15Key, idx0).median;
   };
 
   const cloudMedian = useEnsemble
-    ? cloudEns.median
+    ? activeCloudEns.median
     : cur && Number.isFinite(cur.cloud_cover)
       ? cur.cloud_cover
-      : cloudEns.median;
-  const cloudMin = useEnsemble ? cloudEns.min : cloudMedian;
-  const cloudMax = useEnsemble ? cloudEns.max : cloudMedian;
+      : activeCloudEns.median;
+  const cloudMin = useEnsemble ? activeCloudEns.min : cloudMedian;
+  const cloudMax = useEnsemble ? activeCloudEns.max : cloudMedian;
   const spreadLimit = WEATHER_CONFIG.THRESHOLDS.MODEL_DISAGREE_SPREAD ?? 30;
   const modelsDisagree = useEnsemble && cloudMax - cloudMin >= spreadLimit;
 
   const curCode = cur && Number.isFinite(cur.weather_code) ? cur.weather_code : null;
-  const weatherCode = useEnsemble && codeEns.count >= 2
-    ? _consensusWeatherCode(codeEns.perModel.map((p) => p.value), cloudMedian)
-    : curCode ?? _optNum(hourly.weather_code, closestIndex);
+  let weatherCode =
+    useEnsemble && activeCodeEns.count >= 2
+      ? _consensusWeatherCode(activeCodeEns.perModel.map((p) => p.value), cloudMedian)
+      : curCode ?? _optNum(hourly.weather_code, closestIndex);
 
-  const tempC = cur && Number.isFinite(cur.temperature_2m) ? cur.temperature_2m : _hourlyEnsemble(hourly, 'temperature_2m', idx0).median;
-  const relHum =
-    cur && Number.isFinite(cur.relative_humidity_2m)
-      ? cur.relative_humidity_2m
-      : _hourlyEnsemble(hourly, 'relative_humidity_2m', idx0).median;
-  const rawDew =
-    cur && Number.isFinite(cur.dew_point_2m) ? cur.dew_point_2m : _hourlyEnsemble(hourly, 'dew_point_2m', idx0).median;
+  if (useM15Ensemble) {
+    const m15PrecipEns = _seriesEnsemble(m15, 'precipitation', m15Idx);
+    if (m15PrecipEns.count > 0) {
+      const wetCount = m15PrecipEns.perModel.filter((p) => p.value >= 0.1).length;
+      if (wetCount >= m15PrecipEns.count / 2 && (!Number.isFinite(weatherCode) || weatherCode < 51)) {
+        weatherCode = 51;
+      }
+    }
+  }
+
+  const tempC = pickMetric('temperature_2m');
+  const relHum = pickMetric('relative_humidity_2m');
+  const rawDew = pickMetric('dew_point_2m');
   const dewPointC = Number.isFinite(rawDew) ? rawDew : _estimateDewPointC(tempC, relHum);
+  const windSpeedKmh = pickMetric('wind_speed_10m');
+  const windGustsKmh = pickMetric('wind_gusts_10m');
+  const apparentTempC = pickMetric('apparent_temperature');
+  const visibilityM = pickMetric('visibility');
 
-  const currentWeather = {
-    time: cur ? parseUtcTimestamp(cur.time) : parseUtcTimestamp(hourly.time[closestIndex]),
-    isLiveNowcast: Boolean(cur),
-    temperature_2m: tempC,
-    apparent_temperature: cur && Number.isFinite(cur.apparent_temperature) ? cur.apparent_temperature : null,
-    relative_humidity_2m: relHum,
-    dew_point_2m: dewPointC,
-    wind_speed_10m:
-      cur && Number.isFinite(cur.wind_speed_10m) ? cur.wind_speed_10m : _hourlyEnsemble(hourly, 'wind_speed_10m', idx0).median,
-    wind_direction_10m:
+  let windDir = null;
+  if (useM15Ensemble) {
+    const m15DirEns = _seriesEnsemble(m15, 'wind_direction_10m', m15Idx);
+    if (m15DirEns.count > 0) {
+      windDir = _circularMeanDeg(m15DirEns.perModel.map((p) => p.value));
+    }
+  }
+  if (windDir === null) {
+    windDir =
       cur && Number.isFinite(cur.wind_direction_10m)
         ? cur.wind_direction_10m
-        : _hourlyEnsemble(hourly, 'wind_direction_10m', idx0).median,
-    wind_gusts_10m:
-      cur && Number.isFinite(cur.wind_gusts_10m) ? cur.wind_gusts_10m : _hourlyEnsemble(hourly, 'wind_gusts_10m', idx0).median,
+        : _seriesEnsemble(hourly, 'wind_direction_10m', idx0).median;
+  }
+
+  const nowcastCadence = useM15Ensemble ? '15m' : useHourlyEnsemble ? '1h' : cur ? '15m' : '1h';
+  const currentWeather = {
+    time: useM15Ensemble
+      ? parseUtcTimestamp(m15.time[m15Idx])
+      : cur
+        ? parseUtcTimestamp(cur.time)
+        : parseUtcTimestamp(hourly.time[closestIndex]),
+    isLiveNowcast: useM15Ensemble || Boolean(cur),
+    nowcastCadence,
+    temperature_2m: tempC,
+    apparent_temperature: Number.isFinite(apparentTempC) ? apparentTempC : null,
+    relative_humidity_2m: relHum,
+    dew_point_2m: dewPointC,
+    wind_speed_10m: windSpeedKmh,
+    wind_direction_10m: windDir,
+    wind_gusts_10m: windGustsKmh,
     weather_code: weatherCode,
-    precipitation_probability: precipEns.count > 0 ? precipEns.max : 0,
+    precipitation_probability: hrPrecipEns.count > 0 ? hrPrecipEns.max : 0,
     cloud_cover: cloudMedian,
     cloud_cover_min: cloudMin,
     cloud_cover_max: cloudMax,
-    model_count: useEnsemble ? cloudEns.count : 1,
-    model_clouds: useEnsemble ? cloudEns.perModel.map((p) => ({ model: p.model, label: p.label, cloud_cover: p.value })) : [],
+    model_count: useEnsemble ? activeCloudEns.count : 1,
+    model_clouds: useEnsemble ? activeCloudEns.perModel.map((p) => ({ model: p.model, label: p.label, cloud_cover: p.value })) : [],
     models_disagree: modelsDisagree,
-    cloud_cover_low: pick(lowEns, 'cloud_cover_low'),
-    cloud_cover_mid: pick(midEns, 'cloud_cover_mid'),
-    cloud_cover_high: pick(highEns, 'cloud_cover_high'),
-    visibility:
-      cur && Number.isFinite(cur.visibility) ? cur.visibility : _hourlyEnsemble(hourly, 'visibility', idx0).median,
+    cloud_cover_low: pickLayer(activeLowEns, hrLowEns, 'cloud_cover_low'),
+    cloud_cover_mid: pickLayer(activeMidEns, hrMidEns, 'cloud_cover_mid'),
+    cloud_cover_high: pickLayer(activeHighEns, hrHighEns, 'cloud_cover_high'),
+    visibility: visibilityM,
   };
 
   const forecastArray = times.map((t, i) => ({
     time: parseUtcTimestamp(t),
-    cloud_cover: _hourlyEnsemble(hourly, 'cloud_cover', i).median,
+    cloud_cover: _seriesEnsemble(hourly, 'cloud_cover', i).median,
   }));
 
   const next12hClouds = times.slice(closestIndex, closestIndex + 12).map((t, offset) => {
     const idx = closestIndex + offset;
-    const c = _hourlyEnsemble(hourly, 'cloud_cover', idx);
+    const c = _seriesEnsemble(hourly, 'cloud_cover', idx);
     return {
       time: parseUtcTimestamp(t),
       cloud_cover: c.median,
       cloud_cover_min: c.min,
       cloud_cover_max: c.max,
-      cloud_cover_low: _hourlyEnsemble(hourly, 'cloud_cover_low', idx).median,
-      cloud_cover_mid: _hourlyEnsemble(hourly, 'cloud_cover_mid', idx).median,
-      cloud_cover_high: _hourlyEnsemble(hourly, 'cloud_cover_high', idx).median,
-      precipitation_probability: _hourlyEnsemble(hourly, 'precipitation_probability', idx).max,
+      cloud_cover_low: _seriesEnsemble(hourly, 'cloud_cover_low', idx).median,
+      cloud_cover_mid: _seriesEnsemble(hourly, 'cloud_cover_mid', idx).median,
+      cloud_cover_high: _seriesEnsemble(hourly, 'cloud_cover_high', idx).median,
+      precipitation_probability: _seriesEnsemble(hourly, 'precipitation_probability', idx).max,
     };
   });
 
@@ -285,6 +367,7 @@ export const SWMWeatherModel = (() => {
   };
 
   let _internalLocation = null;
+  let _fetchSeq = 0;
 
   async function _fetchJson() {
     if (!_internalLocation || !Number.isFinite(_internalLocation.latitude) || !Number.isFinite(_internalLocation.longitude)) {
@@ -292,7 +375,7 @@ export const SWMWeatherModel = (() => {
     }
     const url = `${WEATHER_CONFIG.ENDPOINT}?latitude=${_internalLocation.latitude}&longitude=${_internalLocation.longitude}&${WEATHER_CONFIG.PARAMETERS}`;
     try {
-      const response = await fetch(url);
+      const response = await fetchWithTimeout(url);
       if (!response.ok) throw new Error(`Open-Meteo API status ${response.status}`);
       return await response.json();
     } catch (error) {
@@ -303,7 +386,9 @@ export const SWMWeatherModel = (() => {
 
   async function updateData(overrideLocation = null) {
     if (overrideLocation) _internalLocation = overrideLocation;
+    const seq = ++_fetchSeq;
     const rawData = await _fetchJson();
+    if (seq !== _fetchSeq) return false;
     const parsed = parseOpenMeteoResponse(rawData);
     if (!parsed) {
       state.isStale = true;

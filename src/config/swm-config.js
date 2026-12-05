@@ -44,7 +44,7 @@ export const CONFIG = {
     KP_INDEX: 900000,
     CME_DATA: 3600000,
     SOLAR_CYCLE: 300000,
-    LOCAL_WEATHER: 300000,
+    LOCAL_WEATHER: 1800000,
     HPI: 300000,
     OVATION: 600000,
   },
@@ -120,7 +120,7 @@ export const SCOPE_CONFIG = {
 export const WEATHER_CONFIG = {
   ENDPOINT: API_ENDPOINTS.OPEN_METEO_BASE,
   PARAMETERS:
-    'current=temperature_2m,relative_humidity_2m,dew_point_2m,apparent_temperature,weather_code,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,wind_speed_10m,wind_direction_10m,wind_gusts_10m,visibility&hourly=temperature_2m,relative_humidity_2m,dew_point_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,weather_code,precipitation_probability,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,visibility&forecast_days=2&timezone=GMT&models=gfs_seamless,ecmwf_ifs025,icon_seamless,gem_seamless',
+    'current=temperature_2m,relative_humidity_2m,dew_point_2m,apparent_temperature,weather_code,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,wind_speed_10m,wind_direction_10m,wind_gusts_10m,visibility&minutely_15=temperature_2m,relative_humidity_2m,dew_point_2m,apparent_temperature,weather_code,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,wind_speed_10m,wind_direction_10m,wind_gusts_10m,visibility,precipitation&forecast_minutely_15=4&hourly=temperature_2m,relative_humidity_2m,dew_point_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,weather_code,precipitation_probability,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,visibility&forecast_days=2&timezone=GMT&models=gfs_seamless,ecmwf_ifs025,icon_seamless,gem_seamless',
   MODELS: ['gfs_seamless', 'ecmwf_ifs025', 'icon_seamless', 'gem_seamless'],
   MODEL_LABELS: { gfs_seamless: 'GFS/HRRR', ecmwf_ifs025: 'ECMWF', icon_seamless: 'ICON', gem_seamless: 'GEM' },
   THRESHOLDS: {

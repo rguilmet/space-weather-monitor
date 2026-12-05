@@ -1,4 +1,5 @@
 import { API_ENDPOINTS, CME_CONFIG } from '../config/swm-config.js';
+import { fetchWithTimeout } from '../utils/network.js';
 
 function _estimateKp(speed) {
   if (!speed) return 0;
@@ -285,6 +286,7 @@ export const CMEModel = (() => {
     inTransitMissCount: 0,
     listMode: 'recent',
     priorityId: null,
+    lastFetchOk: false,
   };
 
   let scenarioStartTime = null;
@@ -297,7 +299,7 @@ export const CMEModel = (() => {
     const fmt = (d) => d.toISOString().split('T')[0];
     const key = apiKey || 'DEMO_KEY';
     const url = `${baseUrl}?startDate=${fmt(past)}&endDate=${fmt(today)}&api_key=${encodeURIComponent(key)}`;
-    const res = await fetch(url);
+    const res = await fetchWithTimeout(url);
     if (res.status === 429) {
       state.isRateLimited = true;
       throw new Error('RATE_LIMIT_EXCEEDED');
@@ -428,7 +430,9 @@ export const CMEModel = (() => {
       state.unifiedMasterList = unifiedThreats;
       refreshSimulation(new Date(), state.isTestMode);
       _checkDataFreshness(unifiedThreats);
+      state.lastFetchOk = true;
     } catch (e) {
+      state.lastFetchOk = false;
       console.error('CME Model: Data Refresh Failed', e);
     }
     return state;

@@ -219,7 +219,7 @@ function startFetchers() {
       if (ok) {
         SWMViewChrome.updateFooterTimestamp('ts-kp');
         store.markDirty('telemetry', 'scope', 'astro');
-        tick(true);
+        tick(false);
       }
     });
 
@@ -228,23 +228,27 @@ function startFetchers() {
       if (ok) {
         SWMViewChrome.updateFooterTimestamp('ts-wind');
         store.markDirty('telemetry', 'cme');
-        tick(true);
+        tick(false);
       }
     });
 
   const runCme = () =>
-    CMEModel.updateData(store.state.nasaApiKey).then(() => {
-      SWMViewChrome.updateFooterTimestamp('ts-cme-raw');
+    CMEModel.updateData(store.state.nasaApiKey).then((cmeState) => {
+      if (cmeState?.lastFetchOk) {
+        SWMViewChrome.updateFooterTimestamp('ts-cme-raw');
+      }
       store.markDirty('telemetry', 'cme', 'chrome');
-      tick(true);
+      tick(false);
     });
 
   const runSolar = () => {
     if (store.state.mode === 'SIM') return Promise.resolve();
-    return SWMSolarModel.updateSolarData().then(() => {
-      SWMViewChrome.updateFooterTimestamp('ts-solar');
-      store.markDirty('solar');
-      tick(true);
+    return SWMSolarModel.updateSolarData().then((ok) => {
+      if (ok) {
+        SWMViewChrome.updateFooterTimestamp('ts-solar');
+        store.markDirty('solar');
+        tick(false);
+      }
     });
   };
 
@@ -253,7 +257,7 @@ function startFetchers() {
       if (ok) {
         SWMViewChrome.updateFooterTimestamp('ts-weather');
         store.markDirty('weather', 'telemetry');
-        tick(true);
+        tick(false);
       }
     });
 
@@ -262,7 +266,7 @@ function startFetchers() {
       if (ok) {
         SWMViewChrome.updateFooterTimestamp('ts-aurora');
         store.markDirty('aurora', 'telemetry');
-        tick(true);
+        tick(false);
       }
     });
 
@@ -271,7 +275,7 @@ function startFetchers() {
       if (ok) {
         SWMViewChrome.updateFooterTimestamp('ts-aurora');
         store.markDirty('aurora', 'astro', 'telemetry');
-        tick(true);
+        tick(false);
       }
     });
 
@@ -426,7 +430,7 @@ function bindEvents() {
     } else {
       store.markDirty('telemetry', 'cme', 'chrome');
     }
-    tick(true);
+    tick(false);
   };
   document.getElementById('cmd-prev')?.addEventListener('click', () => handleCycle(-1));
   document.getElementById('cmd-next')?.addEventListener('click', () => handleCycle(1));

@@ -322,9 +322,10 @@ export const SWMViewWeather = (() => {
       const modelCls = data.models_disagree
         ? 'text-amber-300 border-amber-700/70 bg-amber-950/30'
         : 'text-slate-300 border-slate-700/80 bg-slate-900/50';
-      const modelTip = (data.model_clouds || [])
+      const modelList = (data.model_clouds || [])
         .map((m) => `${m.label}: ${Math.round(m.cloud_cover)}%`)
         .join(' \u2022 ');
+      const modelTip = data.nowcastCadence ? `${modelList} (${data.nowcastCadence} consensus)` : modelList;
       const modelRange = mMin === mMax ? `${mMin}%` : `${mMin}\u2013${mMax}%`;
       skyBadges.push(
         `<span class="px-1.5 py-0.5 rounded border text-[10px] font-mono ${modelCls}" title="${escapeHtml(modelTip)}">${data.models_disagree ? 'Models disagree' : 'Models'}: ${escapeHtml(modelRange)} (${data.model_count})</span>`

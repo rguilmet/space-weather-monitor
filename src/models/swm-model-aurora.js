@@ -1,4 +1,5 @@
 import { API_ENDPOINTS } from '../config/swm-config.js';
+import { fetchWithTimeout } from '../utils/network.js';
 import { parseUtcTimestamp } from '../utils/time.js';
 
 function _parseHpiStamp(raw) {
@@ -67,7 +68,7 @@ export const SWMAuroraModel = (() => {
 
   async function updateHpi() {
     try {
-      const res = await fetch(API_ENDPOINTS.NOAA_HPI);
+      const res = await fetchWithTimeout(API_ENDPOINTS.NOAA_HPI);
       if (!res.ok) throw new Error(`HPI HTTP ${res.status}`);
       const txt = await res.text();
       const parsed = parseHpiText(txt);
@@ -84,7 +85,7 @@ export const SWMAuroraModel = (() => {
 
   async function updateOvation(location) {
     try {
-      const res = await fetch(API_ENDPOINTS.NOAA_OVATION);
+      const res = await fetchWithTimeout(API_ENDPOINTS.NOAA_OVATION);
       if (!res.ok) throw new Error(`OVATION HTTP ${res.status}`);
       const json = await res.json();
       state.rawOvation = json;
