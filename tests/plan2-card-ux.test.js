@@ -12,7 +12,7 @@ import { SWMViewAurora } from '../src/views/swm-view-aurora.js';
 import { SWMViewScope } from '../src/views/swm-view-scope.js';
 import { SWMViewSky } from '../src/views/swm-view-sky.js';
 import { SWMViewTelemetry } from '../src/views/swm-view-telemetry.js';
-import { SWMViewWeather } from '../src/views/swm-view-weather.js';
+import { computeNowcastTimerState, SWMViewWeather } from '../src/views/swm-view-weather.js';
 
 describe('Wave A (v8.5.0): Hero Compactness, Hit Cone & Telemetry Fixes', () => {
   it('renders 110x110 circular Sun → Earth Hit Cone bullseye medallion with vector, 30°/60° rings, verdict colors & aligned viewBoxes', () => {
@@ -555,5 +555,76 @@ describe('v8.8.0 Viewing Conditions (Local Sky) Nowcast, Layers & Tooltips', () 
     });
     expect(cirrus.status).toBe('yellow');
     expect(cirrus.description).toContain('Thin High Cirrus');
+  });
+
+  describe('v8.8.1 15-pip nowcast egg timer', () => {
+    it('computes remaining/spent pips and overdue state across 0m, 6m, and 16m elapsed', () => {
+      const slot = new Date('2026-12-05T19:00:00Z');
+      expect(computeNowcastTimerState(slot, new Date('2026-12-05T19:00:15Z'))).toMatchObject({
+        elapsedMins: 0,
+        remainingPips: 15,
+        spentPips: 0,
+        isOverdue: false,
+      });
+      expect(computeNowcastTimerState(slot, new Date('2026-12-05T19:06:15Z'))).toMatchObject({
+        elapsedMins: 6,
+        remainingPips: 9,
+        spentPips: 6,
+        isOverdue: false,
+      });
+      expect(computeNowcastTimerState(slot, new Date('2026-12-05T19:16:00Z'))).toMatchObject({
+        elapsedMins: 16,
+        remainingPips: 0,
+        spentPips: 15,
+        isOverdue: true,
+      });
+    });
+
+    it('renders 15 pips (9 active, 6 spent), hover tooltip, and invokes onRefresh on click', () => {
+      const container = document.createElement('div');
+      container.id = 'local-conditions-container';
+      document.body.innerHTML = '';
+      document.body.appendChild(container);
+
+      const slot = new Date('2026-12-05T19:00:00Z');
+      const now = new Date('2026-12-05T19:06:10Z');
+      let refreshCount = 0;
+
+      SWMViewWeather.renderWeatherCard(
+        {
+          isStale: false,
+          currentWeather: {
+            time: slot,
+            isLiveNowcast: true,
+            temperature_2m: 9,
+            wind_speed_10m: 7,
+            dew_point_2m: 7,
+            cloud_cover: 17,
+            precipitation_probability: 1,
+            weather_code: 0,
+          },
+          rating: { status: 'yellow', description: 'Partial View Risk: 17% Cloud Cover.' },
+          hourlyData: [],
+        },
+        {
+          timezone: 'UTC',
+          now,
+          onRefresh: () => {
+            refreshCount += 1;
+          },
+        }
+      );
+
+      const btn = container.querySelector('.weather-egg-timer[data-action="refresh-weather"]');
+      expect(btn).not.toBeNull();
+      expect(container.querySelectorAll('.egg-pip')).toHaveLength(15);
+      expect(container.querySelectorAll('.egg-pip-active')).toHaveLength(9);
+      expect(container.querySelectorAll('.egg-pip-spent')).toHaveLength(6);
+      expect(btn.getAttribute('title')).toContain('Next nowcast ~19:15 UTC (9m left)');
+      expect(btn.getAttribute('title')).toContain('Click to refresh');
+
+      btn.click();
+      expect(refreshCount).toBe(1);
+    });
   });
 });

@@ -4,6 +4,12 @@ All notable changes to **Space Weather Monitor (SWM)** will be documented in thi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.8.1] - 2026-12-05
+
+### Added
+- **15-Pip Nowcast Egg Timer**: Added a 15-segment countdown indicator directly below the `Live Nowcast` / `Forecast Time` timestamp on the **Viewing Conditions (Local Sky)** card that starts at 15 active pips on each 15-minute slot and drains left-to-right by 1 pip per minute (amber warning at `<= 2` pips remaining; amber border when overdue).
+- **15-Minute Rollover Sync & Click Refresh**: Added rollover synchronization in `src/main.js` (~15s past `:00 / :15 / :30 / :45`) and per-minute timer updates, plus native hover tooltips (`Next nowcast ~HH:MM TZ (Xm left) • Click to refresh`) and clickable weather refresh on the timer control.
+
 ## [8.8.0] - 2026-12-05
 
 ### Added

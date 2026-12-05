@@ -33,11 +33,17 @@ const cardRegistry = createCardRegistry(safeStorage);
 
 let fetchIntervals = [];
 let heartbeatTimer = null;
+let weatherRolloverTimer = null;
+let triggerWeatherRefresh = null;
 let lastRenderMinute = -1;
 
 function clearFetchIntervals() {
   for (const id of fetchIntervals) clearInterval(id);
   fetchIntervals = [];
+  if (weatherRolloverTimer) {
+    clearTimeout(weatherRolloverTimer);
+    weatherRolloverTimer = null;
+  }
 }
 
 function hydrateKeys() {
@@ -88,7 +94,7 @@ function tick(forceFull = false) {
   const currentMinute = Math.floor(now.getTime() / 60000);
   if (currentMinute !== lastRenderMinute) {
     lastRenderMinute = currentMinute;
-    store.markDirty('astro', 'scope', 'telemetry');
+    store.markDirty('astro', 'scope', 'telemetry', 'weather');
   }
 
   const cmeState = CMEModel.getState();
@@ -190,7 +196,12 @@ function tick(forceFull = false) {
     CMEView.render(cmeState, viewData);
   }
   if (forceFull || store.consumeDirty('weather')) {
-    SWMViewWeather.renderWeatherCard(SWMWeatherModel.getState(), { isSimulationMode: isSim, timezone: tz });
+    SWMViewWeather.renderWeatherCard(SWMWeatherModel.getState(), {
+      isSimulationMode: isSim,
+      timezone: tz,
+      now,
+      onRefresh: triggerWeatherRefresh,
+    });
   }
   if (forceFull || store.consumeDirty('chrome')) {
     SWMViewChrome.updateNavigationUI(cmeState);
@@ -261,6 +272,20 @@ function startFetchers() {
       }
     });
 
+  triggerWeatherRefresh = runWeather;
+
+  function scheduleWeatherRollover() {
+    if (weatherRolloverTimer) clearTimeout(weatherRolloverTimer);
+    const slotMs = 15 * 60000;
+    const nowEpoch = Date.now();
+    const nextTargetMs = (Math.floor((nowEpoch - 15000) / slotMs) + 1) * slotMs + 15000;
+    const delayMs = Math.max(5000, nextTargetMs - nowEpoch);
+    weatherRolloverTimer = setTimeout(() => {
+      runWeather();
+      scheduleWeatherRollover();
+    }, delayMs);
+  }
+
   runKp();
   runWind();
   runCme();
@@ -268,6 +293,7 @@ function startFetchers() {
   runWeather();
   runHpi();
   runOvation();
+  scheduleWeatherRollover();
 
   fetchIntervals.push(setInterval(runWind, CONFIG.REFRESH_RATES.SOLAR_WIND));
   fetchIntervals.push(setInterval(runKp, CONFIG.REFRESH_RATES.KP_INDEX));

@@ -13,10 +13,24 @@ function _degToCompass(deg) {
   return COMPASS_16[idx];
 }
 
+export function computeNowcastTimerState(slotTime, now = new Date()) {
+  const slotDate = slotTime instanceof Date ? slotTime : new Date(slotTime);
+  const nowDate = now instanceof Date ? now : new Date(now);
+  if (isNaN(slotDate.getTime()) || isNaN(nowDate.getTime())) {
+    return { elapsedMins: 0, remainingPips: 15, spentPips: 0, isOverdue: false, nextSlotTime: null };
+  }
+  const elapsedMins = Math.floor((nowDate.getTime() - slotDate.getTime()) / 60000);
+  const remainingPips = elapsedMins < 0 ? 15 : Math.max(0, 15 - elapsedMins);
+  const spentPips = 15 - remainingPips;
+  const isOverdue = elapsedMins >= 15;
+  const nextSlotTime = new Date(slotDate.getTime() + 15 * 60000);
+  return { elapsedMins, remainingPips, spentPips, isOverdue, nextSlotTime };
+}
+
 export const SWMViewWeather = (() => {
   let isMetric = safeStorage.get('swm_weather_units') !== 'imperial';
   let lastRenderData = null;
-  let lastOptions = { isSimulationMode: false, timezone: 'UTC' };
+  let lastOptions = { isSimulationMode: false, timezone: 'UTC', onRefresh: null };
   let boundContainer = null;
 
   function _celsiusToFahrenheit(c) {
@@ -55,6 +69,35 @@ export const SWMViewWeather = (() => {
     return { text: `Peak ${maxCloud}%`, cls: 'text-gray-400' };
   }
 
+  function _buildNowcastTimerHtml(slotTime, now, timezone) {
+    if (!(slotTime instanceof Date) || isNaN(slotTime.getTime())) return '';
+    const { remainingPips, spentPips, isOverdue, nextSlotTime } = computeNowcastTimerState(slotTime, now);
+    const nextStr = nextSlotTime ? formatTimeForZone(nextSlotTime, timezone) : '';
+    const tooltip = isOverdue
+      ? `Nowcast due (${nextStr}) • Click to refresh`
+      : `Next nowcast ~${nextStr} (${remainingPips}m left) • Click to refresh`;
+    const activeColor = remainingPips <= 2 ? 'bg-amber-400/90' : 'bg-sky-400/85';
+    const borderCls = isOverdue
+      ? 'border-amber-500/80 hover:border-amber-400'
+      : 'border-slate-700/90 hover:border-cyan-500/70';
+
+    let pipsHtml = '';
+    for (let i = 0; i < 15; i++) {
+      const pipCls = i < spentPips ? 'egg-pip-spent bg-slate-800/90' : `egg-pip-active ${activeColor}`;
+      pipsHtml += `<span class="egg-pip h-1.5 w-1 rounded-[1px] ${pipCls}"></span>`;
+    }
+
+    return `
+      <button
+        type="button"
+        data-action="refresh-weather"
+        class="weather-egg-timer inline-flex items-center gap-[2px] px-1 py-0.5 mt-1.5 rounded bg-slate-950/90 border ${borderCls} transition-colors cursor-pointer"
+        title="${escapeHtml(tooltip)}"
+        aria-label="${escapeHtml(tooltip)}"
+      >${pipsHtml}</button>
+    `;
+  }
+
   function toggleUnits() {
     isMetric = !isMetric;
     safeStorage.set('swm_weather_units', isMetric ? 'metric' : 'imperial');
@@ -75,6 +118,14 @@ export const SWMViewWeather = (() => {
     container.addEventListener('click', (e) => {
       if (e.target.closest('[data-action="toggle-weather-units"]')) {
         toggleUnits();
+        return;
+      }
+      const refreshBtn = e.target.closest('[data-action="refresh-weather"]');
+      if (refreshBtn) {
+        refreshBtn.classList.add('opacity-50');
+        if (typeof lastOptions.onRefresh === 'function') {
+          lastOptions.onRefresh();
+        }
       }
     });
 
@@ -176,9 +227,9 @@ export const SWMViewWeather = (() => {
 
     _ensureDelegatedListener(container);
     lastRenderData = weatherData;
-    lastOptions = { ...lastOptions, ...options };
+    lastOptions = { ...lastOptions, ...options, now: options.now || new Date() };
 
-    const { isSimulationMode = false, timezone = 'UTC' } = lastOptions;
+    const { isSimulationMode = false, timezone = 'UTC', now = new Date() } = lastOptions;
     const data = weatherData?.currentWeather;
     const rating = weatherData?.rating;
     const isFallback = !weatherData || weatherData.isStale || !data;
@@ -235,6 +286,7 @@ export const SWMViewWeather = (() => {
     const timeString = formatTimeForZone(data.time, timezone);
     const timeHeading = data.isLiveNowcast ? 'Live Nowcast' : 'Forecast Time';
     const precipLabel = _getPrecipLabel(data.weather_code, precipProb);
+    const eggTimerHtml = _buildNowcastTimerHtml(data.time, now, timezone);
 
     const trendPoints = weatherData?.next12hClouds || weatherData?.forecastArray;
     const clearing = weatherData?.clearing || computeClearingSummary(data, trendPoints);
@@ -307,6 +359,7 @@ export const SWMViewWeather = (() => {
             <div class="text-right">
               <p class="text-xs-caps text-gray-400">${escapeHtml(timeHeading)}</p>
               <p class="text-sm font-mono text-gray-200 mt-1">${escapeHtml(timeString)}</p>
+              ${eggTimerHtml}
             </div>
           </div>
 
