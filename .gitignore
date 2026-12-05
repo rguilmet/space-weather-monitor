@@ -37,3 +37,6 @@ __pycache__/
 .vscode/*
 !.vscode/extensions.json
 *.log
+
+# Local personal panorama photos & generated skyline outputs
+images/panorama/

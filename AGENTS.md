@@ -23,7 +23,7 @@ This file defines the repository-native engineering, security, and AI collaborat
 * **Active Codebase:**
   * `src/config/` (`swm-config.js`), `src/core/` (`store.js`, `card-registry.js`), `src/ui/` (`settings-controller.js`), `src/utils/` (`sanitize.js`, `storage.js`, `time.js`)
   * `src/models/` (domain feeds + `swm-simulator.js`), `src/views/` (DOM cards + `swm-charts.js`), `src/diagnostics/` (`swm-diagnostics.js`)
-  * `tests/` (Vitest suites + offline fixtures in `tests/fixtures/`), `scripts/` (`verify.mjs`, `check_secrets.py`, `verify_docs.py`)
+  * `tests/` (Vitest suites + offline fixtures in `tests/fixtures/`), `scripts/` (`verify.mjs`, `check_secrets.py`, `verify_docs.py`, `build_horizon_panorama.py`)
 * **Skip Reading (unless explicitly needed):** Do not read `package-lock.json` (~95 KB), generated `dist/`, `doc/archive/`, or binary PDFs in `doc/*.pdf` (~1.1 MB).
 * **Surgical Inspection:** Search for symbols first (`Select-String` / `rg -n`), then read only targeted line ranges (`StartLine`–`EndLine`).
 
