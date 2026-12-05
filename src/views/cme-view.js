@@ -200,10 +200,10 @@ function _drawRadarGuides(svgId, isMeridional, bowShockX, windSpeed) {
       sp.setAttribute('class', 'parker-spiral');
       sp.setAttribute('d', pts.join(' '));
       sp.setAttribute('fill', 'none');
-      sp.setAttribute('stroke', '#334155');
-      sp.setAttribute('stroke-width', '0.8');
+      sp.setAttribute('stroke', '#475569');
+      sp.setAttribute('stroke-width', '0.9');
       sp.setAttribute('stroke-dasharray', '3,5');
-      sp.setAttribute('opacity', '0.45');
+      sp.setAttribute('opacity', '0.65');
       g.appendChild(sp);
     }
   }
@@ -221,18 +221,19 @@ function _drawRadarGuides(svgId, isMeridional, bowShockX, windSpeed) {
     const ay2 = centerY + r * Math.sin(aSpan);
     arc.setAttribute('d', `M ${ax1.toFixed(1)} ${ay1.toFixed(1)} A ${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 ${ax2.toFixed(1)} ${ay2.toFixed(1)}`);
     arc.setAttribute('fill', 'none');
-    arc.setAttribute('stroke', '#1e293b');
+    arc.setAttribute('stroke', '#334155');
     arc.setAttribute('stroke-width', '1');
     arc.setAttribute('stroke-dasharray', '2,4');
+    arc.setAttribute('opacity', '0.85');
     g.appendChild(arc);
 
     if (!isMeridional) {
       const lbl = document.createElementNS(SVG_NS, 'text');
       lbl.setAttribute('x', (sunX + r).toFixed(1));
-      lbl.setAttribute('y', String(viewH - 8));
+      lbl.setAttribute('y', String(centerY + 78));
       lbl.setAttribute('text-anchor', 'middle');
-      lbl.setAttribute('fill', '#475569');
-      lbl.setAttribute('font-size', '9');
+      lbl.setAttribute('fill', '#94a3b8');
+      lbl.setAttribute('font-size', '10');
       lbl.setAttribute('font-family', 'monospace');
       lbl.textContent = `${au.toFixed(2)} AU`;
       g.appendChild(lbl);
@@ -260,23 +261,23 @@ function _drawRadarGuides(svgId, isMeridional, bowShockX, windSpeed) {
     g.appendChild(l1Lbl);
   }
 
-  // Orthogonal limb orientation markers
+  // Orthogonal limb orientation markers positioned inside centerY +/- 85 viewBox and clear of bullseye medallion
   const topAxis = document.createElementNS(SVG_NS, 'text');
-  topAxis.setAttribute('x', String(sunX));
-  topAxis.setAttribute('y', isMeridional ? '14' : '16');
-  topAxis.setAttribute('text-anchor', 'middle');
-  topAxis.setAttribute('fill', '#475569');
-  topAxis.setAttribute('font-size', '9');
+  topAxis.setAttribute('x', '155');
+  topAxis.setAttribute('y', String(centerY - 70));
+  topAxis.setAttribute('text-anchor', 'start');
+  topAxis.setAttribute('fill', '#94a3b8');
+  topAxis.setAttribute('font-size', '10');
   topAxis.setAttribute('font-family', 'monospace');
   topAxis.textContent = isMeridional ? 'N (+LAT)' : 'SOLAR W (+LON)';
   g.appendChild(topAxis);
 
   const botAxis = document.createElementNS(SVG_NS, 'text');
-  botAxis.setAttribute('x', String(sunX));
-  botAxis.setAttribute('y', String(viewH - 6));
-  botAxis.setAttribute('text-anchor', 'middle');
-  botAxis.setAttribute('fill', '#475569');
-  botAxis.setAttribute('font-size', '9');
+  botAxis.setAttribute('x', '155');
+  botAxis.setAttribute('y', String(centerY + 78));
+  botAxis.setAttribute('text-anchor', 'start');
+  botAxis.setAttribute('fill', '#94a3b8');
+  botAxis.setAttribute('font-size', '10');
   botAxis.setAttribute('font-family', 'monospace');
   botAxis.textContent = isMeridional ? 'S (-LAT)' : 'SOLAR E (-LON)';
   g.appendChild(botAxis);
@@ -423,11 +424,10 @@ function _drawTransitShell(svgId, record, radarState, sunX, centerY, simTime, is
     }
   } else {
     const viewW = 800;
-    const viewH = centerY * 2;
     let tMax = 9999;
     if (dx > 0.001) tMax = Math.min(tMax, (viewW - 40 - sunX) / dx);
     if (Math.abs(dy) > 0.001) {
-      tMax = dy > 0 ? Math.min(tMax, (viewH - 15 - centerY) / dy) : Math.min(tMax, (15 - centerY) / dy);
+      tMax = Math.min(tMax, 70 / Math.abs(dy));
     }
     const labelR = Math.max(sunX + 25, Math.min(frontR - 15, tMax));
     lx = sunX + labelR * dx;
@@ -593,6 +593,14 @@ function _drawShockwave(svgId, record, earthX, centerY) {
   }
 }
 
+function _getImpactVerdictStyle(impactType) {
+  const type = String(impactType || 'MISS').toUpperCase();
+  if (type.includes('DIRECT')) return { hex: '#ef4444', textClass: 'text-red-400 font-bold' };
+  if (type.includes('GLANCING')) return { hex: '#f97316', textClass: 'text-orange-400 font-bold' };
+  if (type.includes('HIT')) return { hex: '#facc15', textClass: 'text-yellow-300 font-bold' };
+  return { hex: '#60a5fa', textClass: 'text-sky-300 font-semibold' };
+}
+
 function _renderRadarHud(record, radarState) {
   const hudEl = document.getElementById('cme-radar-hud');
   const geoEl = document.getElementById('cme-radar-geo');
@@ -604,22 +612,23 @@ function _renderRadarHud(record, radarState) {
 
   const speedTxt = Number.isFinite(record.speed) ? `${Math.round(record.speed)} km/s` : '-- km/s';
   const typeTxt = record.impactType || 'MISS';
+  const verdict = _getImpactVerdictStyle(typeTxt);
   if (hudEl) {
     hudEl.innerHTML = `
       <span class="px-2 py-0.5 rounded border text-[9px] font-mono font-bold tracking-wider ${radarState.badgeClass}">${escapeHtml(radarState.statusLabel)}</span>
-      <span class="text-[10px] font-mono text-gray-300">${escapeHtml(speedTxt)} &bull; <span class="text-blue-300">${escapeHtml(typeTxt)}</span></span>
+      <span class="text-[10px] font-mono text-gray-200">${escapeHtml(speedTxt)} &bull; <span class="${verdict.textClass}">${escapeHtml(typeTxt)}</span></span>
     `;
   }
 
   if (geoEl) {
     const geo = record.geometry;
     geoEl.innerHTML = geo
-      ? `<span>Lon ${escapeHtml(Math.round(geo.longitude))}° &bull; Lat ${escapeHtml(Math.round(geo.latitude))}°</span><span class="text-gray-400">Half-Angle ±${escapeHtml(Math.round(geo.halfAngle))}°</span>`
-      : '<span class="text-gray-500">No Cone Geometry</span>';
+      ? `<span class="text-gray-200">Lon ${escapeHtml(Math.round(geo.longitude))}° &bull; Lat ${escapeHtml(Math.round(geo.latitude))}°</span><span class="text-gray-300">Half-Angle ±${escapeHtml(Math.round(geo.halfAngle))}°</span>`
+      : '<span class="text-gray-400">No Cone Geometry</span>';
   }
 }
 
-function _renderTargetBullseye(record, radarState, colorStr) {
+function _renderTargetBullseye(record, radarState, _colorStr) {
   const box = document.getElementById('cme-target-bullseye');
   if (!box) return;
   if (!record || !record.geometry) {
@@ -628,28 +637,42 @@ function _renderTargetBullseye(record, radarState, colorStr) {
   }
 
   const geo = record.geometry;
+  const verdict = _getImpactVerdictStyle(record.impactType);
+  const scale = 56 / 60;
   // View looking from Sun toward Earth: +Lon (west limb) -> right, +Lat (north) -> up
-  const cx = Math.max(-54, Math.min(54, Number(geo.longitude) || 0));
-  const cy = Math.max(-54, Math.min(54, -(Number(geo.latitude) || 0)));
-  const r = Math.max(6, Math.min(58, Number(geo.halfAngle) || 20));
-  const fillAlpha = radarState?.phase === 'IMPACTING' ? 0.34 : radarState?.phase === 'PASSED' ? 0.12 : 0.24;
+  const cx = Math.max(-56, Math.min(56, (Number(geo.longitude) || 0) * scale));
+  const cy = Math.max(-56, Math.min(56, -(Number(geo.latitude) || 0) * scale));
+  const r = Math.max(5, Math.min(56, (Number(geo.halfAngle) || 20) * scale));
+  const fillAlpha = radarState?.phase === 'IMPACTING' ? 0.36 : radarState?.phase === 'PASSED' ? 0.14 : 0.26;
+  const vectorDash = radarState?.isHit ? '' : 'stroke-dasharray="2.5,2.5"';
+  const vectorOp = radarState?.isHit ? '0.85' : '0.65';
 
   box.innerHTML = `
-    <div class="flex flex-col items-center">
-      <div class="text-[8px] font-mono text-gray-400 text-center uppercase tracking-wider mb-0.5">Sun → Earth Hit Cone</div>
-      <svg width="84" height="84" viewBox="-64 -64 128 128" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="0" cy="0" r="54" fill="#090d16" stroke="#1e293b" stroke-width="1" />
-        <circle cx="0" cy="0" r="30" fill="none" stroke="#1e293b" stroke-width="0.8" stroke-dasharray="2,2" />
-        <line x1="-54" y1="0" x2="54" y2="0" stroke="#1e293b" stroke-width="0.8" />
-        <line x1="0" y1="-54" x2="0" y2="54" stroke="#1e293b" stroke-width="0.8" />
-        <text x="0" y="-56" text-anchor="middle" fill="#64748b" font-size="8" font-family="monospace">N</text>
-        <text x="0" y="62" text-anchor="middle" fill="#64748b" font-size="8" font-family="monospace">S</text>
-        <text x="-59" y="3" text-anchor="middle" fill="#64748b" font-size="8" font-family="monospace">E</text>
-        <text x="59" y="3" text-anchor="middle" fill="#64748b" font-size="8" font-family="monospace">W</text>
-        <text x="21" y="-22" text-anchor="middle" fill="#475569" font-size="6.5" font-family="monospace">30°</text>
-        <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="${_rgbToRgba(colorStr, fillAlpha)}" stroke="${escapeHtml(colorStr)}" stroke-width="1.5" />
-        <circle cx="0" cy="0" r="3.4" fill="#3b82f6" stroke="#93c5fd" stroke-width="1" />
+    <div class="cme-bullseye-medallion relative w-[116px] h-[116px] rounded-full bg-[#090d16] border border-slate-600/85 shadow-2xl ring-2 ring-[#0d1117] flex items-center justify-center" title="Sun → Earth Hit Cone">
+      <span class="sr-only">Sun → Earth Hit Cone</span>
+      <svg width="110" height="110" viewBox="-74 -74 148 148" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <clipPath id="cmeBullseyeClip"><circle cx="0" cy="0" r="56" /></clipPath>
+        </defs>
+        <circle cx="0" cy="0" r="56" fill="#090d16" stroke="#475569" stroke-width="1.1" />
+        <circle cx="0" cy="0" r="28" fill="none" stroke="#3b4d68" stroke-width="0.9" stroke-dasharray="2,2" />
+        <circle cx="0" cy="0" r="9.3" fill="none" stroke="#1e3a5f" stroke-width="0.8" />
+        <line x1="-56" y1="0" x2="56" y2="0" stroke="#3b4d68" stroke-width="0.9" />
+        <line x1="0" y1="-56" x2="0" y2="56" stroke="#3b4d68" stroke-width="0.9" />
+        <text x="0" y="-61" text-anchor="middle" fill="#94a3b8" font-size="9.5" font-weight="bold" font-family="monospace">N</text>
+        <text x="0" y="69" text-anchor="middle" fill="#94a3b8" font-size="9.5" font-weight="bold" font-family="monospace">S</text>
+        <text x="-64" y="3.5" text-anchor="middle" fill="#94a3b8" font-size="9.5" font-weight="bold" font-family="monospace">E</text>
+        <text x="64" y="3.5" text-anchor="middle" fill="#94a3b8" font-size="9.5" font-weight="bold" font-family="monospace">W</text>
+        <text x="20" y="-21" text-anchor="middle" fill="#94a3b8" font-size="7.5" font-family="monospace">30°</text>
+        <text x="39" y="-42" text-anchor="middle" fill="#94a3b8" font-size="7.5" font-family="monospace">60°</text>
+        <g clip-path="url(#cmeBullseyeClip)">
+          <line class="bullseye-vector" x1="0" y1="0" x2="${cx.toFixed(1)}" y2="${cy.toFixed(1)}" stroke="${verdict.hex}" stroke-width="1.2" ${vectorDash} opacity="${vectorOp}" />
+          <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="${_rgbToRgba(verdict.hex, fillAlpha)}" stroke="${verdict.hex}" stroke-width="1.6" />
+          <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="1.8" fill="${verdict.hex}" />
+        </g>
+        <circle cx="0" cy="0" r="3.6" fill="#3b82f6" stroke="#93c5fd" stroke-width="1.1" />
       </svg>
+      <span class="pointer-events-none absolute -bottom-1.5 px-1.5 py-0 rounded bg-[#090d16] border border-slate-700 text-[7px] font-mono text-slate-300 uppercase tracking-wider leading-tight">Hit Cone</span>
     </div>
   `;
 }

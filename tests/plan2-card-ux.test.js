@@ -15,19 +15,19 @@ import { SWMViewTelemetry } from '../src/views/swm-view-telemetry.js';
 import { SWMViewWeather } from '../src/views/swm-view-weather.js';
 
 describe('Wave A (v8.5.0): Hero Compactness, Hit Cone & Telemetry Fixes', () => {
-  it('renders 84x84 Sun → Earth Hit Cone bullseye with N/S/E/W labels inside bridge', () => {
+  it('renders 110x110 circular Sun → Earth Hit Cone bullseye medallion with vector, 30°/60° rings, verdict colors & aligned viewBoxes', () => {
     document.body.innerHTML = `
-      <div id="radar-ecliptic"><svg id="svg-ecliptic"><path id="magnetotail-ecliptic"/><path id="bowshock-ecliptic" class="bowshock-path"/></svg></div>
+      <div id="radar-ecliptic"><svg id="svg-ecliptic" viewBox="0 65 800 170"><path id="magnetotail-ecliptic"/><path id="bowshock-ecliptic" class="bowshock-path"/></svg></div>
       <div id="cme-radar-bridge">
-        <div id="cme-radar-hud"></div>
         <div id="cme-target-bullseye"></div>
+        <div id="cme-radar-hud"></div>
         <div id="cme-radar-geo"></div>
       </div>
-      <div id="radar-meridional"><svg id="svg-meridional"><path id="magnetotail-meridional"/><path id="bowshock-meridional" class="bowshock-path"/></svg></div>
+      <div id="radar-meridional"><svg id="svg-meridional" viewBox="0 -10 800 170"><path id="magnetotail-meridional"/><path id="bowshock-meridional" class="bowshock-path"/></svg></div>
       <div id="cme-intel-panel"></div>
     `;
 
-    const record = {
+    const directRecord = {
       activityID: '2026-12-05T00:00:00-CME-001',
       startTime: '2026-12-04T00:00:00Z',
       arrivalTime: '2026-12-06T00:00:00Z',
@@ -37,17 +37,34 @@ describe('Wave A (v8.5.0): Hero Compactness, Hit Cone & Telemetry Fixes', () => 
       forecast: { kpMin: 5, kpMax: 7 },
     };
 
-    CMEView.render({ currentRecord: record, unifiedMasterList: [], overrideTime: new Date('2026-12-05T00:00:00Z') }, { magnetopauseDist: 8.5 });
+    CMEView.render({ currentRecord: directRecord, unifiedMasterList: [], overrideTime: new Date('2026-12-05T00:00:00Z') }, { magnetopauseDist: 8.5 });
     const bullseye = document.getElementById('cme-target-bullseye');
+    expect(bullseye.querySelector('.cme-bullseye-medallion')).not.toBeNull();
     const svg = bullseye.querySelector('svg');
     expect(svg).not.toBeNull();
-    expect(svg.getAttribute('width')).toBe('84');
-    expect(svg.getAttribute('height')).toBe('84');
+    expect(svg.getAttribute('width')).toBe('110');
+    expect(svg.getAttribute('height')).toBe('110');
     expect(svg.textContent).toContain('N');
     expect(svg.textContent).toContain('S');
     expect(svg.textContent).toContain('E');
     expect(svg.textContent).toContain('W');
     expect(svg.textContent).toContain('30°');
+    expect(svg.textContent).toContain('60°');
+    const vecDirect = svg.querySelector('.bullseye-vector');
+    expect(vecDirect).not.toBeNull();
+    expect(vecDirect.getAttribute('stroke')).toBe('#ef4444');
+    expect(document.getElementById('cme-radar-hud').innerHTML).toContain('text-red-400');
+
+    // MISS verdict uses consistent sky-blue color across HUD and bullseye
+    const missRecord = { ...directRecord, impactType: 'MISS', geometry: { latitude: -51, longitude: 0, halfAngle: 10 } };
+    CMEView.render({ currentRecord: missRecord, unifiedMasterList: [], overrideTime: new Date('2026-12-05T00:00:00Z') }, { magnetopauseDist: 9.5 });
+    expect(bullseye.querySelector('.bullseye-vector').getAttribute('stroke')).toBe('#60a5fa');
+    expect(document.getElementById('cme-radar-hud').innerHTML).toContain('text-sky-300');
+
+    // Both index.html SVGs share matching 800x170 viewBox dimensions for Sun/Earth horizontal alignment
+    const html = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8');
+    expect(html).toContain('id="svg-ecliptic" class="radar-svg" viewBox="0 65 800 170"');
+    expect(html).toContain('id="svg-meridional" class="radar-svg" viewBox="0 -10 800 170"');
   });
 
   it('Tactical HUD shows phase-aware CME label, Need Kp badge, and Local Sky cloud badge', () => {

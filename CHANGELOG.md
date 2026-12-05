@@ -4,6 +4,14 @@ All notable changes to **Space Weather Monitor (SWM)** will be documented in thi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.7.2] - 2026-12-05
+
+### Added
+- **Option A Bullseye Medallion (`index.html`, `src/views/cme-view.js`):** Enlarged `#cme-target-bullseye` into a circular `116 px` instrument bezel (`110×110` SVG) anchored on the left of the slim `#cme-radar-bridge` directly between the two Suns, adding clipped `30°`/`60°` rings, an inner `10°` Earth zone, external `N / S / E / W` labels so cones never cover text, an Earth-to-cone radial vector line, and consistent verdict colors (`DIRECT` red, `GLANCING` orange, `HIT` yellow, `MISS` sky-blue) matched with `#cme-radar-hud`.
+
+### Changed
+- **Aligned Top & Side Radar Views + Higher Guide Contrast (`index.html`, `src/styles/main.css`, `src/views/cme-view.js`):** Normalized both Ecliptic (`viewBox="0 65 800 170"`) and Meridional (`viewBox="0 -10 800 170"`) SVGs and equalized box sizing (`flex: 1; min-height: 122px;`) so the Sun, `0.25/0.50/0.75 AU` arcs, `L1` sentinel, and Earth align vertically column-for-column across every viewport width, while lifting contrast on Parker spirals (`#475569 @ 0.65`), AU arcs (`#334155 @ 0.85`), and limb/AU labels (`#94a3b8`, `10px`).
+
 ## [8.7.1] - 2026-12-05
 
 ### Added

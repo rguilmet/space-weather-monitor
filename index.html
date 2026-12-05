@@ -60,7 +60,7 @@
               <div class="radar-box" id="radar-ecliptic">
                 <div id="stars-ecliptic" class="star-layer"></div>
                 <div class="radar-label">ECLIPTIC (TOP DOWN)</div>
-                <svg id="svg-ecliptic" class="radar-svg" viewBox="0 0 800 300" preserveAspectRatio="xMidYMid meet">
+                <svg id="svg-ecliptic" class="radar-svg" viewBox="0 65 800 170" preserveAspectRatio="xMidYMid meet">
                   <defs>
                     <radialGradient id="gradSun" cx="50%" cy="50%" r="50%" fx="50%" fy="50%">
                       <stop offset="0%" style="stop-color:#fef3c7;stop-opacity:1" />
@@ -71,7 +71,7 @@
                     <filter id="earthAtmosphere" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="0" stdDeviation="3" flood-color="#3b82f6" /></filter>
                   </defs>
                   <circle cx="65" cy="150" r="28" fill="#d97706" opacity="0.4" filter="url(#sunGlow)" />
-                  <line x1="65" y1="150" x2="800" y2="150" stroke="#2d3748" stroke-dasharray="4" />
+                  <line x1="65" y1="150" x2="800" y2="150" stroke="#475569" stroke-dasharray="4" />
                   <circle cx="65" cy="150" r="25" fill="url(#gradSun)" />
                   <path id="magnetotail-ecliptic" class="magnetotail-path" d="" />
                   <circle cx="750" cy="150" r="10" fill="#2563eb" filter="url(#earthAtmosphere)" />
@@ -80,17 +80,17 @@
                   <path id="bowshock-ecliptic" class="bowshock-path" d="" />
                 </svg>
               </div>
-              <div id="cme-radar-bridge" class="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 py-1.5 bg-gray-950/75 border border-gray-800 rounded-lg">
-                <div id="cme-radar-hud" class="flex flex-col items-start gap-1 min-w-0"></div>
-                <div id="cme-target-bullseye" class="flex justify-center"></div>
-                <div id="cme-radar-geo" class="flex flex-col items-start sm:items-end gap-0.5 text-[10px] font-mono text-gray-300"></div>
+              <div id="cme-radar-bridge" class="relative z-30 flex flex-col sm:flex-row items-center justify-between gap-2 min-h-[50px] px-3 sm:pl-[134px] py-1.5 bg-gray-950/85 border border-gray-700/80 rounded-lg overflow-visible">
+                <div id="cme-target-bullseye" class="sm:absolute sm:left-2.5 sm:top-1/2 sm:-translate-y-1/2 flex justify-center z-30"></div>
+                <div id="cme-radar-hud" class="flex flex-col items-center sm:items-start gap-1 min-w-0"></div>
+                <div id="cme-radar-geo" class="flex flex-col items-center sm:items-end gap-0.5 text-[10px] font-mono text-gray-200"></div>
               </div>
               <div class="radar-box" id="radar-meridional">
                 <div id="stars-meridional" class="star-layer"></div>
                 <div class="radar-label">MERIDIONAL (SIDE VIEW)</div>
-                <svg id="svg-meridional" class="radar-svg" viewBox="0 0 800 150" preserveAspectRatio="xMidYMid meet">
+                <svg id="svg-meridional" class="radar-svg" viewBox="0 -10 800 170" preserveAspectRatio="xMidYMid meet">
                   <circle cx="65" cy="75" r="28" fill="#d97706" opacity="0.4" filter="url(#sunGlow)" />
-                  <line x1="65" y1="75" x2="800" y2="75" stroke="#2d3748" stroke-dasharray="4" />
+                  <line x1="65" y1="75" x2="800" y2="75" stroke="#475569" stroke-dasharray="4" />
                   <circle cx="65" cy="75" r="25" fill="url(#gradSun)" />
                   <path id="magnetotail-meridional" class="magnetotail-path" d="" />
                   <circle cx="750" cy="75" r="10" fill="#2563eb" filter="url(#earthAtmosphere)" />
