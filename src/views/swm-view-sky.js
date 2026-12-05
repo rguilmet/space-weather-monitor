@@ -73,6 +73,7 @@ function _loadHorizonPhoto() {
       dataUrl: stored.dataUrl,
       opacity: Number.isFinite(stored.opacity) ? Math.max(0.15, Math.min(0.85, stored.opacity)) : 0.45,
       offsetDeg: Number.isFinite(stored.offsetDeg) ? Math.max(-180, Math.min(180, stored.offsetDeg)) : 0,
+      autoLighting: stored.autoLighting !== false,
     };
   }
   return null;
@@ -98,6 +99,94 @@ function _skyColorsForSun(sunAlt) {
   if (sunAlt > -6) return { top: '#0e172c', bottom: '#3f273c', label: 'Civil Twilight' };
   if (sunAlt > -18) return { top: '#070c18', bottom: '#172338', label: 'Astronomical Twilight' };
   return { top: '#02040a', bottom: '#0a1220', label: 'Dark Sky' };
+}
+
+const _clamp01 = (v) => Math.max(0, Math.min(1, v));
+const _lerp = (a, b, t) => a + (b - a) * _clamp01(t);
+
+export function computePhotoLighting(sunAlt, moonAlt = -30, moonIllum = 0, autoEnabled = true) {
+  if (!autoEnabled) {
+    return {
+      brightness: 1,
+      saturate: 1,
+      contrast: 1,
+      sepia: 0,
+      opacityFactor: 1,
+      skyTopOpacity: 1,
+      filterCss: 'none',
+      mode: 'manual',
+    };
+  }
+
+  const safeSun = Number.isFinite(sunAlt) ? sunAlt : -30;
+  const safeMoonAlt = Number.isFinite(moonAlt) ? moonAlt : -30;
+  const safeMoonIllum = Number.isFinite(moonIllum) ? _clamp01(moonIllum) : 0;
+
+  let brightness = 0.22;
+  let saturate = 0.3;
+  let contrast = 1.16;
+  let sepia = 0;
+  let opacityFactor = 0.78;
+  let skyTopOpacity = 0.14;
+  let mode = 'night';
+
+  if (safeSun >= 6) {
+    brightness = 1.0;
+    saturate = 1.0;
+    contrast = 1.0;
+    sepia = 0;
+    opacityFactor = 1.0;
+    skyTopOpacity = 1.0;
+    mode = 'day';
+  } else if (safeSun >= -6) {
+    const t = (6 - safeSun) / 12;
+    brightness = _lerp(1.0, 0.55, t);
+    saturate = _lerp(1.0, 0.85, t);
+    contrast = _lerp(1.0, 1.06, t);
+    sepia = Math.sin(t * Math.PI) * 0.22;
+    opacityFactor = _lerp(1.0, 0.9, t);
+    skyTopOpacity = _lerp(1.0, 0.65, t);
+    mode = 'twilight';
+  } else if (safeSun >= -18) {
+    const t = (-6 - safeSun) / 12;
+    brightness = _lerp(0.55, 0.22, t);
+    saturate = _lerp(0.85, 0.3, t);
+    contrast = _lerp(1.06, 1.16, t);
+    sepia = 0;
+    opacityFactor = _lerp(0.9, 0.78, t);
+    skyTopOpacity = _lerp(0.65, 0.14, t);
+    mode = 'twilight';
+  }
+
+  if (safeSun < -6 && safeMoonAlt > 0 && safeMoonIllum > 0.1) {
+    const nightWeight = _clamp01((-6 - safeSun) / 12);
+    const moonAltFactor = _clamp01(safeMoonAlt / 45);
+    const moonLift = nightWeight * moonAltFactor * safeMoonIllum * 0.14;
+    brightness += moonLift;
+    saturate += moonLift * 0.6;
+    skyTopOpacity = Math.min(0.45, skyTopOpacity + moonLift * 0.9);
+    if (mode === 'night' && moonLift >= 0.04) {
+      mode = 'moonlit';
+    }
+  }
+
+  const parts = [
+    `brightness(${brightness.toFixed(2)})`,
+    `saturate(${saturate.toFixed(2)})`,
+    `contrast(${contrast.toFixed(2)})`,
+  ];
+  if (sepia >= 0.01) parts.push(`sepia(${sepia.toFixed(2)})`);
+
+  return {
+    brightness,
+    saturate,
+    contrast,
+    sepia,
+    opacityFactor,
+    skyTopOpacity,
+    filterCss: parts.join(' '),
+    mode,
+  };
 }
 
 function _buildAuroraGlowSvg(centerAz, userLocation, aurora) {
@@ -299,13 +388,30 @@ export const SWMViewSky = (() => {
     });
 
     container.addEventListener('input', (e) => {
-      if (e.target.id === 'sky-photo-opacity' && horizonPhoto) {
-        horizonPhoto = { ...horizonPhoto, opacity: parseFloat(e.target.value) };
+      if (e.target.id === 'sky-photo-opacity') {
+        const base = horizonPhoto || lastRenderState?.options?.photoOverride;
+        if (!base) return;
+        const nextOpacity = parseFloat(e.target.value);
+        const nextPhoto = { ...base, opacity: nextOpacity };
+        if (lastRenderState?.options?.photoOverride) {
+          lastRenderState.options.photoOverride = nextPhoto;
+        }
+        horizonPhoto = nextPhoto;
+        const factor = parseFloat(document.getElementById('sky-photo-layer')?.dataset.opacityFactor) || 1;
+        const effectiveOp = (nextOpacity * factor).toFixed(3);
         document.querySelectorAll('.sky-bg-photo-tile').forEach((el) => {
-          el.setAttribute('opacity', String(horizonPhoto.opacity));
+          el.setAttribute('opacity', effectiveOp);
         });
-      } else if (e.target.id === 'sky-photo-offset' && horizonPhoto) {
-        _savePhoto({ ...horizonPhoto, offsetDeg: parseFloat(e.target.value) || 0 });
+        const labelSpan = document.getElementById('sky-photo-opacity-val');
+        if (labelSpan) labelSpan.textContent = `${Math.round(nextOpacity * 100)}%`;
+      } else if (e.target.id === 'sky-photo-offset') {
+        const base = horizonPhoto || lastRenderState?.options?.photoOverride;
+        if (!base) return;
+        const nextPhoto = { ...base, offsetDeg: parseFloat(e.target.value) || 0 };
+        if (lastRenderState?.options?.photoOverride) {
+          lastRenderState.options.photoOverride = nextPhoto;
+        }
+        _savePhoto(nextPhoto);
         _rerender();
       }
     });
@@ -313,6 +419,17 @@ export const SWMViewSky = (() => {
     container.addEventListener('change', async (e) => {
       if (e.target.id === 'sky-photo-opacity' || e.target.id === 'sky-photo-offset') {
         if (horizonPhoto) _savePhoto(horizonPhoto);
+        return;
+      }
+      if (e.target.id === 'sky-photo-auto-lighting') {
+        const base = horizonPhoto || lastRenderState?.options?.photoOverride;
+        if (!base) return;
+        const nextPhoto = { ...base, autoLighting: Boolean(e.target.checked) };
+        if (lastRenderState?.options?.photoOverride) {
+          lastRenderState.options.photoOverride = nextPhoto;
+        }
+        _savePhoto(nextPhoto);
+        _rerender();
         return;
       }
       if (e.target.id === 'input-sky-photo') {
@@ -324,6 +441,7 @@ export const SWMViewSky = (() => {
             dataUrl,
             opacity: horizonPhoto?.opacity ?? 0.45,
             offsetDeg: horizonPhoto?.offsetDeg ?? 0,
+            autoLighting: horizonPhoto?.autoLighting ?? true,
           });
           importStatusMsg = 'Custom horizon panorama image loaded.';
         } catch (err) {
@@ -400,7 +518,12 @@ export const SWMViewSky = (() => {
     const snapshot = computeSkySnapshot(now, userLocation, horizonProfile.bins);
     const auroraGlowSvg = _buildAuroraGlowSvg(centerAz, userLocation, aurora);
     const sunAlt = snapshot.sun?.altitude ?? -30;
+    const moonAlt = snapshot.moon?.altitude ?? -30;
+    const moonIllum = snapshot.moon?.illumination ?? 0;
     const skyColors = _skyColorsForSun(sunAlt);
+    const activePhoto = options.photoOverride !== undefined ? options.photoOverride : horizonPhoto;
+    const autoLightingEnabled = activePhoto ? activePhoto.autoLighting !== false : true;
+    const photoLighting = computePhotoLighting(sunAlt, moonAlt, moonIllum, autoLightingEnabled);
 
     const containerEl = container.querySelector('.metric-card');
     if (containerEl) SWMViewUtils.resetCardState(containerEl);
@@ -425,17 +548,20 @@ export const SWMViewSky = (() => {
 
     // Background panorama photo tiled seamlessly across the 0/360 boundary
     let photoSvgHtml = '';
-    if (horizonPhoto?.dataUrl) {
+    if (activePhoto?.dataUrl) {
       const fullW = PLOT_W * 2;
       const viewStartAz = centerAz - 90;
-      let xStart = PAD_X + ((wrap360(horizonPhoto.offsetDeg - viewStartAz) - 360) / FOV_DEG) * PLOT_W;
+      let xStart = PAD_X + ((wrap360(activePhoto.offsetDeg - viewStartAz) - 360) / FOV_DEG) * PLOT_W;
       while (xStart > PAD_X) xStart -= fullW;
-      photoSvgHtml = [xStart, xStart + fullW]
+      const tileOp = (activePhoto.opacity * photoLighting.opacityFactor).toFixed(3);
+      const tiles = [xStart, xStart + fullW]
         .map(
           (tx) =>
-            `<image class="sky-bg-photo-tile" href="${escapeHtml(horizonPhoto.dataUrl)}" x="${tx.toFixed(1)}" y="${TOP_Y}" width="${fullW}" height="${PLOT_H}" preserveAspectRatio="none" opacity="${horizonPhoto.opacity}" />`
+            `<image class="sky-bg-photo-tile" href="${escapeHtml(activePhoto.dataUrl)}" x="${tx.toFixed(1)}" y="${TOP_Y}" width="${fullW}" height="${PLOT_H}" preserveAspectRatio="none" opacity="${tileOp}" />`
         )
         .join('');
+      const maskAttr = photoLighting.skyTopOpacity < 0.99 ? ' mask="url(#skyPhotoNightMask)"' : '';
+      photoSvgHtml = `<g id="sky-photo-layer" data-lighting-mode="${escapeHtml(photoLighting.mode)}" data-opacity-factor="${photoLighting.opacityFactor.toFixed(3)}"${maskAttr} style="filter:${escapeHtml(photoLighting.filterCss)};">${tiles}</g>`;
     }
 
     // Ecliptic path inside FOV
@@ -614,7 +740,7 @@ export const SWMViewSky = (() => {
               Upload Photo
               <input id="input-sky-photo" type="file" accept="image/*" class="hidden">
             </label>
-            ${horizonPhoto ? '<button type="button" data-sky-action="clear-photo" class="px-2 py-1 rounded text-[11px] bg-gray-800 hover:bg-red-900/50 text-red-300 border border-gray-600">Clear Photo</button>' : ''}
+            ${activePhoto ? '<button type="button" data-sky-action="clear-photo" class="px-2 py-1 rounded text-[11px] bg-gray-800 hover:bg-red-900/50 text-red-300 border border-gray-600">Clear Photo</button>' : ''}
             <label class="px-2 py-1 rounded text-[11px] bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-600 cursor-pointer">
               Import (.txt/.json)
               <input id="input-horizon-import" type="file" accept=".txt,.json,text/plain,application/json" class="hidden">
@@ -623,16 +749,21 @@ export const SWMViewSky = (() => {
           </div>
         </div>
         ${
-          horizonPhoto
+          activePhoto
             ? `
         <div class="flex flex-wrap items-center gap-4 text-[11px] text-gray-300 pt-1">
           <label class="flex items-center gap-2">
-            <span>Photo Azimuth Offset (${Math.round(horizonPhoto.offsetDeg)}°):</span>
-            <input id="sky-photo-offset" type="range" min="-180" max="180" step="5" value="${horizonPhoto.offsetDeg}" class="accent-amber-400">
+            <span>Photo Azimuth Offset (${Math.round(activePhoto.offsetDeg)}°):</span>
+            <input id="sky-photo-offset" type="range" min="-180" max="180" step="5" value="${activePhoto.offsetDeg}" class="accent-amber-400">
           </label>
           <label class="flex items-center gap-2">
-            <span>Opacity (${Math.round(horizonPhoto.opacity * 100)}%):</span>
-            <input id="sky-photo-opacity" type="range" min="0.15" max="0.85" step="0.05" value="${horizonPhoto.opacity}" class="accent-amber-400">
+            <span>Opacity (<span id="sky-photo-opacity-val">${Math.round(activePhoto.opacity * 100)}%</span>):</span>
+            <input id="sky-photo-opacity" type="range" min="0.15" max="0.85" step="0.05" value="${activePhoto.opacity}" class="accent-amber-400">
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer" title="Automatically dim, grade, and fade sky photo by solar/lunar lighting">
+            <input id="sky-photo-auto-lighting" type="checkbox" ${autoLightingEnabled ? 'checked' : ''} class="accent-amber-400">
+            <span>Auto Day/Night</span>
+            <span class="px-1.5 py-0.5 rounded bg-gray-900 border border-gray-700 font-mono text-[10px] text-cyan-300">${escapeHtml({ day: 'Day', twilight: 'Twilight', moonlit: 'Moonlit', night: 'Night', manual: 'Raw' }[photoLighting.mode] || 'Auto')}</span>
           </label>
         </div>`
             : ''
@@ -679,6 +810,16 @@ export const SWMViewSky = (() => {
                 <stop offset="0%" stop-color="${skyColors.top}" />
                 <stop offset="100%" stop-color="${skyColors.bottom}" />
               </linearGradient>
+              <linearGradient id="skyPhotoMaskGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="${photoLighting.skyTopOpacity.toFixed(3)}" />
+                <stop offset="45%" stop-color="#ffffff" stop-opacity="${(photoLighting.skyTopOpacity + (1 - photoLighting.skyTopOpacity) * 0.25).toFixed(3)}" />
+                <stop offset="72%" stop-color="#ffffff" stop-opacity="${(photoLighting.skyTopOpacity + (1 - photoLighting.skyTopOpacity) * 0.78).toFixed(3)}" />
+                <stop offset="92%" stop-color="#ffffff" stop-opacity="1" />
+                <stop offset="100%" stop-color="#ffffff" stop-opacity="1" />
+              </linearGradient>
+              <mask id="skyPhotoNightMask">
+                <rect x="${PAD_X}" y="${TOP_Y}" width="${PLOT_W}" height="${PLOT_H}" fill="url(#skyPhotoMaskGrad)" />
+              </mask>
               <radialGradient id="skyAuroraGrad" cx="50%" cy="100%" r="65%">
                 <stop offset="0%" stop-color="#4ade80" stop-opacity="0.85" />
                 <stop offset="55%" stop-color="#10b981" stop-opacity="0.32" />

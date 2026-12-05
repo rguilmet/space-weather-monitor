@@ -4,6 +4,12 @@ All notable changes to **Space Weather Monitor (SWM)** will be documented in thi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.11.0] - 2026-12-05
+
+### Added
+- **Auto Day/Night Panorama Photo Lighting (`src/views/swm-view-sky.js`, `src/models/swm-model-sky.js`)**: Exported `computePhotoLighting()` and added `moon.illumination` to `computeSkySnapshot()` so uploaded horizon panorama photos smoothly adjust brightness, saturation, contrast, golden-hour warmth, and moonlight lift across solar and lunar elevation.
+- **Upper-Sky Night Fade Mask & Editor Toggle (`src/views/swm-view-sky.js`)**: Added `#skyPhotoNightMask` to fade the upper daytime sky of uploaded photos deep into the night dome while keeping the local treeline visible, plus an **Auto Day/Night** toggle (`#sky-photo-auto-lighting`) and live lighting mode badge (`Day` / `Twilight` / `Moonlit` / `Night` / `Raw`) inside the Horizon Editor drawer.
+
 ## [8.10.1] - 2026-12-05
 
 ### Changed

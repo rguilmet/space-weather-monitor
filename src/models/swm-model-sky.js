@@ -305,6 +305,7 @@ export function computeSkySnapshot(date = new Date(), location = null, horizonBi
 
   const sunRaw = SunCalc.getPosition(date, lat, lon);
   const moonRaw = SunCalc.getMoonPosition(date, lat, lon);
+  const moonIllum = SunCalc.getMoonIllumination(date);
   const sunAlt = sunRaw.altitude * RAD2DEG;
   const sunAz = _wrap360(sunRaw.azimuth * RAD2DEG + 180);
   const moonAlt = moonRaw.altitude * RAD2DEG;
@@ -330,6 +331,7 @@ export function computeSkySnapshot(date = new Date(), location = null, horizonBi
       altitude: moonAlt,
       azimuth: moonAz,
       horizonAlt: moonHorizonAlt,
+      illumination: Number.isFinite(moonIllum?.fraction) ? moonIllum.fraction : 0,
       isObstructed: moonAlt > 0 && horizonBins ? moonAlt < moonHorizonAlt : false,
     },
   };
