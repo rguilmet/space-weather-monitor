@@ -115,11 +115,11 @@ const PHYSICS_CONSTANTS = {
     EARTH_LON: 0
 };
 
-// Application Defaults
+// Application Defaults (Generic placeholder; override in Settings)
 const USER_DEFAULTS = {
-    LAT: 43.77157710230111, 
-    LON: -70.50461946207763,
-    ADDRESS: "Sebago Lake Scenic Overlook"
+    LAT: 45.0,
+    LON: -70.0,
+    ADDRESS: "Observatory Default (Set in Settings)"
 };
 
 // [NEW] SCOPE SENSITIVE GLOBAL STATE

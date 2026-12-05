@@ -1,10 +1,10 @@
 # Plan 1: Space Weather Monitor Hardening, Live API Recovery & Modernization
 
 > [!NOTE]
-> **Status:** Draft — Ready for Flight Director Sign-Off (`v1.0.0`)  
+> **Status:** Active Execution Plan (`v1.1.0` — All 5 Decisions Approved)  
 > **Baseline:** `Space Weather Monitor v7.11.0` (`main @ d2237c4`)  
 > **Source Audit:** [`../doc/critical_design_review.md`](../doc/critical_design_review.md) (`v1.0.0`, December 5, 2026)  
-> **Target Release:** `v8.0.0` (Clean ES Module + Tested + Hardened Web Application)
+> **Target Release:** `v8.0.0` (Vite + Compiled Tailwind + Vitest + Reconfigurable Card Architecture + GitHub Pages)
 
 ---
 
@@ -68,13 +68,13 @@ This plan resolves every verified **P0**, **P1**, **Security**, and **Collaborat
 
 ---
 
-### Phase 2 — Security, Architecture & Rendering Modernization
-**Addresses:** CDR Section 5 (XSS, key leakage, CSV injection, CDN/SRI/CSP, `localStorage` boundary), `P1-9` (1 Hz DOM thrashing + shockwave reset), `P1-10` (dead AI console, dead chrome selectors, versioned filename)
+### Phase 2 — Security, Vite + Tailwind Build, Reconfigurable Card Architecture & Rendering Modernization
+**Addresses:** CDR Section 5 (XSS, key leakage, CSV injection, CDN/SRI/CSP, `localStorage` boundary), `P1-9` (1 Hz DOM thrashing + shockwave reset), `P1-10` (dead AI removal, dead chrome selectors, versioned filename), **Decisions 2–4**
 
-1. **Clean Module & Entry-Point Structure:**
-   * Rename `src/Solar Weather Monitor-v7.11.0.html` -> `index.html` (or `src/index.html` with root redirect/build) so bookmarks and GitHub Pages work cleanly without filename churn.
-   * Migrate scripts from global `var`/IIFE namespaces to native **ES Modules (`type="module"`)**, eliminating implicit globals (`window.userLocation`, `isSimulationMode`, `currentTimezone`) in favor of explicit state store subscriptions.
-   * Move CSS out of inline `<style>` into `src/styles/main.css`, and build static Tailwind CSS (or clean custom CSS utility sheet) to remove the runtime `cdn.tailwindcss.com` JIT script.
+1. **Vite + Compiled Tailwind CSS + Card Registry Architecture (Decision 3 — Option B):**
+   * Scaffold `package.json`, `vite.config.js` (relative `./` base so the same `dist/` bundle runs on GitHub Pages AND local PC/LAN servers), Tailwind CSS compilation into `src/styles/main.css` (removing `cdn.tailwindcss.com`), and `vitest` configuration.
+   * Rename `src/Solar Weather Monitor-v7.11.0.html` -> root `index.html` and migrate all modules from global `var`/IIFE namespaces to native **ES Modules** (`src/`), eliminating implicit globals (`window.userLocation`, `isSimulationMode`, `currentTimezone`) in favor of explicit reactive state store subscriptions.
+   * Introduce a **Card Registry + Layout Profile** system: each widget registers with `{ id, category, title, defaultSize, render() }` across categories (`Space Weather`, `Local Weather / PWS`, `Astronomical Events`, and future `AI Summary`), allowing users to toggle/reorder cards and save named workspace profiles (*Aurora Chase*, *Daily Weather*, *Sky Watch*, *Kiosk*) in `localStorage` with JSON export/import.
 2. **Decoupled Render Loop (`P1-9`):**
    * Separate the **1 Hz Clock/Countdown ticker** (updates only `#header-clock`, CME `T-xx:xx` text, and time-sensitive arcs) from **Data-Dirty Renders** (re-renders telemetry cards, sparklines, and CME radar geometry only when model revisions, mode, sim time, or settings change).
    * Preserve `<circle class="shockwave-ring">` elements across ticks (toggling visibility/attributes rather than destroying DOM nodes) so 2-second shockwave animations play smoothly.
@@ -84,11 +84,15 @@ This plan resolves every verified **P0**, **P1**, **Security**, and **Collaborat
    * Remove NASA API key injection from DOM `<a href>` attributes (`updateRawDataLinks()` / `setupFooterLinks()`); fetch raw payloads on demand via `fetch()` or link to key-free documentation/endpoints.
    * Harden `swm-diagnostics.js`: prefix spreadsheet formula triggers (`=`, `+`, `-`, `@`, `\t`, `\r`) with `'` before CSV quoting, and call `URL.revokeObjectURL(url)` after triggering downloads.
    * Route `swm-view-weather.js` unit persistence through `safeStorage`.
-   * Vendor `suncalc@1.9.0` locally (or pin with `integrity=` SRI hash) so core celestial math works 100% offline.
-4. **Resolve Orphaned Gemini AI Console (`P1-10`):**
-   * Execute **Option A** (cleanly remove dead `GEMINI_API_KEY`, deprecated `gemini-1.5-*`/`2.0-flash-lite` config, `marked.min.js`, `parseSmartText`, `generateRichContext`) **or Option B** (restore an opt-in AI Chaser Brief panel using current Gemini models, DOMPurify sanitization, and explicit user-triggered requests) per Flight Director decision in Section 4.
+   * Bundle `suncalc` locally via `npm` so core celestial math works 100% offline.
+4. **Dead Gemini AI Baseline Removal + Future Plug-In Card Spec (`P1-10`, Decision 2 — Option A):**
+   * Remove dead Gemini key/model/UI plumbing and `marked.min.js` cleanly in Phase 1/2 (`Option A`).
+   * Reserve a plug-in **"AI Sky & Aurora Brief" Card** specification for Phase 3/5: an opt-in, button-triggered summary card that synthesizes active **Local Weather** (cloud cover, wind, visibility), **Space Weather** ($K_p$, $B_z$, solar wind, inbound CMEs), and **Astronomical Events** (twilight, Moon Veil, upcoming celestial events) into a viewing-likelihood brief, sanitized with `DOMPurify` (using either BYOK Gemini or a future local PWS/PC hub proxy).
+5. **GitHub Pages Static Deployment (Decision 4 — Option A):**
+   * Configure `.github/workflows/ci.yml` to build `dist/` with Vite and deploy to `https://rguilmet.github.io/space-weather-monitor/` via `actions/deploy-pages` on pushes to `main`.
 
 * **Verification Gate 2:**
+  * `npm run build` succeeds cleanly with zero warnings; `dist/` works identically via `vite preview` and GitHub Pages.
   * Strict CSP header/meta tag passes with zero browser console CSP violations.
   * XSS payload test string in mock DONKI `note` renders as literal text, never executable HTML.
   * CSV export test verifies formula-injection neutralization (`=CMD|...` -> `'=CMD|...`).
@@ -142,14 +146,14 @@ This plan resolves every verified **P0**, **P1**, **Security**, and **Collaborat
 
 ---
 
-## 3. Open Decisions for Flight Director Sign-Off
+## 3. Flight Director Decisions (Signed Off)
 
-Please confirm your preferences on these 5 decisions before Phase 0/1 implementation begins:
+All 5 architectural and workflow decisions are now locked in:
 
-| # | Decision | Options | Status / Recommendation |
-| :-: | :--- | :--- | :--- |
-| **1** | **Active Git Working Copy Location** | **A:** Move active dev clone to local NTFS workspace (`<local-dev-dir>/space-weather-monitor`), keep Google Drive for archives/exports<br>**B:** Continue developing directly inside Google Drive | **Approved (Option A — Local NTFS dev workspace)** |
-| **2** | **Orphaned Gemini AI Console** | **A:** Remove dead Gemini key/model/UI plumbing cleanly<br>**B:** Restore AI Chaser Brief with current Gemini models, DOMPurify, and opt-in trigger | **Open** — awaiting Flight Director choice |
-| **3** | **Build Tooling vs. Pure Static** | **A:** Zero-build native ES Modules + precompiled/hand-crafted CSS<br>**B:** Lightweight Vite + Tailwind build pipeline (`npm run build`) | **Open** — awaiting Flight Director choice |
-| **4** | **GitHub Pages Hosting** | **A:** Enable GitHub Pages from `main` / CI workflow<br>**B:** Local execution only | **Open** — awaiting Flight Director choice |
-| **5** | **Commit & Push CDR + `plans/`** | **A:** Commit `.gitignore`, `doc/critical_design_review.md`, and `plans/` and push to `origin/main` now<br>**B:** Review locally first before committing | **Approved (Option A — Committed & pushed to `origin/main`)** |
+| # | Decision | Selected Option | Status |
+| :-: | :--- | :--- | :---: |
+| **1** | **Active Git Working Copy Location** | **Option A:** Local NTFS workspace (`<local-dev-dir>/space-weather-monitor`), keeping Google Drive for archive/backup | **Approved** |
+| **2** | **Orphaned Gemini AI Console** | **Option A:** Remove dead Gemini plumbing now; reserve an opt-in **"AI Sky & Aurora Brief" Card** in the modular Card Registry summarizing Weather + Space Weather + Astronomical Events viewing likelihood | **Approved** |
+| **3** | **Build Tooling vs. Pure Static** | **Option B:** Lightweight **Vite + Compiled Tailwind CSS + Vitest** supporting a reconfigurable Card Registry & Layout Profiles (standalone + PC dashboard) | **Approved** |
+| **4** | **GitHub Pages Hosting** | **Option A:** Enable GitHub Pages hosting via CI workflow (`dist/` with relative paths so the same app runs on GitHub Pages and local PC/LAN servers) | **Approved** |
+| **5** | **Commit & Push CDR + `plans/`** | **Option A:** Committed (`9755d17`) and pushed to `origin/main` | **Approved** |

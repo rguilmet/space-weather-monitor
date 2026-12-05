@@ -21,7 +21,9 @@ This version marks a significant milestone, converging distinct monitoring track
 
 ## **📚 Documentation**
 
-For a detailed user guide, science primers, and troubleshooting tips, please refer to the [**Flight Manual**](https://www.google.com/search?q=FLIGHT_MANUAL.md).
+* [**Flight Manual (v2)**](doc/FLIGHT%20MANUAL%20%5Bv2%5D.pdf) — Detailed user guide, science primers, and troubleshooting tips.
+* [**Critical Design Review (v1.0.0)**](doc/critical_design_review.md) — Engineering audit of `v7.11.0` and modernization roadmap.
+* [**Engineering Plans**](plans/plan_1_swm_hardening_and_modernization.md) — Active roadmap toward `v8.0.0` (Vite + Tailwind + reconfigurable card dashboard + GitHub Pages).
 
 ## **✨ Key Features**
 
@@ -71,11 +73,12 @@ For a detailed user guide, science primers, and troubleshooting tips, please ref
 
 ## **🔮 Roadmap (Future Vectors)**
 
-The **Space Weather Monitor** is an evolving platform. Based on the Architectural Manifesto, here are the capabilities targeted for future updates:
+The **Space Weather Monitor** is evolving per [`plans/plan_1_swm_hardening_and_modernization.md`](plans/plan_1_swm_hardening_and_modernization.md) toward a **Personal Weather Station & Sky Observatory Dashboard** (`v8.0.0+`):
 
-* **Hemispheric Power Index (HPI):** A dedicated gauge for HPI (Gigawatts), providing a gross measure of total energy deposition into the upper atmosphere.  
-* **The Long Watch (Solar Cycles):** A strategic module to track the 11-year sunspot cycle, providing historical context to current events.  
-* **Sky Watch:** A correlation module for "Dark Sky" events, predicting meteor showers and planetary alignments alongside aurora data.
+* **Reconfigurable Card Dashboard:** Selectable cards across Local Weather / PWS hardware, Space Weather, and Astronomical Events with saved workspace profiles (standalone mobile/GitHub Pages + PC dashboard).
+* **Hemispheric Power Index (HPI) & OVATION:** Real-time auroral oval energy deposition and viewing probability.
+* **The Long Watch (Solar Cycles):** Strategic tracking of the 11-year solar cycle, sunspots, and flare trends.
+* **Sky Watch & AI Brief:** Dark-sky astronomical events (meteor showers, eclipses, planetary alignments) plus an opt-in AI Sky & Aurora Brief summarizing viewing likelihood.
 
 ## **🤝 Development History & AI Collaboration**
 
@@ -103,18 +106,27 @@ To solve the "Context Window" problem, the application carries its own history:
 * A modern web browser (Chrome, Firefox, Edge, Safari).  
 * An active internet connection.
 
-### **Installation**
+### **Installation & Running Locally**
 
-1. Download SpaceWeatherMonitor.html.  
-2. Double-click to open in your browser.  
-3. **Allow Location Access** for accurate local weather/celestial timing.  
-4. *(Optional)* Enter a NASA API Key in settings for CME predictions.
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/rguilmet/space-weather-monitor.git
+   cd space-weather-monitor
+   ```
+2. Start a local static HTTP server (Python 3):
+   ```bash
+   python -m http.server 8000
+   ```
+3. Open `http://localhost:8000/src/Solar%20Weather%20Monitor-v7.11.0.html` in your browser.
+4. Open **Settings** to set your observing coordinates and *(optional)* NASA API Key for higher DONKI rate limits.
+
+*(See [CONTRIBUTING.md](CONTRIBUTING.md) for local security hook setup and upcoming Vite + GitHub Pages instructions.)*
 
 ## **📜 License & Credits**
 
-**© 2025 Roland Guilmet and project contributors** (Collab: w/ Gemini).
+**© 2025–2026 Roland Guilmet and project contributors** (Collab: w/ Gemini).
 
-Licensed under the [MIT License](https://www.google.com/search?q=LICENSE).
+Licensed under the [MIT License](LICENSE).
 
 * Data courtesy of **NOAA Space Weather Prediction Center**.  
 * CME Data courtesy of **NASA / CCMC (DONKI)**.  
@@ -123,19 +135,19 @@ Licensed under the [MIT License](https://www.google.com/search?q=LICENSE).
 
 ## **Images**
 
-![Solar Weather Monitor -  Live Mode.](https://github.com/rguilmet/space-weather-monitor/blob/main/images/Solar%20Weather%20Monitor%20-%20LIVE%20Mode.png)
+![Solar Weather Monitor - Live Mode.](images/Solar%20Weather%20Monitor%20-%20LIVE%20Mode.png)
 
-![Solar Weather Monitor -  Test Mode.](https://github.com/rguilmet/space-weather-monitor/blob/main/images/Solar%20Weather%20Monitor%20-%20TEST%20Mode.png)
+![Solar Weather Monitor - Test Mode.](images/Solar%20Weather%20Monitor%20-%20TEST%20Mode.png)
 
-![Solar Weather Monitor -  Settings Location.](https://github.com/rguilmet/space-weather-monitor/blob/main/images/Solar%20Weather%20Monitor%20-%20Settings%20-%20Location.png)
+![Solar Weather Monitor - Settings Location.](images/Solar%20Weather%20Monitor%20-%20Settings%20-%20Location.png)
 
-![Solar Weather Monitor -  Settings Secrets.](https://github.com/rguilmet/space-weather-monitor/blob/main/images/Solar%20Weather%20Monitor%20-%20Settings%20-%20Secrets.png)
+![Solar Weather Monitor - Settings Secrets.](images/Solar%20Weather%20Monitor%20-%20Settings%20-%20Secrets.png)
 
-![Solar Weather Monitor -  Settings Raw Data.](https://github.com/rguilmet/space-weather-monitor/blob/main/images/Solar%20Weather%20Monitor%20-%20Settings%20-%20Raw%20Data.png)
+![Solar Weather Monitor - Settings Raw Data.](images/Solar%20Weather%20Monitor%20-%20Settings%20-%20Raw%20Data.png)
 
-![Solar Weather Monitor -  Settings Diagnostics.](https://github.com/rguilmet/space-weather-monitor/blob/main/images/Solar%20Weather%20Monitor%20-%20Settings%20-%20Diagnstics.png)
+![Solar Weather Monitor - Settings Diagnostics.](images/Solar%20Weather%20Monitor%20-%20Settings%20-%20Diagnostics.png)
 
-![Solar Weather Monitor -  Settings Manifest.](https://github.com/rguilmet/space-weather-monitor/blob/main/images/Solar%20Weather%20Monitor%20-%20Settings%20-%20Manifest.png)
+![Solar Weather Monitor - Settings Manifest.](images/Solar%20Weather%20Monitor%20-%20Settings%20-%20Manifest.png)
 
 
 
