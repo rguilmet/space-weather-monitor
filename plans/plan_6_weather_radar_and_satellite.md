@@ -1,7 +1,7 @@
 # Plan 6: Keyless Weather Radar & GOES Cloud Satellite Card
 
-**Status:** Draft — Awaiting Card Width Confirmation  
-**Target Release:** `v8.18.0` (Wave A Core Card)  
+**Status:** Wave A Complete (`v8.18.0` — Option 1 Confirmed)  
+**Target Release:** `v8.18.0` (Wave A Core Card — Complete)  
 **Parent Index:** [`README.md`](README.md) | **Next Queued Plan:** [`plan_5_ecowitt_pws_integration.md`](plan_5_ecowitt_pws_integration.md)  
 **Architectural Guardrails:** [`../AGENTS.md`](../AGENTS.md) | [`../.agents/hyper-context-anchor.md`](../.agents/hyper-context-anchor.md)
 
@@ -27,7 +27,7 @@ All endpoints below were probed live on `2026-12-06` with `Origin: https://rguil
 
 ---
 
-## 3. Card Width Recommendation (Choose Before Wave A)
+## 3. Card Width Choice — Option 1 Confirmed (`v8.18.0`)
 
 | Width Option | Dashboard Placement (`card-registry.js`) | Pros & Tradeoffs |
 | :--- | :--- | :--- |
@@ -64,7 +64,7 @@ All endpoints below were probed live on `2026-12-06` with `Origin: https://rguil
 
 ## 5. Phased Execution & Verification Gates
 
-### Wave A — Core Weather Radar & GOES Satellite Card (`v8.18.0`)
+### Wave A — Core Weather Radar & GOES Satellite Card (`v8.18.0` — Complete)
 1. Implement `src/models/swm-model-radar.js`, `src/views/swm-view-radar.js`, `card-radar-sat` DOM container, `card-registry.js` entry, `main.js` poller/dirty-flag (`'radar'`), and `index.html` CSP updates.
 2. **Automated Verification Gate (`tests/plan6-radar-sat.test.js`):**
    - Web Mercator tile coordinate & sub-tile crosshair percentage accuracy tests across US/global coords + antimeridian/clamp guards.

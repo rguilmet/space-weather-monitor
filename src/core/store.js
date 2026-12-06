@@ -19,6 +19,7 @@ export function createAppStore() {
       cme: true,
       solar: true,
       weather: true,
+      radar: true,
       astro: true,
       scope: true,
       chrome: true,

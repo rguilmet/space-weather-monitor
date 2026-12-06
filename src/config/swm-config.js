@@ -2,8 +2,8 @@
  * Central configuration, endpoints, visual vocabulary, and physics profiles.
  */
 
-export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'v8.17.0';
-export const APP_BUILD_DT = typeof __APP_BUILD_DT__ !== 'undefined' ? __APP_BUILD_DT__ : '2026-12-06T08:00:00-05:00';
+export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'v8.18.0';
+export const APP_BUILD_DT = typeof __APP_BUILD_DT__ !== 'undefined' ? __APP_BUILD_DT__ : '2026-12-06T09:15:00-05:00';
 
 export const MODULE_MANIFEST = [
   { key: 'swm-config', file: 'src/config/swm-config.js', version: APP_VERSION },
@@ -23,6 +23,7 @@ export const MODULE_MANIFEST = [
   { key: 'astro-events-model', file: 'src/models/swm-model-astro-events.js', version: APP_VERSION },
   { key: 'weather-model', file: 'src/models/swm-model-weather.js', version: APP_VERSION },
   { key: 'nws-model', file: 'src/models/swm-model-nws.js', version: APP_VERSION },
+  { key: 'radar-model', file: 'src/models/swm-model-radar.js', version: APP_VERSION },
   { key: 'cme-model', file: 'src/models/cme-model.js', version: APP_VERSION },
   { key: 'solar-model', file: 'src/models/swm-model-solar.js', version: APP_VERSION },
   { key: 'sky-model', file: 'src/models/swm-model-sky.js', version: APP_VERSION },
@@ -35,6 +36,7 @@ export const MODULE_MANIFEST = [
   { key: 'sky-view', file: 'src/views/swm-view-sky.js', version: APP_VERSION },
   { key: 'sky-editor-view', file: 'src/views/swm-view-sky-editor.js', version: APP_VERSION },
   { key: 'swm-weather', file: 'src/views/swm-view-weather.js', version: APP_VERSION },
+  { key: 'radar-view', file: 'src/views/swm-view-radar.js', version: APP_VERSION },
   { key: 'swm-scope', file: 'src/views/swm-view-scope.js', version: APP_VERSION },
   { key: 'cme-view', file: 'src/views/cme-view.js', version: APP_VERSION },
   { key: 'cme-radar-svg', file: 'src/views/cme-radar-svg.js', version: APP_VERSION },
@@ -54,6 +56,7 @@ export const CONFIG = {
     CME_DATA: 3600000,
     SOLAR_CYCLE: 300000,
     LOCAL_WEATHER: 1800000,
+    RADAR_SAT: 600000,
     HPI: 300000,
     OVATION: 600000,
   },
@@ -101,6 +104,7 @@ export const API_ENDPOINTS = {
   NASA_CME_ANALYSIS: 'https://api.nasa.gov/DONKI/CMEAnalysis',
   OPEN_METEO_BASE: 'https://api.open-meteo.com/v1/forecast',
   NWS_BASE: 'https://api.weather.gov',
+  RAINVIEWER_MAPS: 'https://api.rainviewer.com/public/weather-maps.json',
   SOLAR: {
     XRAY_1M: 'https://services.swpc.noaa.gov/json/goes/primary/xrays-1-day.json',
     REGIONS: 'https://services.swpc.noaa.gov/json/solar_regions.json',
@@ -413,4 +417,22 @@ export const INITIAL_DATA_STATE = {
   isNight: false,
   moonPhase: 0,
   sunPosition: { altitude: 0, azimuth: 0 },
+};
+
+export const RADAR_CONFIG = {
+  DEFAULT_ZOOM: 6,
+  MIN_ZOOM: 4,
+  MAX_ZOOM: 8,
+  DEFAULT_LAYER: 'radar-ir',
+  DEFAULT_OPACITY: 0.72,
+  RAINVIEWER_ALLOWED_HOSTS: ['tilecache.rainviewer.com'],
+  BASEMAP_HOSTS: [
+    'a.basemaps.cartocdn.com',
+    'b.basemaps.cartocdn.com',
+    'c.basemaps.cartocdn.com',
+    'd.basemaps.cartocdn.com',
+  ],
+  IEM_TILE_BASE: 'https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0',
+  GOES_CDN_BASE: 'https://cdn.star.nesdis.noaa.gov',
+  NEXRAD_FRAME_OFFSETS: [50, 45, 40, 35, 30, 25, 20, 15, 10, 5, 0],
 };

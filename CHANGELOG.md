@@ -4,6 +4,16 @@ All notable changes to **Space Weather Monitor (SWM)** will be documented in thi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.18.0] - 2026-12-06
+
+### Added
+- **Plan 6 Wave A — Keyless Weather Radar & GOES Cloud Satellite Card (`card-radar-sat`):**
+  - Added [`src/models/swm-model-radar.js`](src/models/swm-model-radar.js) (`latLonToTileViewport()` Web Mercator math, `selectGoesSector()` auto-mapping `GOES19`/`GOES18` sectors & East/West IR layers, `parseRainViewerPayload()` with strict HTTPS host allowlist, CartoDB/RainViewer/IEM NEXRAD & GOES tile builders, and `SWMRadarModel` polling every `10 m` with IEM NEXRAD fallback).
+  - Added [`src/views/swm-view-radar.js`](src/views/swm-view-radar.js) (`Radar + IR` default overlay, `Radar`, `GOES IR`, `GOES Sector` modes, `Play/Pause` loop scrubber auto-paused in background tabs & SIM mode, `Z4..Z8` zoom controls, overlay opacity cycle, opt-in `.gif` loop button in GOES Sector mode, and Option 1 header **`Expand ⤢`** (`lg:col-span-2`) toggle persisted via `swm_radar_prefs_v1`).
+  - Wired `radar-sat` into `index.html`, `src/core/card-registry.js` (`18` cards, `local-sky` preset), `src/core/store.js`, `src/main.js`, `src/ui/settings-controller.js` (`Raw Data` RainViewer download), `src/config/swm-config.js` (`MODULE_MANIFEST` now `37` entries), and `src/styles/main.css`.
+  - Updated `index.html` CSP `connect-src` (`api.rainviewer.com`) and `img-src` (`*.basemaps.cartocdn.com`, `tilecache.rainviewer.com`, `mesonet.agron.iastate.edu`, `cdn.star.nesdis.noaa.gov`) and `public/sw.js` (`API_HOSTS` + pass-through external CDN tiles).
+  - Added sanitized RainViewer fixture `tests/fixtures/rainviewer_sample.json` and `5` regression tests in `tests/plan6-radar-sat.test.js` (`15` test files / `107` tests passing).
+
 ## [8.17.0] - 2026-12-06
 
 ### Added

@@ -12,6 +12,7 @@ import { CMEModel } from './models/cme-model.js';
 import { SWMModel } from './models/swm-model.js';
 import { computeSkyWatchEvents } from './models/swm-model-astro-events.js';
 import { SWMAuroraModel } from './models/swm-model-aurora.js';
+import { SWMRadarModel } from './models/swm-model-radar.js';
 import { SWMSolarModel } from './models/swm-model-solar.js';
 import { SWMWeatherModel } from './models/swm-model-weather.js';
 import { createSettingsController } from './ui/settings-controller.js';
@@ -21,6 +22,7 @@ import { SWMViewAstro } from './views/swm-view-astro.js';
 import { SWMViewAstroEvents } from './views/swm-view-astro-events.js';
 import { SWMViewAurora } from './views/swm-view-aurora.js';
 import { SWMViewChrome } from './views/swm-view-chrome.js';
+import { SWMViewRadar } from './views/swm-view-radar.js';
 import { SWMViewScope } from './views/swm-view-scope.js';
 import { SWMViewSky } from './views/swm-view-sky.js';
 import { SWMViewTelemetry } from './views/swm-view-telemetry.js';
@@ -51,6 +53,7 @@ function handleReportLocalSky(presetId) {
 }
 let weatherRolloverTimer = null;
 let triggerWeatherRefresh = null;
+let triggerRadarRefresh = null;
 let lastRenderMinute = -1;
 
 function clearFetchIntervals() {
@@ -110,7 +113,7 @@ function tick(forceFull = false) {
   const currentMinute = Math.floor(now.getTime() / 60000);
   if (currentMinute !== lastRenderMinute) {
     lastRenderMinute = currentMinute;
-    store.markDirty('astro', 'scope', 'telemetry', 'weather');
+    store.markDirty('astro', 'scope', 'telemetry', 'weather', 'radar');
   }
 
   const cmeState = CMEModel.getState();
@@ -223,6 +226,15 @@ function tick(forceFull = false) {
       onReportSky: handleReportLocalSky,
     });
   }
+  if (forceFull || store.consumeDirty('radar')) {
+    SWMViewRadar.renderRadarCard(SWMRadarModel.getState(), {
+      location: store.state.location,
+      timezone: tz,
+      isSimulationMode: isSim,
+      now,
+      onRefresh: triggerRadarRefresh,
+    });
+  }
   if (forceFull || store.consumeDirty('chrome')) {
     SWMViewChrome.updateNavigationUI(cmeState);
   }
@@ -297,7 +309,15 @@ function startFetchers(options = {}) {
       }
     });
 
+  const runRadar = () =>
+    SWMRadarModel.updateData().then((ok) => {
+      if (ok) SWMViewChrome.updateFooterTimestamp('ts-radar');
+      store.markDirty('radar');
+      tick(false);
+    });
+
   triggerWeatherRefresh = runWeather;
+  triggerRadarRefresh = runRadar;
 
   function scheduleWeatherRollover() {
     if (weatherRolloverTimer) clearTimeout(weatherRolloverTimer);
@@ -316,6 +336,7 @@ function startFetchers(options = {}) {
   runCme();
   runSolar();
   if (!skipWeather) runWeather();
+  runRadar();
   runHpi();
   runOvation();
   scheduleWeatherRollover();
@@ -325,6 +346,7 @@ function startFetchers(options = {}) {
   fetchIntervals.push(setInterval(runCme, CONFIG.REFRESH_RATES.CME_DATA));
   fetchIntervals.push(setInterval(runSolar, CONFIG.REFRESH_RATES.SOLAR_CYCLE));
   fetchIntervals.push(setInterval(runWeather, CONFIG.REFRESH_RATES.LOCAL_WEATHER));
+  fetchIntervals.push(setInterval(runRadar, CONFIG.REFRESH_RATES.RADAR_SAT));
   fetchIntervals.push(setInterval(runHpi, CONFIG.REFRESH_RATES.HPI));
   fetchIntervals.push(setInterval(runOvation, CONFIG.REFRESH_RATES.OVATION));
 }

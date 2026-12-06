@@ -1,6 +1,6 @@
-const CACHE_NAME = 'swm-v8.17.0';
+const CACHE_NAME = 'swm-v8.18.0';
 const STATIC_SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
-const API_HOSTS = ['services.swpc.noaa.gov', 'api.nasa.gov', 'api.open-meteo.com', 'api.weather.gov'];
+const API_HOSTS = ['services.swpc.noaa.gov', 'api.nasa.gov', 'api.open-meteo.com', 'api.weather.gov', 'api.rainviewer.com'];
 const SENSITIVE_PARAMS = new Set(['api_key', 'apikey', 'key', 'token']);
 
 function toSafeCacheKey(requestUrl) {

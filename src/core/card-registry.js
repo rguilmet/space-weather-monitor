@@ -34,6 +34,7 @@ export const DEFAULT_CARDS = [
   { id: 'sun', title: 'Sun Data (Twilight & Daylight)', category: 'astro', section: 'astro', defaultEnabled: true },
   { id: 'moon', title: 'Moon Data (Phase & Interference)', category: 'astro', section: 'astro', defaultEnabled: true },
   { id: 'local-weather', title: 'Viewing Conditions (Local Sky)', category: 'local-weather', section: 'astro', defaultEnabled: true },
+  { id: 'radar-sat', title: 'Weather Radar & GOES Satellite', category: 'local-weather', section: 'astro', defaultEnabled: true },
   { id: 'sky-watch', title: 'Sky Watch (Meteor Showers & Dark Windows)', category: 'astro', section: 'astro', defaultEnabled: true },
   { id: 'sky-panorama', title: 'Sky Panorama (Planets, Stars & Horizon)', category: 'astro', section: 'panorama', defaultEnabled: true },
 ];
@@ -55,7 +56,7 @@ export const LAYOUT_PRESETS = {
   'local-sky': {
     id: 'local-sky',
     label: 'Local Sky & PWS Foundation',
-    enabled: ['tactical-hud', 'kp', 'solar-cycle', 'aurora-power', 'sun', 'moon', 'local-weather', 'sky-watch', 'sky-panorama'],
+    enabled: ['tactical-hud', 'kp', 'solar-cycle', 'aurora-power', 'sun', 'moon', 'local-weather', 'radar-sat', 'sky-watch', 'sky-panorama'],
   },
 };
 

@@ -146,6 +146,9 @@ export function createSettingsController({ store, cardRegistry, SWMModel, startF
     } else if (kind === 'hpi') {
       url = API_ENDPOINTS.NOAA_HPI;
       filename = 'noaa_hpi_power.txt';
+    } else if (kind === 'radar') {
+      url = API_ENDPOINTS.RAINVIEWER_MAPS;
+      filename = 'rainviewer_maps.json';
     } else {
       return;
     }
