@@ -215,6 +215,10 @@ Licensed under the [MIT License](LICENSE).
 
 ![Settings — System.](images/v8/Setting_System.png)
 
+**PWS (Ecowitt credentials — keys masked, console MAC blurred)**
+
+![Settings — PWS.](images/v8/Setting_PWS.png)
+
 **Raw Data**
 
 ![Settings — Raw Data.](images/v8/Setting_Raw_Data.png)
@@ -225,4 +229,4 @@ Licensed under the [MIT License](LICENSE).
 
 **Manifest**
 
-![Settings — Manifest.](images/v8/Settings_Mainfest.png)
+![Settings — Manifest.](images/v8/Settings_Manifest.png)
