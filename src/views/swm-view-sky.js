@@ -402,24 +402,28 @@ export const SWMViewSky = (() => {
             <h3 class="text-xl font-semibold text-gray-200">🪐 Sky Panorama (Planets, Stars &amp; Local Horizon)</h3>
             <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-gray-800/80 border border-gray-700 text-blue-300">${escapeHtml(skyColors.label)} &bull; ${escapeHtml(formatTimeForZone(now, timezone))}</span>
           </div>
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <button type="button" data-sky-pan="-30" class="px-2 py-1 rounded text-xs font-mono bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-600" title="Pan 30° Left">◀</button>
-            ${compassBtnsHtml}
-            <button type="button" data-sky-pan="30" class="px-2 py-1 rounded text-xs font-mono bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-600" title="Pan 30° Right">▶</button>
-            <span class="text-xs font-mono text-cyan-300 px-2">${Math.round(centerAz)}° ${escapeHtml(headingCardinal)}</span>
-            <button type="button" data-sky-action="toggle-constellations" class="px-2.5 py-1 rounded text-xs font-bold border transition-colors ${
-              showConstellations ? 'bg-blue-700/80 text-white border-blue-500' : 'bg-gray-800 hover:bg-gray-700 text-gray-400 border-gray-600'
-            }" title="Show/Hide Constellation Lines &amp; Labels">✦ Constellations</button>
-            <button type="button" data-sky-action="toggle-editor" class="px-2.5 py-1 rounded text-xs font-bold border transition-colors ${
-              editorOpen ? 'bg-amber-600 text-white border-amber-500' : 'bg-gray-800 hover:bg-gray-700 text-amber-300 border-gray-600'
-            }">${editorOpen ? 'Done Horizon' : 'Edit Horizon'}</button>
+          <div class="flex flex-col sm:flex-row sm:items-center gap-1.5">
+            <div class="flex items-center gap-1 overflow-x-auto">
+              <button type="button" data-sky-pan="-30" class="px-2 py-1 rounded text-xs font-mono bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-600 shrink-0" title="Pan 30° Left">◀</button>
+              ${compassBtnsHtml}
+              <button type="button" data-sky-pan="30" class="px-2 py-1 rounded text-xs font-mono bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-600 shrink-0" title="Pan 30° Right">▶</button>
+              <span class="text-xs font-mono text-cyan-300 px-1.5 whitespace-nowrap shrink-0">${Math.round(centerAz)}° ${escapeHtml(headingCardinal)}</span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" data-sky-action="toggle-constellations" class="px-2.5 py-1 rounded text-xs font-bold border transition-colors whitespace-nowrap ${
+                showConstellations ? 'bg-blue-700/80 text-white border-blue-500' : 'bg-gray-800 hover:bg-gray-700 text-gray-400 border-gray-600'
+              }" title="Show/Hide Constellation Lines &amp; Labels">✦ Constellations</button>
+              <button type="button" data-sky-action="toggle-editor" class="px-2.5 py-1 rounded text-xs font-bold border transition-colors whitespace-nowrap ${
+                editorOpen ? 'bg-amber-600 text-white border-amber-500' : 'bg-gray-800 hover:bg-gray-700 text-amber-300 border-gray-600'
+              }">${editorOpen ? 'Done Horizon' : 'Edit Horizon'}</button>
+            </div>
           </div>
         </div>
 
         ${editorDrawerHtml}
 
-        <div class="w-full overflow-hidden rounded-lg border ${editorOpen ? 'border-amber-500/70 cursor-crosshair' : 'border-gray-800'} bg-gray-950">
-          <svg id="sky-panorama-svg" viewBox="0 0 ${SVG_W} ${SVG_H}" class="w-full h-auto max-h-72 block select-none touch-none" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+        <div class="w-full overflow-x-auto sm:overflow-hidden rounded-lg border ${editorOpen ? 'border-amber-500/70 cursor-crosshair' : 'border-gray-800'} bg-gray-950">
+          <svg id="sky-panorama-svg" viewBox="0 0 ${SVG_W} ${SVG_H}" class="w-full min-w-[680px] sm:min-w-0 h-auto max-h-72 block select-none ${editorOpen ? 'touch-none' : 'touch-pan-x touch-pan-y'}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <linearGradient id="skyDomeGrad" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stop-color="${skyColors.top}" />
@@ -465,6 +469,7 @@ export const SWMViewSky = (() => {
             ${ticksHtml}
           </svg>
         </div>
+        <div class="sm:hidden text-[10px] font-mono text-gray-500 text-center mt-1">Swipe &harr; or rotate phone to landscape for full view</div>
 
         <div class="mt-3 flex flex-wrap items-center gap-2">
           <span class="text-[10px] font-mono uppercase tracking-wider text-gray-400 mr-1">Above Horizon:</span>

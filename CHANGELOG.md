@@ -4,6 +4,13 @@ All notable changes to **Space Weather Monitor (SWM)** will be documented in thi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.21.1] - 2026-12-06
+
+### Improved
+- **Mobile Portrait Sky Panorama Polish (`src/views/swm-view-sky.js`):**
+  - Split the Sky Panorama controls into two clean non-wrapping groups (`Compass` + `Actions`) on narrow mobile viewports (`< sm`) so buttons no longer wrap raggedly across multiple lines.
+  - Enabled horizontal touch swiping (`overflow-x-auto sm:overflow-hidden`, `min-w-[680px] sm:min-w-0`, and `touch-pan-x touch-pan-y` outside horizon-edit mode) so the panorama remains legible (~180 px tall) in phone portrait orientation while staying unchanged in landscape and desktop views.
+
 ## [8.21.0] - 2026-12-06
 
 ### Added
