@@ -4,6 +4,14 @@ All notable changes to **Space Weather Monitor (SWM)** will be documented in thi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.21.2] - 2026-12-06
+
+### Improved
+- **Weather Radar & GOES Satellite Visual Polish (`src/views/swm-view-radar.js`, `src/views/swm-view-radar-metar.js`, `src/styles/main.css`):**
+  - **Full-Height Map Viewport:** Converted `#radar-viewport` and its card content wrapper to flex-grow (`flex-1 min-h-[270px]`), eliminating the blank vertical gap below the playback bar when paired beside taller neighbor cards.
+  - **METAR Anti-Collision & Leader Lines:** Added deterministic `layoutMetarPins()` placement that fans nearby airport pills outward away from the user's site crosshair `(0, 0)` and away from each other, renders exact-coordinate airport dots (`.radar-metar-dot`) connected by responsive SVG leader lines (`.radar-metar-leaders`), and raises `.radar-crosshair` to `z-index: 20` so the user's location dot is never obscured.
+  - **Seamless Map Tiles & Crisp Borders:** Eliminated subpixel dark tile seams along state borders under fractional DPI scaling (`125%`/`150%`) by overlapping base tiles by `1px` (`.radar-base-tile`), matching the viewport backdrop (`#2b2c2e`), and raising reference boundary overlay opacity to `0.95`.
+
 ## [8.21.1] - 2026-12-06
 
 ### Improved

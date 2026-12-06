@@ -161,6 +161,10 @@ dialog { background-color: transparent; color: #c9d1d9; padding: 0; max-width: 6
   max-width: none;
   display: block;
 }
+.radar-base-tile {
+  width: 257px;
+  height: 257px;
+}
 .radar-crosshair {
   position: absolute;
   left: 50%;
@@ -168,7 +172,7 @@ dialog { background-color: transparent; color: #c9d1d9; padding: 0; max-width: 6
   transform: translate(-50%, -50%);
   width: 22px;
   height: 22px;
-  z-index: 15;
+  z-index: 20;
   pointer-events: none;
   display: flex;
   align-items: center;
@@ -192,6 +196,26 @@ dialog { background-color: transparent; color: #c9d1d9; padding: 0; max-width: 6
 @keyframes radar-ping {
   0% { transform: scale(0.55); opacity: 0.9; }
   100% { transform: scale(1.65); opacity: 0; }
+}
+.radar-metar-leaders {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 16;
+}
+.radar-metar-dot {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 17;
+  box-shadow: 0 0 0 1.5px rgba(2, 6, 23, 0.92);
 }
 .radar-metar-pin {
   position: absolute;

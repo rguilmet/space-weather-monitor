@@ -292,7 +292,7 @@ export const SWMViewRadar = (() => {
         : `${_prefs.goesProduct === '13' ? sector.irStaticUrl : sector.geoColorStaticUrl}?t=${cacheBucket}`;
       const safeViewerUrl = safeExternalUrl(sector.viewerUrl);
       viewportHtml = `
-        <div id="radar-viewport" class="radar-viewport relative w-full h-[270px] rounded-lg overflow-hidden border border-gray-700/80 bg-[#050810] flex items-center justify-center">
+        <div id="radar-viewport" class="radar-viewport relative w-full flex-1 min-h-[270px] rounded-lg overflow-hidden border border-gray-700/80 bg-[#050810] flex items-center justify-center">
           <img id="goes-sector-img" src="${escapeHtml(imgUrl)}" alt="${escapeHtml(sector.satellite)} ${escapeHtml(sector.sectorLabel)} ${escapeHtml(prodLabel)}" class="w-full h-full object-contain" />
           <div class="absolute top-2 left-2 px-2 py-0.5 rounded bg-black/75 border border-gray-700 text-[10px] font-mono text-cyan-200">
             ${escapeHtml(sector.satellite)} &bull; ${escapeHtml(sector.sectorLabel)} &bull; ${escapeHtml(prodLabel)}${_prefs.goesLoop ? ' (Loop)' : ''}
@@ -310,7 +310,7 @@ export const SWMViewRadar = (() => {
     } else {
       const cols = _prefs.expanded ? 5 : 3;
       const vp = latLonToTileViewport(location.latitude, location.longitude, _prefs.zoom, cols, 3);
-      const baseTiles = _renderTileLayer(vp.tiles, (t) => buildBasemapTileUrl(t.x, t.y, t.z));
+      const baseTiles = _renderTileLayer(vp.tiles, (t) => buildBasemapTileUrl(t.x, t.y, t.z), 'radar-base-tile');
       const irTiles = hasIr && sector.isNorthAmerica
         ? (activeIrFrame
           ? _renderTileLayer(vp.tiles, (t) => buildRealEarthTileUrl(activeIrFrame.product, activeIrFrame.day, activeIrFrame.hms, t.x, t.y, t.z), 'radar-ir-tile')
@@ -333,12 +333,12 @@ export const SWMViewRadar = (() => {
         : '';
 
       viewportHtml = `
-        <div id="radar-viewport" class="radar-viewport relative w-full h-[270px] rounded-lg overflow-hidden border border-gray-700/80 bg-[#080c14]" data-grid-cols="${vp.cols}" data-zoom="${vp.z}">
+        <div id="radar-viewport" class="radar-viewport relative w-full flex-1 min-h-[270px] rounded-lg overflow-hidden border border-gray-700/80 bg-[#2b2c2e]" data-grid-cols="${vp.cols}" data-zoom="${vp.z}">
           <div class="radar-tile-grid" style="width:${vp.gridWidthPx}px;height:${vp.gridHeightPx}px;transform:translate(-${vp.offsetXpx}px,-${vp.offsetYpx}px);">
             <div class="radar-tile-layer">${baseTiles}</div>
             ${irTiles ? `<div class="radar-tile-layer" style="opacity:${irOpacity};">${irTiles}</div>` : ''}
             ${precipTiles ? `<div class="radar-tile-layer" style="opacity:${_prefs.opacity.toFixed(2)};">${precipTiles}</div>` : ''}
-            <div class="radar-tile-layer" style="opacity:0.85;">${refTiles}</div>
+            <div class="radar-tile-layer" style="opacity:0.95;">${refTiles}</div>
           </div>
           <div class="radar-crosshair" title="${escapeHtml(location.name || 'Site')} (${vp.lat.toFixed(2)}°, ${vp.lon.toFixed(2)}°)">
             <span class="radar-crosshair-ring"></span>
@@ -378,7 +378,7 @@ export const SWMViewRadar = (() => {
 
     container.innerHTML = `
       <div class="radar-sat-card metric-card card-live p-4 rounded-xl shadow-xl h-full flex flex-col justify-between gap-2">
-        <div>
+        <div class="flex-1 flex flex-col min-h-0">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
             <div class="flex items-center gap-2 min-w-0">
               <h2 class="text-sm font-extrabold text-gray-100 tracking-wide">Weather Radar &amp; GOES Satellite</h2>

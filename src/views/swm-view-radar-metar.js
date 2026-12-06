@@ -1,20 +1,113 @@
 import { projectLatLonToViewportOffset } from '../models/swm-model-radar.js';
 import { escapeHtml } from '../utils/sanitize.js';
 
+const PILL_HALF_W = 31;
+const PILL_HALF_H = 12;
+const PILL_PAD = 5;
+const SITE_EXCLUSION_HALF_W = 24;
+const SITE_EXCLUSION_HALF_H = 20;
+const LEADER_MIN_DIST_PX = 10;
+const CANDIDATE_ANGLES_DEG = [0, 35, -35, 70, -70, 110, -110, 145, -145, 180];
+const CANDIDATE_RADII_PX = [40, 58, 76, 96];
+
 function _metarPinTone(st) {
   if (st.hasPrecip || st.cloudCode === 'OVC' || st.cloudCode === 'VV' || (st.cloudCoverPct ?? 0) >= 85) {
-    return { dot: 'bg-red-400', border: 'border-red-500/80 text-red-200' };
+    return { dot: 'bg-red-400', border: 'border-red-500/80 text-red-200', stroke: '#f87171' };
   }
   if (st.cloudCode === 'BKN' || st.cloudCode === 'SCT' || (st.cloudCoverPct ?? 0) >= 35) {
-    return { dot: 'bg-amber-400', border: 'border-amber-500/80 text-amber-200' };
+    return { dot: 'bg-amber-400', border: 'border-amber-500/80 text-amber-200', stroke: '#fbbf24' };
   }
-  return { dot: 'bg-emerald-400', border: 'border-emerald-500/80 text-emerald-200' };
+  return { dot: 'bg-emerald-400', border: 'border-emerald-500/80 text-emerald-200', stroke: '#34d399' };
+}
+
+function _boxesOverlap(ax, ay, aHalfW, aHalfH, bx, by, bHalfW, bHalfH) {
+  return Math.abs(ax - bx) < aHalfW + bHalfW && Math.abs(ay - by) < aHalfH + bHalfH;
+}
+
+/**
+ * Computes collision-free pill centers for nearby METAR stations so pills never
+ * overlap the user's site crosshair at (0, 0) or each other, and flags when a
+ * leader line should connect the pill back to its true airport coordinates.
+ */
+export function layoutMetarPins(items, bounds = { maxDx: 230, maxDy: 124 }) {
+  if (!Array.isArray(items) || items.length === 0) return [];
+  const limitX = Math.max(PILL_HALF_W + 4, (bounds.maxDx ?? 230) - PILL_HALF_W - 4);
+  const limitY = Math.max(PILL_HALF_H + 4, (bounds.maxDy ?? 124) - PILL_HALF_H - 4);
+
+  const placed = [];
+  const sorted = [...items].sort((a, b) => {
+    const da = Math.hypot(a.offset.dxPx, a.offset.dyPx);
+    const db = Math.hypot(b.offset.dxPx, b.offset.dyPx);
+    return da - db;
+  });
+
+  const isFree = (cx, cy) => {
+    if (Math.abs(cx) > limitX || Math.abs(cy) > limitY) return false;
+    if (_boxesOverlap(cx, cy, PILL_HALF_W, PILL_HALF_H, 0, 0, SITE_EXCLUSION_HALF_W, SITE_EXCLUSION_HALF_H)) {
+      return false;
+    }
+    return placed.every(
+      (p) => !_boxesOverlap(cx, cy, PILL_HALF_W + PILL_PAD, PILL_HALF_H + PILL_PAD, p.labelX, p.labelY, PILL_HALF_W, PILL_HALF_H),
+    );
+  };
+
+  for (const item of sorted) {
+    const { dxPx, dyPx } = item.offset;
+    let labelX = dxPx;
+    let labelY = dyPx;
+
+    if (!isFree(dxPx, dyPx)) {
+      const baseAngle = dxPx === 0 && dyPx === 0 ? -Math.PI / 4 : Math.atan2(dyPx, dxPx);
+      let found = false;
+      let bestFallback = null;
+      let bestClearance = -Infinity;
+
+      for (const radius of CANDIDATE_RADII_PX) {
+        for (const deg of CANDIDATE_ANGLES_DEG) {
+          const rad = baseAngle + (deg * Math.PI) / 180;
+          const cx = Math.round(dxPx + Math.cos(rad) * radius);
+          const cy = Math.round(dyPx + Math.sin(rad) * radius);
+          if (isFree(cx, cy)) {
+            labelX = cx;
+            labelY = cy;
+            found = true;
+            break;
+          }
+          if (Math.abs(cx) <= limitX && Math.abs(cy) <= limitY) {
+            const siteDist = Math.hypot(cx, cy);
+            const peerDist = placed.reduce((minD, p) => Math.min(minD, Math.hypot(cx - p.labelX, cy - p.labelY)), 999);
+            const score = Math.min(siteDist, peerDist);
+            if (score > bestClearance) {
+              bestClearance = score;
+              bestFallback = { cx, cy };
+            }
+          }
+        }
+        if (found) break;
+      }
+
+      if (!found && bestFallback) {
+        labelX = bestFallback.cx;
+        labelY = bestFallback.cy;
+      }
+    }
+
+    const dist = Math.hypot(labelX - dxPx, labelY - dyPx);
+    placed.push({
+      ...item,
+      labelX,
+      labelY,
+      needsLeader: dist >= LEADER_MIN_DIST_PX,
+    });
+  }
+
+  return placed;
 }
 
 export function renderMetarOverlayHtml(stations, vp, expanded, showMetar, selectedId, isMetric) {
   if (!showMetar || !Array.isArray(stations) || stations.length === 0) return '';
   const maxDx = expanded ? 420 : 230;
-  const maxDy = 118;
+  const maxDy = 124;
   const visible = [];
 
   for (const st of stations) {
@@ -25,18 +118,40 @@ export function renderMetarOverlayHtml(stations, vp, expanded, showMetar, select
   }
   if (visible.length === 0) return '';
 
-  const pinsHtml = visible
-    .map(({ st, offset }) => {
+  const laidOut = layoutMetarPins(visible, { maxDx, maxDy });
+
+  const leaderLines = laidOut
+    .filter((entry) => entry.needsLeader)
+    .map((entry) => {
+      const tone = _metarPinTone(entry.st);
+      return `<line x1="${entry.offset.dxPx}" y1="${entry.offset.dyPx}" x2="${entry.labelX}" y2="${entry.labelY}" stroke="${tone.stroke}" stroke-width="1.25" stroke-opacity="0.8" stroke-linecap="round" />`;
+    })
+    .join('');
+
+  const leadersSvg = leaderLines
+    ? `<svg class="radar-metar-leaders" aria-hidden="true" width="1" height="1" viewBox="0 0 1 1">${leaderLines}</svg>`
+    : '';
+
+  const dotsHtml = laidOut
+    .filter((entry) => entry.needsLeader)
+    .map((entry) => {
+      const tone = _metarPinTone(entry.st);
+      return `<span class="radar-metar-dot ${tone.dot}" style="left:calc(50% + ${entry.offset.dxPx}px);top:calc(50% + ${entry.offset.dyPx}px);" aria-hidden="true"></span>`;
+    })
+    .join('');
+
+  const pinsHtml = laidOut
+    .map(({ st, labelX, labelY }) => {
       const tone = _metarPinTone(st);
       const isSelected = selectedId === st.stationId;
       const ring = isSelected ? 'ring-2 ring-cyan-300 bg-slate-900' : 'bg-slate-950/90 hover:bg-slate-900';
       const skyTip = st.cloudCode || st.textDescription || 'METAR';
-      return `<button type="button" data-metar-id="${escapeHtml(st.stationId)}" aria-pressed="${isSelected ? 'true' : 'false'}" class="radar-metar-pin inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border text-[9px] font-mono font-bold shadow-md transition-colors ${tone.border} ${ring}" style="left:calc(50% + ${offset.dxPx}px);top:calc(50% + ${offset.dyPx}px);" title="${escapeHtml(st.stationId)}: ${escapeHtml(skyTip)}"><span class="w-1.5 h-1.5 rounded-full ${tone.dot}"></span>${escapeHtml(st.stationId)}</button>`;
+      return `<button type="button" data-metar-id="${escapeHtml(st.stationId)}" aria-pressed="${isSelected ? 'true' : 'false'}" class="radar-metar-pin inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border text-[9px] font-mono font-bold shadow-md transition-colors ${tone.border} ${ring}" style="left:calc(50% + ${labelX}px);top:calc(50% + ${labelY}px);" title="${escapeHtml(st.stationId)}: ${escapeHtml(skyTip)}"><span class="w-1.5 h-1.5 rounded-full ${tone.dot}"></span>${escapeHtml(st.stationId)}</button>`;
     })
     .join('');
 
-  const activeEntry = selectedId ? visible.find((v) => v.st.stationId === selectedId) : null;
-  if (!activeEntry) return pinsHtml;
+  const activeEntry = selectedId ? laidOut.find((v) => v.st.stationId === selectedId) : null;
+  if (!activeEntry) return `${leadersSvg}${dotsHtml}${pinsHtml}`;
 
   const st = activeEntry.st;
   const distText = Number.isFinite(st.distanceKm)
@@ -72,5 +187,5 @@ export function renderMetarOverlayHtml(stations, vp, expanded, showMetar, select
     </div>
   `;
 
-  return `${pinsHtml}${popoverHtml}`;
+  return `${leadersSvg}${dotsHtml}${pinsHtml}${popoverHtml}`;
 }

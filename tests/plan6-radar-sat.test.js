@@ -17,6 +17,7 @@ import {
   SWMRadarModel,
 } from '../src/models/swm-model-radar.js';
 import { SWMViewRadar, RADAR_PREFS_STORAGE_KEY } from '../src/views/swm-view-radar.js';
+import { layoutMetarPins } from '../src/views/swm-view-radar-metar.js';
 import { DEFAULT_CARDS, createCardRegistry } from '../src/core/card-registry.js';
 
 const rainViewerFixture = JSON.parse(
@@ -337,5 +338,64 @@ describe('Plan 6 Wave A (v8.18.0): Keyless Weather Radar & GOES Satellite Card',
     expect(container.querySelector('#radar-frame-step').textContent).toBe('1/6');
     const firstTileAfter = container.querySelector('img.radar-ir-tile').getAttribute('src');
     expect(firstTileAfter).not.toBe(firstTileBefore);
+  });
+
+  it('v8.21.2: expands viewport to fill card, eliminates base-tile seams, and anti-collides METAR pills with leader lines', () => {
+    // 1. Unit test: 3 clustered stations right on top of the user's site (0, 0)
+    const clustered = [
+      { st: { stationId: 'KIZG', cloudCode: 'CLR' }, offset: { dxPx: -12, dyPx: -18 } },
+      { st: { stationId: 'KPWM', cloudCode: 'CLR' }, offset: { dxPx: 14, dyPx: 6 } },
+      { st: { stationId: 'KSFM', cloudCode: 'SCT' }, offset: { dxPx: -4, dyPx: 14 } },
+    ];
+    const placed = layoutMetarPins(clustered, { maxDx: 230, maxDy: 124 });
+    expect(placed).toHaveLength(3);
+
+    // None of the placed pills may overlap the user's site exclusion box at (0, 0)
+    for (const p of placed) {
+      const overlapsSite = Math.abs(p.labelX) < 55 && Math.abs(p.labelY) < 32;
+      expect(overlapsSite, `${p.st.stationId} at (${p.labelX},${p.labelY}) overlaps site`).toBe(false);
+      expect(p.needsLeader).toBe(true);
+    }
+
+    // No pair of placed pills may overlap each other
+    for (let i = 0; i < placed.length; i++) {
+      for (let j = i + 1; j < placed.length; j++) {
+        const a = placed[i];
+        const b = placed[j];
+        const overlapsPeer = Math.abs(a.labelX - b.labelX) < 62 && Math.abs(a.labelY - b.labelY) < 24;
+        expect(overlapsPeer, `${a.st.stationId} overlaps ${b.st.stationId}`).toBe(false);
+      }
+    }
+
+    // 2. DOM integration: SVG leader lines, station dots, flex-1 viewport, and seamless radar-base-tile class
+    const state = {
+      host: 'https://tilecache.rainviewer.com',
+      frames: parseRainViewerPayload(rainViewerFixture).frames,
+      latestFrame: parseRainViewerPayload(rainViewerFixture).frames[4],
+      irFrames: [],
+      irSource: 'IEM',
+      isStale: false,
+    };
+    const nearbyStations = [
+      { stationId: 'KIZG', stationName: 'Fryeburg', lat: 43.99, lon: -70.95, distanceKm: 35, cloudCode: 'CLR', cloudCoverPct: 0, textDescription: 'Clear', ageMin: 10 },
+      { stationId: 'KPWM', stationName: 'Portland', lat: 43.65, lon: -70.31, distanceKm: 26, cloudCode: 'CLR', cloudCoverPct: 0, textDescription: 'Clear', ageMin: 12 },
+      { stationId: 'KSFM', stationName: 'Sanford', lat: 43.39, lon: -70.71, distanceKm: 38, cloudCode: 'SCT', cloudCoverPct: 40, textDescription: 'Partly Cloudy', ageMin: 15 },
+    ];
+    SWMViewRadar.renderRadarCard(state, {
+      location: { latitude: 43.73, longitude: -70.62, name: 'Test Site' },
+      timezone: 'UTC',
+      isSimulationMode: false,
+      now: new Date('2026-12-06T18:55:00Z'),
+      observedStations: nearbyStations,
+      isMetric: false,
+    });
+
+    const container = document.getElementById('radar-sat-container');
+    const viewport = container.querySelector('#radar-viewport');
+    expect(viewport.className).toContain('flex-1');
+    expect(viewport.className).toContain('min-h-[270px]');
+    expect(container.querySelectorAll('img.radar-base-tile').length).toBe(9);
+    expect(container.querySelectorAll('svg.radar-metar-leaders line').length).toBeGreaterThan(0);
+    expect(container.querySelectorAll('.radar-metar-dot').length).toBeGreaterThan(0);
   });
 });
