@@ -2,8 +2,8 @@
  * Central configuration, endpoints, visual vocabulary, and physics profiles.
  */
 
-export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'v8.18.0';
-export const APP_BUILD_DT = typeof __APP_BUILD_DT__ !== 'undefined' ? __APP_BUILD_DT__ : '2026-12-06T09:15:00-05:00';
+export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'v8.18.1';
+export const APP_BUILD_DT = typeof __APP_BUILD_DT__ !== 'undefined' ? __APP_BUILD_DT__ : '2026-12-06T09:30:00-05:00';
 
 export const MODULE_MANIFEST = [
   { key: 'swm-config', file: 'src/config/swm-config.js', version: APP_VERSION },
@@ -426,12 +426,8 @@ export const RADAR_CONFIG = {
   DEFAULT_LAYER: 'radar-ir',
   DEFAULT_OPACITY: 0.72,
   RAINVIEWER_ALLOWED_HOSTS: ['tilecache.rainviewer.com'],
-  BASEMAP_HOSTS: [
-    'a.basemaps.cartocdn.com',
-    'b.basemaps.cartocdn.com',
-    'c.basemaps.cartocdn.com',
-    'd.basemaps.cartocdn.com',
-  ],
+  ESRI_DARK_BASE: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile',
+  ESRI_REFERENCE_OVERLAY: 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile',
   IEM_TILE_BASE: 'https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0',
   GOES_CDN_BASE: 'https://cdn.star.nesdis.noaa.gov',
   NEXRAD_FRAME_OFFSETS: [50, 45, 40, 35, 30, 25, 20, 15, 10, 5, 0],

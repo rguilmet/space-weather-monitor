@@ -10,7 +10,7 @@ Originally developed to monitor conditions from **Standish, Maine**, the project
 
 It allows users to answer the ultimate question: *"Is there an aurora right now, is the sky clear, and is it dark enough to see it?"*
 
-### **Current Release (`v8.18.0`)**
+### **Current Release (`v8.18.1`)**
 
 Modernized on **Symmetric MVC** with a reconfigurable 18-card workspace and PWA support (`dist/sw.js`):
 
@@ -73,7 +73,7 @@ Modernized on **Symmetric MVC** with a reconfigurable 18-card workspace and PWA 
   * [**NASA DONKI**](https://kauai.ccmc.gsfc.nasa.gov/DONKI/)**:** CME and WSA-Enlil Simulation data.
   * [**Open-Meteo**](https://open-meteo.com/)**:** 4-model (`gfs_seamless`, `ecmwf_ifs025`, `icon_seamless`, `gem_seamless`) 15-minute/hourly sky consensus.
   * [**NOAA NWS (`api.weather.gov`)**](https://www.weather.gov/documentation/services-web-api)**:** Nearest US airport METAR ceilometer & precipitation ground truth (plus 2-hour manual sky override).
-  * [**CartoDB / RainViewer / IEM NEXRAD & GOES**](https://www.rainviewer.com/)**:** Keyless dark-sky basemap tiles, animated precipitation radar, and North America GOES-East/West Band 13 IR & sector cloud imagery.
+  * [**Esri Dark Gray / RainViewer / IEM NEXRAD & GOES**](https://www.rainviewer.com/)**:** Keyless dark-sky basemap & border labels, animated precipitation radar, and North America GOES-East/West Band 13 IR & sector cloud imagery.
   * [**SunCalc**](https://github.com/mourner/suncalc)**:** Celestial twilight, solar/lunar arcs, and illumination calculations.
 
 ## **🔮 Roadmap (Plan 6 Wave A Complete — Plan 5 Next)**

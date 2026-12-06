@@ -177,9 +177,11 @@ export function parseRainViewerPayload(raw) {
 }
 
 export function buildBasemapTileUrl(x, y, z) {
-  const hosts = RADAR_CONFIG.BASEMAP_HOSTS;
-  const host = hosts[(Math.abs(x + y) >>> 0) % hosts.length];
-  return `https://${host}/dark_all/${z}/${x}/${y}.png`;
+  return `${RADAR_CONFIG.ESRI_DARK_BASE}/${z}/${y}/${x}`;
+}
+
+export function buildReferenceOverlayTileUrl(x, y, z) {
+  return `${RADAR_CONFIG.ESRI_REFERENCE_OVERLAY}/${z}/${y}/${x}`;
 }
 
 export function buildRainViewerTileUrl(host, path, x, y, z) {

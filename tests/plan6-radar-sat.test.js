@@ -6,6 +6,7 @@ import {
   buildIemTileUrl,
   buildNexradFrames,
   buildRainViewerTileUrl,
+  buildReferenceOverlayTileUrl,
   latLonToTileViewport,
   parseRainViewerPayload,
   selectGoesSector,
@@ -51,7 +52,12 @@ describe('Plan 6 Wave A (v8.18.0): Keyless Weather Radar & GOES Satellite Card',
     const wrap = latLonToTileViewport(-33.9, 179.9, 99, 3, 3);
     expect(wrap.z).toBe(8);
     expect(wrap.tiles.every((t) => t.x >= 0 && t.x < 256)).toBe(true);
-    expect(buildBasemapTileUrl(19, 23, 6)).toMatch(/^https:\/\/[a-d]\.basemaps\.cartocdn\.com\/dark_all\/6\/19\/23\.png$/);
+    expect(buildBasemapTileUrl(19, 23, 6)).toBe(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/6/23/19'
+    );
+    expect(buildReferenceOverlayTileUrl(19, 23, 6)).toBe(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/6/23/19'
+    );
     expect(buildIemTileUrl('goes-east-ir-4km-900913', 19, 23, 6, 123)).toBe(
       'https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/goes-east-ir-4km-900913/6/19/23.png?t=123'
     );
@@ -139,12 +145,14 @@ describe('Plan 6 Wave A (v8.18.0): Keyless Weather Radar & GOES Satellite Card',
     expect(container.querySelector('img[onerror]')).toBeNull();
     expect(container.querySelector('#radar-viewport').getAttribute('data-grid-cols')).toBe('3');
     expect(container.querySelectorAll('img.radar-precip-tile')).toHaveLength(9);
+    expect(container.querySelectorAll('img.radar-ref-tile')).toHaveLength(9);
 
     // Option 1 Expand toggle adds lg:col-span-2 and expands to 5x3 grid + persists
     container.querySelector('#btn-radar-expand').click();
     expect(container.classList.contains('lg:col-span-2')).toBe(true);
     expect(container.querySelector('#radar-viewport').getAttribute('data-grid-cols')).toBe('5');
     expect(container.querySelectorAll('img.radar-precip-tile')).toHaveLength(15);
+    expect(container.querySelectorAll('img.radar-ref-tile')).toHaveLength(15);
     expect(JSON.parse(localStorage.getItem(RADAR_PREFS_STORAGE_KEY)).expanded).toBe(true);
 
     // Playback steps through frames on interval
@@ -187,7 +195,8 @@ describe('Plan 6 Wave A (v8.18.0): Keyless Weather Radar & GOES Satellite Card',
     expect(html).toContain('https://tilecache.rainviewer.com');
     expect(html).toContain('https://mesonet.agron.iastate.edu');
     expect(html).toContain('https://cdn.star.nesdis.noaa.gov');
-    expect(html).toContain('https://*.basemaps.cartocdn.com');
+    expect(html).toContain('https://server.arcgisonline.com');
+    expect(html).not.toContain('cartocdn.com');
 
     for (const rel of ['src/models/swm-model-radar.js', 'src/views/swm-view-radar.js']) {
       const lines = fs.readFileSync(path.resolve(rel), 'utf8').split(/\r?\n/).length;

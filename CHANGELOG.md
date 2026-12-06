@@ -4,6 +4,13 @@ All notable changes to **Space Weather Monitor (SWM)** will be documented in thi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.18.1] - 2026-12-06
+
+### Fixed
+- **Weather Radar Basemap Watermark Removal (`src/config/swm-config.js`, `src/models/swm-model-radar.js`, `src/views/swm-view-radar.js`, `index.html`):**
+  - Replaced CartoDB Dark Matter basemap tiles (which started returning an `"API KEY REQUIRED"` watermark image for browser `Referer` headers) with **Esri ArcGIS `World_Dark_Gray_Base`** plus **Esri `World_Boundaries_and_Places`** rendered above GOES IR & RainViewer overlays so coastlines, state lines, and city labels stay crisp and watermark-free with zero API keys.
+  - Updated `index.html` CSP `img-src` (`https://server.arcgisonline.com`) and regression assertions in `tests/plan6-radar-sat.test.js`.
+
 ## [8.18.0] - 2026-12-06
 
 ### Added

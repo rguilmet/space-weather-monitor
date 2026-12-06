@@ -1,7 +1,7 @@
 # Plan 6: Keyless Weather Radar & GOES Cloud Satellite Card
 
-**Status:** Wave A Complete (`v8.18.0` — Option 1 Confirmed)  
-**Target Release:** `v8.18.0` (Wave A Core Card — Complete)  
+**Status:** Wave A Complete (`v8.18.1` — Option 1 Confirmed)  
+**Target Release:** `v8.18.1` (Wave A Core Card + Esri Dark Gray Basemap — Complete)  
 **Parent Index:** [`README.md`](README.md) | **Next Queued Plan:** [`plan_5_ecowitt_pws_integration.md`](plan_5_ecowitt_pws_integration.md)  
 **Architectural Guardrails:** [`../AGENTS.md`](../AGENTS.md) | [`../.agents/hyper-context-anchor.md`](../.agents/hyper-context-anchor.md)
 
@@ -19,7 +19,7 @@ All endpoints below were probed live on `2026-12-06` with `Origin: https://rguil
 
 | Layer | Endpoint / Pattern | Refresh / Frames | Notes |
 | :--- | :--- | :--- | :--- |
-| **Dark Basemap (Global)** | **CartoDB Dark Matter:** `https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png` (`s` in `a..d`) | Static dark vector-rendered PNG | High contrast night-vision dark tiles matching SWM `#0d1117` palette. |
+| **Dark Basemap & Borders (Global)** | **Esri ArcGIS Dark Gray Canvas + Boundaries Overlay:** `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}` + `Reference/World_Boundaries_and_Places` | Static dark PNG/JPEG | High-contrast night-vision dark coastlines, state lines, and city labels with zero watermarks and zero API keys *(replaced CartoDB in `v8.18.1` after CartoDB added an `API KEY REQUIRED` watermark on browser referrers)*. |
 | **Animated Radar (Primary Global)** | **RainViewer Public Maps API:** `https://api.rainviewer.com/public/weather-maps.json` + `{host}{path}/256/{z}/{x}/{y}/2/1_1.png` | `13` past frames (~2 hours at 10m steps) | Note: RainViewer free `satellite.infrared` currently returns `0` frames, so satellite uses NOAA/IEM directly. |
 | **High-Res US Radar (Secondary / Fallback)** | **IEM NEXRAD Composite:** `https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png` (`-m05m`..`-m50m`) | 5 min composites (CONUS) | Reliable US base reflectivity tile backup if RainViewer rate-limits or drops a frame. |
 | **Live Cloud Satellite (Slippy Map Overlay)** | **IEM GOES-East & GOES-West:** `goes-east-ir-4km-900913` / `goes-west-ir-4km-900913` / `goes-east-vis-1km-900913` (`/{z}/{x}/{y}.png`) | ~5–10 min (North America, 24/7 Band 13 IR) | Aligns pixel-for-pixel on the same Web Mercator grid as Radar so users can overlay **Radar + Cloud IR** together! Auto-picks East (`lon >= -105`) vs West (`lon < -105`). |
@@ -56,7 +56,7 @@ All endpoints below were probed live on `2026-12-06` with `Origin: https://rguil
 - **`src/core/card-registry.js` & `index.html`:** Add `radar-sat` card container (`category: 'local-weather'`, enabled by default in `aurora-chase` and `local-sky` presets).
 - **`index.html` CSP:**
   - `connect-src`: add `https://api.rainviewer.com`.
-  - `img-src`: add `https://*.basemaps.cartocdn.com https://tilecache.rainviewer.com https://mesonet.agron.iastate.edu https://cdn.star.nesdis.noaa.gov`.
+  - `img-src`: add `https://server.arcgisonline.com https://tilecache.rainviewer.com https://mesonet.agron.iastate.edu https://cdn.star.nesdis.noaa.gov`.
 - **`public/sw.js`:** Add `'api.rainviewer.com'` to `API_HOSTS` (with short timeout/network-first behavior), and intentionally keep external map/tile CDN images network-only pass-through so Cache Storage is never flooded with hundreds of expiring tiles.
 - **`src/config/swm-config.js`:** Add `RADAR_CONFIG`, `CONFIG.REFRESH_RATES.RADAR_SAT = 600000`, and register `radar-model` + `radar-view` in `MODULE_MANIFEST`.
 

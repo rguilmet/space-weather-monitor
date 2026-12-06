@@ -4,6 +4,7 @@ import {
   buildIemTileUrl,
   buildNexradFrames,
   buildRainViewerTileUrl,
+  buildReferenceOverlayTileUrl,
   latLonToTileViewport,
   selectGoesSector,
 } from '../models/swm-model-radar.js';
@@ -339,6 +340,7 @@ export const SWMViewRadar = (() => {
         hasRadar && activeFrame
           ? _renderTileLayer(vp.tiles, (t) => _radarTileUrl(sourceInfo, activeFrame, t.x, t.y, t.z, cacheBucket), 'radar-precip-tile')
           : '';
+      const refTiles = _renderTileLayer(vp.tiles, (t) => buildReferenceOverlayTileUrl(t.x, t.y, t.z), 'radar-ref-tile');
 
       const irOpacity = hasRadar ? Math.min(0.45, _prefs.opacity * 0.6).toFixed(2) : _prefs.opacity.toFixed(2);
       const zoomLabel = ZOOM_LABELS[vp.z] || `Z${vp.z}`;
@@ -353,6 +355,7 @@ export const SWMViewRadar = (() => {
             <div class="radar-tile-layer">${baseTiles}</div>
             ${irTiles ? `<div class="radar-tile-layer" style="opacity:${irOpacity};">${irTiles}</div>` : ''}
             ${precipTiles ? `<div class="radar-tile-layer" style="opacity:${_prefs.opacity.toFixed(2)};">${precipTiles}</div>` : ''}
+            <div class="radar-tile-layer" style="opacity:0.85;">${refTiles}</div>
           </div>
           <div class="radar-crosshair" title="${escapeHtml(location.name || 'Site')} (${vp.lat.toFixed(2)}°, ${vp.lon.toFixed(2)}°)">
             <span class="radar-crosshair-ring"></span>
@@ -407,7 +410,7 @@ export const SWMViewRadar = (() => {
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-gray-800/80 text-[9px] font-mono text-gray-400">
-          <span>Basemap: CartoDB Dark &bull; Precip: RainViewer / IEM NEXRAD</span>
+          <span>Basemap: Esri Dark Gray &bull; Precip: RainViewer / IEM NEXRAD</span>
           <span>Clouds: ${escapeHtml(sector.satellite)} Band 13 IR (Bright = High/Cold)</span>
         </div>
       </div>
