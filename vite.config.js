@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 import tailwindcss from '@tailwindcss/vite';
@@ -13,11 +13,23 @@ function swmVersionStamp() {
     transformIndexHtml(html) {
       return html.replaceAll('%APP_VERSION%', appVersion);
     },
+    configureServer(server) {
+      server.middlewares.use('/USER_GUIDE.pdf', (_req, res, next) => {
+        const pdfPath = resolve('doc/USER_GUIDE.pdf');
+        if (!existsSync(pdfPath)) return next();
+        res.setHeader('Content-Type', 'application/pdf');
+        res.end(readFileSync(pdfPath));
+      });
+    },
     closeBundle() {
       const swPath = resolve('dist/sw.js');
       if (existsSync(swPath)) {
         const swContent = readFileSync(swPath, 'utf8').replace(/swm-v\d+\.\d+\.\d+/g, `swm-${appVersion}`);
         writeFileSync(swPath, swContent, 'utf8');
+      }
+      const guidePdf = resolve('doc/USER_GUIDE.pdf');
+      if (existsSync(guidePdf)) {
+        copyFileSync(guidePdf, resolve('dist/USER_GUIDE.pdf'));
       }
     },
   };

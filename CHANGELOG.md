@@ -4,7 +4,12 @@ All notable changes to **Space Weather Monitor (SWM)** will be documented in thi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [8.20.7] - 2026-12-06
+
+### Added
+- **In-App Aurora Quick Guide Modal & PDF Bundling (`index.html`, `src/main.js`, `vite.config.js`, `tests/phase3-physics-and-cards.test.js`):**
+  - Added a `?` Help button (`#btn-open-guide`) beside Settings in `#flight-deck-footer` that opens a dark, Night-Vision-safe `<dialog id="guide-modal">` outside `#app-chassis` featuring a 60-second Go/No-Go checklist, core instrument cheat sheet (`Bz`, `Bt`, `Kp`, `HPI/OVATION`, `L1 ETA`, `CME Radar` / `SOURCE: UNKNOWN`), quick field tips, and 1-click links to open the full illustrated [`./USER_GUIDE.pdf`](doc/USER_GUIDE.pdf) or the mobile-friendly GitHub [`doc/USER_GUIDE.md`](doc/USER_GUIDE.md).
+  - Updated [`vite.config.js`](vite.config.js) to serve `/USER_GUIDE.pdf` in dev mode and copy [`doc/USER_GUIDE.pdf`](doc/USER_GUIDE.pdf) into `dist/USER_GUIDE.pdf` during production builds without duplicating the binary in Git.
 
 ### Documentation
 - **README, plans & contributor docs refreshed for `v8.20.6`:** rewrote [`README.md`](README.md) (21-card workspace, Weather Radar/GOES, Sun & Moon Az/El arcs, optional Ecowitt PWS, updated Settings tabs, data sources, credits, and roadmap) and replaced the `v7` screenshot gallery with the new `images/v8/` set (previous captures preserved in `images/v7/`). Updated [`plans/archive/plan_5_ecowitt_pws_integration.md`](plans/archive/plan_5_ecowitt_pws_integration.md) (real card IDs, Property Sensors rename, device battery model, `v8.20.2`–`v8.20.6` refinements), [`plans/archive/plan_6_weather_radar_and_satellite.md`](plans/archive/plan_6_weather_radar_and_satellite.md), [`plans/README.md`](plans/README.md), [`AGENTS.md`](AGENTS.md) and [`CONTRIBUTING.md`](CONTRIBUTING.md) (`npm run verify`, screenshot privacy rule), and the `.agents/` handoff/anchor.

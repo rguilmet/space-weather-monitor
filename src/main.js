@@ -465,6 +465,18 @@ function bindEvents() {
     const nvBtn = document.getElementById('btn-night-vision');
     if (nvBtn) nvBtn.textContent = next ? '☀️ STD' : '🌙 NIGHT';
   });
+  const guideModal = document.getElementById('guide-modal');
+  const closeGuide = () => {
+    if (guideModal && typeof guideModal.close === 'function') guideModal.close();
+  };
+  document.getElementById('btn-open-guide')?.addEventListener('click', () => {
+    if (guideModal && typeof guideModal.showModal === 'function') guideModal.showModal();
+  });
+  document.getElementById('btn-guide-x')?.addEventListener('click', closeGuide);
+  document.getElementById('btn-guide-close')?.addEventListener('click', closeGuide);
+  guideModal?.addEventListener('click', (e) => {
+    if (e.target === guideModal) closeGuide();
+  });
   document.getElementById('btn-utc')?.addEventListener('click', () => toggleTimezone('UTC'));
   document.getElementById('btn-local')?.addEventListener('click', () => toggleTimezone('Local'));
 

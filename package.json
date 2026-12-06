@@ -1,6 +1,6 @@
 {
   "name": "space-weather-monitor",
-  "version": "8.20.6",
+  "version": "8.20.7",
   "private": true,
   "type": "module",
   "description": "Modular Space Weather, Local Weather & Sky Observatory Dashboard",

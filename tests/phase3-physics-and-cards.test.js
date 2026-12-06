@@ -346,6 +346,32 @@ describe('v8.1.2 Night Vision Fixed Footer Containment', () => {
     expect(chassis.contains(modal)).toBe(false);
     expect(css).toContain('html.night-vision #flight-deck-footer');
   });
+
+  it('wires #btn-open-guide inside #flight-deck-footer and #guide-modal outside #app-chassis with safe PDF/GitHub links', () => {
+    const html = readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+    const viteCfg = readFileSync(path.join(__dirname, '..', 'vite.config.js'), 'utf8');
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(html, 'text/html');
+
+    const chassis = doc.getElementById('app-chassis');
+    const footer = doc.getElementById('flight-deck-footer');
+    const guideBtn = doc.getElementById('btn-open-guide');
+    const guideModal = doc.getElementById('guide-modal');
+    const pdfLink = doc.getElementById('link-guide-pdf');
+    const mdLink = doc.getElementById('link-guide-md');
+
+    expect(footer.contains(guideBtn)).toBe(true);
+    expect(guideModal).not.toBeNull();
+    expect(guideModal.tagName).toBe('DIALOG');
+    expect(chassis.contains(guideModal)).toBe(false);
+    expect(pdfLink?.getAttribute('href')).toBe('./USER_GUIDE.pdf');
+    expect(pdfLink?.getAttribute('target')).toBe('_blank');
+    expect(pdfLink?.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(mdLink?.getAttribute('href')).toBe('https://github.com/rguilmet/space-weather-monitor/blob/main/doc/USER_GUIDE.md');
+    expect(mdLink?.getAttribute('target')).toBe('_blank');
+    expect(mdLink?.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(viteCfg).toContain('USER_GUIDE.pdf');
+  });
 });
 
 describe('v8.2.0 Card Reordering, Section Grouping & 3x3/2x2 Grid Balance', () => {
