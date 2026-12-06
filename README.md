@@ -10,13 +10,13 @@ Originally developed to monitor conditions from **Standish, Maine**, the project
 
 It allows users to answer the ultimate question: *"Is there an aurora right now, is the sky clear, and is it dark enough to see it?"*
 
-### **Current Release (`v8.19.0`)**
+### **Current Release (`v8.20.0`)**
 
-Modernized on **Symmetric MVC** with a reconfigurable 18-card workspace and PWA support (`dist/sw.js`):
+Modernized on **Symmetric MVC** with a reconfigurable 21-card workspace and PWA support (`dist/sw.js`):
 
 1. **The Core Monitor & Tactical HUD:** Real-time solar wind/IMF tracking, HPI/OVATION auroral oval, dynamic `°M` aurora reach, and calibrated verdict states.
 2. **The CME Radar:** A Dual-View (Ecliptic/Meridional) visualization of NASA's Enlil spiral with moving plasma shell, hit-cone bullseye, and Plan 3 LIVE threat prioritization.
-3. **Viewing Conditions, Weather Radar & Sky Panorama:** 4-model (`GFS/HRRR`, `ECMWF`, `ICON`, `GEM`) 15-minute `minutely_15=` sky consensus + 15-pip egg timer, nearest **NWS/METAR (`api.weather.gov`)** airport ground truth + 2-hour manual `"Report Local Sky"` override, keyless **Weather Radar & GOES Satellite** card (`RainViewer` + `IEM NEXRAD/GOES IR` + `NOAA STAR GOES-19/18`), diurnal Sun/Moon arcs, custom horizon mask, and Auto Day/Night panorama photo lighting.
+3. **Viewing Conditions, Weather Radar, Backyard PWS & Sky Panorama:** 4-model (`GFS/HRRR`, `ECMWF`, `ICON`, `GEM`) 15-minute `minutely_15=` sky consensus + 15-pip egg timer, nearest **NWS/METAR (`api.weather.gov`)** airport ground truth + 2-hour manual `"Report Local Sky"` override, optional **Ecowitt HP2560 PWS** live surface/rain fusion + 3 toggleable PWS cards (**Backyard Weather**, **Indoor AQIN**, and customizable **Property & Soil Zones**), keyless **Weather Radar & GOES Satellite** card (`RainViewer` + `IEM NEXRAD/GOES IR` + `NOAA STAR GOES-19/18`), diurnal Sun/Moon arcs, custom horizon mask, and Auto Day/Night panorama photo lighting.
 4. **The Flight Recorder & Time Machine:** Diagnostics CSV/bundle exports alongside temporal replay/planning using the Inverse Physics Engine.
 
 ## **📚 Documentation**
@@ -24,7 +24,7 @@ Modernized on **Symmetric MVC** with a reconfigurable 18-card workspace and PWA 
 * [**Flight Manual (v2)**](doc/FLIGHT%20MANUAL%20%5Bv2%5D.pdf) — Detailed user guide, science primers, and troubleshooting tips.
 * [**Critical Design Review (v2.0.0)**](doc/critical_design_review_v2.md) — Updated engineering audit of `v8.12.0` (`main @ 334af47`), CDR `v1.0.0` closure verification, and Plan 4 closure (`8/8` findings resolved at `v8.17.0`).
 * [**Critical Design Review (v1.0.0)**](doc/critical_design_review.md) — Historical baseline audit of `v7.11.0` and modernization roadmap.
-* [**Engineering Plans**](plans/README.md) — Active roadmap ([**Plan 5**](plans/plan_5_ecowitt_pws_integration.md): Ecowitt PWS integration draft; archived [**Plans 1–4**](plans/archive/README.md) complete across `v8.0.0`–`v8.16.0`).
+* [**Engineering Plans**](plans/README.md) — Active roadmap ([**Plan 6**](plans/plan_6_weather_radar_and_satellite.md): Weather Radar & Satellite Wave A; [**Plan 5**](plans/plan_5_ecowitt_pws_integration.md): Ecowitt PWS integration complete at `v8.20.0`; archived [**Plans 1–4**](plans/archive/README.md) complete across `v8.0.0`–`v8.16.0`).
 * [**Engineering Charter**](AGENTS.md) & [**Changelog**](CHANGELOG.md) — Repository architecture rules, tiered docs discipline, and SemVer release history.
 
 ## **✨ Key Features**

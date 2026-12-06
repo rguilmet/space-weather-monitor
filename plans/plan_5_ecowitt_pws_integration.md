@@ -1,7 +1,7 @@
 # Plan 5: Personal Weather Station (Ecowitt PWS) Integration
 
-**Status:** Wave A Complete (`v8.19.0`) — Wave B Next  
-**Target Releases:** `v8.19.0` (Wave A — Complete) → `v8.21.0` (Wave C)  
+**Status:** Complete (`v8.20.0`)  
+**Delivered Releases:** `v8.19.0` (Wave A) → `v8.20.0` (Waves B & C combined)  
 **Parent Index:** [`README.md`](README.md) | **Preceding Active Plan:** [`plan_6_weather_radar_and_satellite.md`](plan_6_weather_radar_and_satellite.md)  
 **Architectural Guardrails:** [`../AGENTS.md`](../AGENTS.md) | [`../.agents/hyper-context-anchor.md`](../.agents/hyper-context-anchor.md)
 
@@ -106,12 +106,12 @@ Follow **Symmetric MVC** (zero DOM or `localStorage` calls inside `src/models/`)
 - Implement `src/models/swm-model-pws.js` (Option A Cloud v3 + Option B relay adapter), `CONFIG.REFRESH_RATES.PWS`, CSP/SW hardening, `check_secrets.py` patterns, and Settings PWS tab + Test Connection.
 - **Gate:** Offline Vitest suite covering HP2560/WS90/WH40/WH57/AQIN/8×WH31E/6×WH34/Soil JSON fixtures, stale checks, credential redaction, and `toSafeCacheKey()`; `npm run verify` clean.
 
-### Wave B — Viewing Conditions Fusion & `card-pws-outdoor` (`v8.20.0`)
+### Wave B — Viewing Conditions Fusion & `card-pws-outdoor` (`v8.20.0` — Complete)
 - Fuse WS90/WH40 into *Viewing Conditions* & *Tactical HUD* (`Manual` > `PWS Rain` > `NWS METAR` > `Open-Meteo`), ship `card-pws-outdoor` (`src/views/swm-view-pws.js`), and enforce TEST-mode gating.
-- **Gate:** Unit tests for dual piezo+WH40 rain overrides, XSS escaping, TEST-mode hiding, and `npm run verify` clean.
+- **Gate:** Unit tests for dual piezo+WH40 rain overrides, XSS escaping, TEST-mode hiding, and `npm run verify` clean (`tests/plan5-waves-bc-pws-ui.test.js`).
 
-### Wave C — `card-pws-aqin`, `card-pws-zones` & Live Validation (`v8.21.0`)
-- Add `card-pws-aqin` (AQIN air quality) and `card-pws-zones` (customizable labels & visibility for `8× WH31E`, `6× WH34`, `1× Soil Probe`), run live validation against the user's HP2560 station, update `CHANGELOG.md`, and tag `v8.21.0`.
+### Wave C — `card-pws-aqin`, `card-pws-zones` & Live Validation (`v8.20.0` — Complete)
+- Added `card-pws-aqin` (`src/views/swm-view-pws.js`, AQIN air quality) and `card-pws-zones` (`src/views/swm-view-pws-zones.js`, customizable labels & visibility for `8× WH31E`, `6× WH34`, `1× Soil Probe` persisted in `swm_pws_labels_v1`), wired into `src/main.js` and `card-registry.js`, updated `CHANGELOG.md`, and tagged `v8.20.0`.
 
 ---
 

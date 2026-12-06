@@ -294,7 +294,10 @@ export function renderTacticalHUD(
           ? `Sky: Clear (${clouds}%)`
           : `Sky: ${clouds}% Clouds`;
       const obs = weatherState.observedStation;
-      if (!weatherState.manualReport && obs && !obs.isAged && weatherState.nwsDiscrepancy?.diverges) {
+      const pwsObs = !isSimulationMode ? weatherState.pwsObservation : null;
+      if (!weatherState.manualReport && pwsObs?.isRaining) {
+        skyText += ' • PWS: Rain';
+      } else if (!weatherState.manualReport && obs && !obs.isAged && weatherState.nwsDiscrepancy?.diverges) {
         const obsTag = obs.hasPrecip ? 'Precip' : obs.cloudCode || `${Math.round(obs.cloudCoverPct)}%`;
         skyText += ` • ${obs.stationId}: ${obsTag}`;
       }

@@ -174,6 +174,27 @@ export function parseNwsObservation(rawObs, stationMeta = {}, now = new Date()) 
   };
 }
 
+export function extractPwsSurfaceObservation(pwsState) {
+  const r = pwsState?.reading;
+  if (!r || pwsState.isStale || r.isStale) return null;
+  return {
+    timestamp: r.timestamp,
+    ageMin: r.ageMin,
+    tempC: r.outdoor?.tempC ?? null,
+    feelsLikeC: r.outdoor?.feelsLikeC ?? null,
+    dewPointC: r.outdoor?.dewPointC ?? null,
+    humidityPct: r.outdoor?.humidityPct ?? null,
+    windSpeedKmh: r.wind?.speedKmh ?? null,
+    windGustKmh: r.wind?.gustKmh ?? null,
+    windDirDeg: r.wind?.dirDeg ?? null,
+    pressureHpa: r.pressure?.relativeHpa ?? null,
+    pressureTrend: pwsState.pressureTrend || null,
+    rain: r.rain || null,
+    lightning: r.lightning || null,
+    isRaining: Boolean(r.rain?.isRaining),
+  };
+}
+
 export function evaluateNwsDiscrepancy(currentWeather, observedStation) {
   if (!currentWeather || !observedStation) {
     return { diverges: false, reason: null };

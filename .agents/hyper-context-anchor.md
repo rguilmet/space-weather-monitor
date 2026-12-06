@@ -1,4 +1,4 @@
-# Hyper-Context Anchor: Space Weather Monitor (`v8.19.0`)
+# Hyper-Context Anchor: Space Weather Monitor (`v8.20.0`)
 
 * **Core Stack, Live APIs & Refresh Cadences:**
   * **Stack & Versioning:** Vite 6 (`^6.4.1`) + Tailwind CSS v4 + Vanilla ES modules + `suncalc` + **ESLint 10** + **Vitest 5** (`jsdom` + `tests/setup.js`); single-source `"version"` in [`../package.json`](../package.json) injected as `__APP_VERSION__` / `__APP_BUILD_DT__` by [`../vite.config.js`](../vite.config.js) (`dist/sw.js` stamped at build time).
@@ -7,8 +7,8 @@
 
 * **UI, Card Deck & Persistence Architecture (`src/`):**
   * **Symmetric MVC & Selective Render:** Models (`src/models/`) own fetching, normalization, and physics; Views (`src/views/`) own DOM/SVG rendering; `src/main.js` + `src/core/store.js` manage dirty-flag selective rendering (`tick(false)` on background fetchers).
-  * **Card Registry & Config (`src/core/card-registry.js`, `src/config/swm-config.js`):** 18 cards across 4 sections (`hero`, `grid`, `astro`, `panorama`), 3 presets (`aurora-chase`, `compact-tactical`, `local-sky`), single-source thresholds (`CONFIG`, `CELESTIAL_CONFIG`, `WEATHER_CONFIG`, `RADAR_CONFIG`, `PWS_CONFIG`), and 38-entry `MODULE_MANIFEST` (including `swm-model-kp.js`, `swm-model-nws.js`, `swm-model-radar.js`, `swm-model-pws.js`, `swm-view-hud.js`, `swm-view-sky-editor.js`, `swm-view-radar.js`, `cme-radar-svg.js`).
-  * **`safeStorage` Keys (`src/utils/storage.js`):** `userLat`, `userLon`, `userLocationName`, `auroraAppTimezone`, `nasa_api_key`, `swm_pws_config_v1`, `swm_night_vision`, `swm_weather_units`, `swm_manual_sky_v1`, `swm_radar_prefs_v1`, `swm_card_layout_v1`, `swm_horizon_profile_v1`, `swm_horizon_photo_v1`, `swm_sky_azimuth`, `swm_sky_constellations`.
+  * **Card Registry & Config (`src/core/card-registry.js`, `src/config/swm-config.js`):** 21 cards across 4 sections (`hero`, `grid`, `astro`, `panorama`), 3 presets (`aurora-chase`, `compact-tactical`, `local-sky`), single-source thresholds (`CONFIG`, `CELESTIAL_CONFIG`, `WEATHER_CONFIG`, `RADAR_CONFIG`, `PWS_CONFIG`), and 40-entry `MODULE_MANIFEST` (including `swm-model-kp.js`, `swm-model-nws.js`, `swm-model-radar.js`, `swm-model-pws.js`, `swm-view-hud.js`, `swm-view-sky-editor.js`, `swm-view-radar.js`, `swm-view-pws.js`, `swm-view-pws-zones.js`, `cme-radar-svg.js`).
+  * **`safeStorage` Keys (`src/utils/storage.js`):** `userLat`, `userLon`, `userLocationName`, `auroraAppTimezone`, `nasa_api_key`, `swm_pws_config_v1`, `swm_pws_labels_v1`, `swm_night_vision`, `swm_weather_units`, `swm_manual_sky_v1`, `swm_radar_prefs_v1`, `swm_card_layout_v1`, `swm_horizon_profile_v1`, `swm_horizon_photo_v1`, `swm_sky_azimuth`, `swm_sky_constellations`.
 
 * **Hard Roadblocks (Zero-Tolerance):**
   1. **Strict CSP & XSS Hygiene:** Never use inline `on*=` handlers; wrap untrusted API strings/URLs with `escapeHtml()` / `safeExternalUrl()` (`src/utils/sanitize.js`); neutralize CSV formula prefixes (`= + - @ \t \r`) in `src/diagnostics/swm-diagnostics.js`.

@@ -203,6 +203,9 @@ export const SWMViewWeather = (() => {
     if (lastRenderData) {
       renderWeatherCard(lastRenderData, lastOptions);
     }
+    if (typeof lastOptions.onUnitsChange === 'function') {
+      lastOptions.onUnitsChange(isMetric);
+    }
   }
 
   function _ensureDelegatedListener(container) {
@@ -353,10 +356,12 @@ export const SWMViewWeather = (() => {
     lastRenderData = weatherData;
     lastOptions = { ...lastOptions, ...options, now: options.now || new Date() };
 
+    isMetric = safeStorage.get('swm_weather_units') !== 'imperial';
     const { isSimulationMode = false, timezone = 'UTC', now = new Date() } = lastOptions;
     const data = weatherData?.currentWeather;
     const rating = weatherData?.rating;
     const observedStation = !isSimulationMode ? weatherData?.observedStation || null : null;
+    const pwsObs = !isSimulationMode ? weatherData?.pwsObservation || null : null;
     const nwsDiscrepancy = weatherData?.nwsDiscrepancy || null;
     const manualReport = !isSimulationMode ? weatherData?.manualReport || null : null;
     const isFallback = !weatherData || weatherData.isStale || !data;
@@ -367,13 +372,30 @@ export const SWMViewWeather = (() => {
       return;
     }
 
-    const tempC = data.temperature_2m;
-    const feelsC = Number.isFinite(data.apparent_temperature) ? data.apparent_temperature : NaN;
-    const windKmh = data.wind_speed_10m;
-    const gustsKmh = Number.isFinite(data.wind_gusts_10m) ? data.wind_gusts_10m : NaN;
-    const compass = _degToCompass(data.wind_direction_10m);
-    const dewC = Number.isFinite(data.dew_point_2m) ? data.dew_point_2m : NaN;
-    const relHum = Number.isFinite(data.relative_humidity_2m) ? Math.round(data.relative_humidity_2m) : null;
+    const tempC = Number.isFinite(pwsObs?.tempC) ? pwsObs.tempC : data.temperature_2m;
+    const feelsC = Number.isFinite(pwsObs?.feelsLikeC)
+      ? pwsObs.feelsLikeC
+      : Number.isFinite(data.apparent_temperature)
+        ? data.apparent_temperature
+        : NaN;
+    const windKmh = Number.isFinite(pwsObs?.windSpeedKmh) ? pwsObs.windSpeedKmh : data.wind_speed_10m;
+    const gustsKmh = Number.isFinite(pwsObs?.windGustKmh)
+      ? pwsObs.windGustKmh
+      : Number.isFinite(data.wind_gusts_10m)
+        ? data.wind_gusts_10m
+        : NaN;
+    const windDirDeg = Number.isFinite(pwsObs?.windDirDeg) ? pwsObs.windDirDeg : data.wind_direction_10m;
+    const compass = _degToCompass(windDirDeg);
+    const dewC = Number.isFinite(pwsObs?.dewPointC)
+      ? pwsObs.dewPointC
+      : Number.isFinite(data.dew_point_2m)
+        ? data.dew_point_2m
+        : NaN;
+    const relHum = Number.isFinite(pwsObs?.humidityPct)
+      ? Math.round(pwsObs.humidityPct)
+      : Number.isFinite(data.relative_humidity_2m)
+        ? Math.round(data.relative_humidity_2m)
+        : null;
 
     const tempF = _celsiusToFahrenheit(tempC);
     const feelsF = _celsiusToFahrenheit(feelsC);
@@ -456,6 +478,19 @@ export const SWMViewWeather = (() => {
       const modelRange = mMin === mMax ? `${mMin}%` : `${mMin}\u2013${mMax}%`;
       skyBadges.push(
         `<span class="px-1.5 py-0.5 rounded border text-[10px] font-mono ${modelCls}" title="${escapeHtml(modelTip)}">${data.models_disagree ? 'Models disagree' : 'Models'}: ${escapeHtml(modelRange)} (${data.model_count})</span>`
+      );
+    }
+    if (pwsObs) {
+      const pwsRainRate = pwsObs.rain?.piezo?.rateMmHr ?? pwsObs.rain?.bucket?.rateMmHr;
+      const pwsAge = Number.isFinite(pwsObs.ageMin) ? `${pwsObs.ageMin}m ago` : 'Live';
+      const pwsBadgeText = pwsObs.isRaining
+        ? `PWS Rain${Number.isFinite(pwsRainRate) && pwsRainRate > 0 ? ` (${pwsRainRate.toFixed(1)} mm/h)` : ''}`
+        : `PWS Live (${pwsAge})`;
+      const pwsCls = pwsObs.isRaining
+        ? 'text-rose-200 border-rose-600/80 bg-rose-950/50'
+        : 'text-emerald-300 border-emerald-700/70 bg-emerald-950/30';
+      skyBadges.push(
+        `<span class="px-1.5 py-0.5 rounded border text-[10px] font-mono ${pwsCls}" title="Surface temperature, wind, humidity, and dew point fused from Backyard PWS">${escapeHtml(pwsBadgeText)}</span>`
       );
     }
     if (!isSimulationMode) {

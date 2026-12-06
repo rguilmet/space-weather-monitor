@@ -4,6 +4,16 @@ All notable changes to **Space Weather Monitor (SWM)** will be documented in thi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.20.0] - 2026-12-06
+
+### Added
+- **Plan 5 Waves B & C — PWS Weather/HUD Fusion & 3 Toggleable PWS Cards (`pws-outdoor`, `pws-aqin`, `pws-zones`):**
+  - Added pure `extractPwsSurfaceObservation()` in [`src/models/swm-model-nws.js`](src/models/swm-model-nws.js) and fused fresh live PWS surface telemetry into [`src/models/swm-model-weather.js`](src/models/swm-model-weather.js), [`src/views/swm-view-weather.js`](src/views/swm-view-weather.js), and [`src/views/swm-view-hud.js`](src/views/swm-view-hud.js) with strict priority **`Manual` > `PWS Rain` > `NWS METAR` > `Open-Meteo`** and TEST/SIM-mode suppression.
+  - Added [`src/views/swm-view-pws.js`](src/views/swm-view-pws.js) delivering **`pws-outdoor`** (`Backyard Weather (PWS)` in `#astro-grid`: WS90 temp/feels/dew + dew/frost risk, wind/gust/compass, barometer + 3h trend, solar/UV, dual WS90 piezo + WH40 bucket rain, WH57 lightning strikes/distance, low-battery/age alerts) and **`pws-aqin`** (`Indoor Air Quality (AQIN)` in `#card-grid`: CO₂ ppm + 24h average, PM2.5/PM10 + AQI, indoor temp/RH comfort), plus bidirectional Metric/Imperial unit sync across Weather and PWS cards.
+  - Added [`src/views/swm-view-pws-zones.js`](src/views/swm-view-pws-zones.js) delivering **`pws-zones`** (`Property & Soil Zones (PWS)` in `#astro-grid`: compact tiles for `8× WH31E`, `6× WH34`, and `1× Soil Probe` with XSS-safe inline **Edit Labels & Visibility** persisted exclusively in `safeStorage` under `swm_pws_labels_v1`).
+  - Registered `pws-aqin`, `pws-outdoor`, and `pws-zones` in [`src/core/card-registry.js`](src/core/card-registry.js) (`21` total cards, included in `local-sky` preset), [`index.html`](index.html), `MODULE_MANIFEST` (`40` entries in [`src/config/swm-config.js`](src/config/swm-config.js)), `public/sw.js` (`swm-v8.20.0`), and wired `SWMViewPws` / `SWMViewPwsZones` into [`src/main.js`](src/main.js).
+  - Updated `tests/phase3-physics-and-cards.test.js` (`10` telemetry grid cards, `7` astro grid cards) and added `tests/plan5-waves-bc-pws-ui.test.js` (`4` unit/DOM suites).
+
 ## [8.19.0] - 2026-12-06
 
 ### Added

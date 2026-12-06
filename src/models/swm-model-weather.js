@@ -3,6 +3,7 @@ import { fetchWithTimeout } from '../utils/network.js';
 import { parseUtcTimestamp } from '../utils/time.js';
 import {
   evaluateNwsDiscrepancy,
+  extractPwsSurfaceObservation,
   fetchNwsObservation,
   normalizeManualSkyReport,
 } from './swm-model-nws.js';
@@ -152,7 +153,7 @@ export function computeClearingSummary(current, next12hClouds = []) {
 }
 
 export function generateChaserRating(current, options = {}) {
-  const { observedStation = null, manualReport = null, now = new Date() } = options || {};
+  const { observedStation = null, manualReport = null, pwsObservation = null, now = new Date() } = options || {};
   const activeManual = normalizeManualSkyReport(manualReport, now);
   if (activeManual) {
     return {
@@ -168,6 +169,7 @@ export function generateChaserRating(current, options = {}) {
 
   const clouds = current.cloud_cover !== null && current.cloud_cover !== undefined ? current.cloud_cover : 100;
   const wind = current.wind_speed_10m !== null && current.wind_speed_10m !== undefined ? current.wind_speed_10m : 0;
+  const effectiveWind = Number.isFinite(pwsObservation?.windSpeedKmh) ? pwsObservation.windSpeedKmh : wind;
 
   const thresholds = WEATHER_CONFIG.THRESHOLDS;
   const status = { status: 'green', description: 'Optimal Sky: Clear & Calm.' };
@@ -206,6 +208,14 @@ export function generateChaserRating(current, options = {}) {
     status.description = `Uncertain Sky: forecast models disagree (${Math.round(current.cloud_cover_min)}–${Math.round(current.cloud_cover_max)}% cloud).`;
   }
 
+  if (pwsObservation?.isRaining && status.status !== 'red') {
+    const rateMm = pwsObservation.rain?.piezo?.rateMmHr ?? pwsObservation.rain?.bucket?.rateMmHr;
+    const rateSuffix = Number.isFinite(rateMm) && rateMm > 0 ? ` (${rateMm.toFixed(1)} mm/h)` : '';
+    status.status = 'red';
+    status.description = `Obscured (Backyard PWS): Active rain detected${rateSuffix}.`;
+    status.source = 'pws';
+  }
+
   const maxObsDist = WEATHER_CONFIG.NWS_OVERRIDE_MAX_DIST_KM ?? 100;
   if (
     observedStation &&
@@ -223,9 +233,9 @@ export function generateChaserRating(current, options = {}) {
     }
   }
 
-  if (wind >= thresholds.WIND_CHILL_KPH && status.status !== 'red') {
+  if (effectiveWind >= thresholds.WIND_CHILL_KPH && status.status !== 'red') {
     status.status = 'orange';
-    status.description = `Cold Comfort Risk: High Wind (${wind.toFixed(0)} km/h).`;
+    status.description = `Cold Comfort Risk: High Wind (${effectiveWind.toFixed(0)} km/h).`;
   }
 
   return status;
@@ -512,20 +522,23 @@ export const SWMWeatherModel = (() => {
     setManualReport,
     hydrateManualReport,
     clearStationCache,
-    getState: (now = new Date()) => {
+    getState: (now = new Date(), pwsState = null) => {
       const activeObs = _liveObservedStation(now);
       const activeManual = normalizeManualSkyReport(state.manualReport, now);
       if (!activeManual && state.manualReport) {
         state.manualReport = null;
       }
+      const pwsObservation = extractPwsSurfaceObservation(pwsState);
       return {
         ...state,
         observedStation: activeObs,
         manualReport: activeManual,
+        pwsObservation,
         nwsDiscrepancy: evaluateNwsDiscrepancy(state.currentWeather, activeObs),
         rating: generateChaserRating(state.currentWeather, {
           observedStation: activeObs,
           manualReport: activeManual,
+          pwsObservation,
           now,
         }),
         clearing: computeClearingSummary(state.currentWeather, state.next12hClouds),

@@ -31,11 +31,14 @@ export const DEFAULT_CARDS = [
   { id: 'solar-cycle', title: 'Solar Cycle (X-Ray / SSN / F10.7)', category: 'space-weather', section: 'grid', defaultEnabled: true },
   { id: 'aurora-power', title: 'Hemispheric Power (HPI) & OVATION', category: 'space-weather', section: 'grid', defaultEnabled: true },
   { id: 'l1-transit', title: 'L1 to Earth Transit', category: 'space-weather', section: 'grid', defaultEnabled: true },
+  { id: 'pws-aqin', title: 'Indoor Air Quality (AQIN)', category: 'local-weather', section: 'grid', defaultEnabled: true },
   { id: 'sun', title: 'Sun Data (Twilight & Daylight)', category: 'astro', section: 'astro', defaultEnabled: true },
   { id: 'moon', title: 'Moon Data (Phase & Interference)', category: 'astro', section: 'astro', defaultEnabled: true },
   { id: 'local-weather', title: 'Viewing Conditions (Local Sky)', category: 'local-weather', section: 'astro', defaultEnabled: true },
   { id: 'radar-sat', title: 'Weather Radar & GOES Satellite', category: 'local-weather', section: 'astro', defaultEnabled: true },
   { id: 'sky-watch', title: 'Sky Watch (Meteor Showers & Dark Windows)', category: 'astro', section: 'astro', defaultEnabled: true },
+  { id: 'pws-outdoor', title: 'Backyard Weather (PWS)', category: 'local-weather', section: 'astro', defaultEnabled: true },
+  { id: 'pws-zones', title: 'Property & Soil Zones (PWS)', category: 'local-weather', section: 'astro', defaultEnabled: true },
   { id: 'sky-panorama', title: 'Sky Panorama (Planets, Stars & Horizon)', category: 'astro', section: 'panorama', defaultEnabled: true },
 ];
 
@@ -56,7 +59,7 @@ export const LAYOUT_PRESETS = {
   'local-sky': {
     id: 'local-sky',
     label: 'Local Sky & PWS Foundation',
-    enabled: ['tactical-hud', 'kp', 'solar-cycle', 'aurora-power', 'sun', 'moon', 'local-weather', 'radar-sat', 'sky-watch', 'sky-panorama'],
+    enabled: ['tactical-hud', 'kp', 'solar-cycle', 'aurora-power', 'pws-aqin', 'sun', 'moon', 'local-weather', 'radar-sat', 'sky-watch', 'pws-outdoor', 'pws-zones', 'sky-panorama'],
   },
 };
 

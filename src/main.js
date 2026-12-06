@@ -24,6 +24,8 @@ import { SWMViewAstro } from './views/swm-view-astro.js';
 import { SWMViewAstroEvents } from './views/swm-view-astro-events.js';
 import { SWMViewAurora } from './views/swm-view-aurora.js';
 import { SWMViewChrome } from './views/swm-view-chrome.js';
+import { SWMViewPws } from './views/swm-view-pws.js';
+import { SWMViewPwsZones } from './views/swm-view-pws-zones.js';
 import { SWMViewRadar } from './views/swm-view-radar.js';
 import { SWMViewScope } from './views/swm-view-scope.js';
 import { SWMViewSky } from './views/swm-view-sky.js';
@@ -56,7 +58,13 @@ function handleReportLocalSky(presetId) {
 let weatherRolloverTimer = null;
 let triggerWeatherRefresh = null;
 let triggerRadarRefresh = null;
+let triggerPwsRefresh = null;
 let lastRenderMinute = -1;
+
+function handleSyncUnits() {
+  store.markDirty('weather', 'pws');
+  tick(false);
+}
 
 function clearFetchIntervals() {
   for (const id of fetchIntervals) clearInterval(id);
@@ -116,12 +124,14 @@ function tick(forceFull = false) {
   const currentMinute = Math.floor(now.getTime() / 60000);
   if (currentMinute !== lastRenderMinute) {
     lastRenderMinute = currentMinute;
-    store.markDirty('astro', 'scope', 'telemetry', 'weather', 'radar');
+    store.markDirty('astro', 'scope', 'telemetry', 'weather', 'radar', 'pws');
   }
 
   const cmeState = CMEModel.getState();
   cmeState.overrideTime = now;
   const strategicCme = isSim ? null : CMEModel.getStrategicHudCme(now);
+  const pwsState = SWMPwsModel.getState(now);
+  const fusedWeatherState = SWMWeatherModel.getState(now, isSim ? null : pwsState);
 
   // Lightweight 1 Hz updates (no full-DOM card teardown)
   SWMViewChrome.updateClock(now, store.state.timezone);
@@ -147,7 +157,7 @@ function tick(forceFull = false) {
       isSim,
       tz,
       now,
-      SWMWeatherModel.getState(),
+      fusedWeatherState,
       SWMAuroraModel.getState(),
       strategicCme
     );
@@ -221,13 +231,27 @@ function tick(forceFull = false) {
     CMEView.render(cmeState, viewData);
   }
   if (forceFull || store.consumeDirty('weather')) {
-    SWMViewWeather.renderWeatherCard(SWMWeatherModel.getState(), {
+    SWMViewWeather.renderWeatherCard(fusedWeatherState, {
       isSimulationMode: isSim,
       timezone: tz,
       now,
       onRefresh: triggerWeatherRefresh,
       onReportSky: handleReportLocalSky,
+      onUnitsChange: handleSyncUnits,
     });
+  }
+  if (forceFull || store.consumeDirty('pws')) {
+    const pwsOpts = {
+      isSimulationMode: isSim,
+      timezone: tz,
+      now,
+      onRefresh: triggerPwsRefresh,
+      onOpenSettings: () => settingsController.openSettings('pws'),
+      onUnitsChange: handleSyncUnits,
+    };
+    SWMViewPws.renderPwsOutdoorCard(pwsState, pwsOpts);
+    SWMViewPws.renderPwsAqinCard(pwsState, pwsOpts);
+    SWMViewPwsZones.renderPwsZonesCard(pwsState, pwsOpts);
   }
   if (forceFull || store.consumeDirty('radar')) {
     SWMViewRadar.renderRadarCard(SWMRadarModel.getState(), {
@@ -323,6 +347,8 @@ function startFetchers(options = {}) {
     if (!isPwsConfigured(SWMPwsModel.getConfig())) {
       const el = document.getElementById('ts-pws');
       if (el) el.textContent = 'Not Configured';
+      store.markDirty('pws', 'weather', 'telemetry');
+      tick(false);
       return Promise.resolve();
     }
     return SWMPwsModel.updateData().then((ok) => {
@@ -334,6 +360,7 @@ function startFetchers(options = {}) {
 
   triggerWeatherRefresh = runWeather;
   triggerRadarRefresh = runRadar;
+  triggerPwsRefresh = runPws;
 
   function scheduleWeatherRollover() {
     if (weatherRolloverTimer) clearTimeout(weatherRolloverTimer);

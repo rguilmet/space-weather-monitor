@@ -2,8 +2,8 @@
  * Central configuration, endpoints, visual vocabulary, and physics profiles.
  */
 
-export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'v8.19.0';
-export const APP_BUILD_DT = typeof __APP_BUILD_DT__ !== 'undefined' ? __APP_BUILD_DT__ : '2026-12-06T09:45:00-05:00';
+export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'v8.20.0';
+export const APP_BUILD_DT = typeof __APP_BUILD_DT__ !== 'undefined' ? __APP_BUILD_DT__ : '2026-12-06T11:30:00-05:00';
 
 export const MODULE_MANIFEST = [
   { key: 'swm-config', file: 'src/config/swm-config.js', version: APP_VERSION },
@@ -38,6 +38,8 @@ export const MODULE_MANIFEST = [
   { key: 'sky-editor-view', file: 'src/views/swm-view-sky-editor.js', version: APP_VERSION },
   { key: 'swm-weather', file: 'src/views/swm-view-weather.js', version: APP_VERSION },
   { key: 'radar-view', file: 'src/views/swm-view-radar.js', version: APP_VERSION },
+  { key: 'pws-view', file: 'src/views/swm-view-pws.js', version: APP_VERSION },
+  { key: 'pws-zones-view', file: 'src/views/swm-view-pws-zones.js', version: APP_VERSION },
   { key: 'swm-scope', file: 'src/views/swm-view-scope.js', version: APP_VERSION },
   { key: 'cme-view', file: 'src/views/cme-view.js', version: APP_VERSION },
   { key: 'cme-radar-svg', file: 'src/views/cme-radar-svg.js', version: APP_VERSION },
