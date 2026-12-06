@@ -31,15 +31,17 @@
 
 ## 3. Immediate Next Priorities
 
-1. **Plan 5 Wave A — Ecowitt PWS Integration (`plans/plan_5_ecowitt_pws_integration.md`):**
-   - Confirm the user's pre-Wave-A hardware/preference questions (Ecowitt gateway + sensor array e.g., GW1100/GW2000 + WS69/WS90 + optional WH57, Direct Cloud v3 vs custom relay, Viewing Conditions fusion only vs dedicated `card-pws`).
-   - Empirically verified in planning that `https://api.ecowitt.net/api/v3/device/real_time` reflects `Access-Control-Allow-Origin: https://rguilmet.github.io`, enabling zero-backend Cloud v3 browser polling.
-2. **Deferred Mobile Live Validation:** Whenever ready on a phone, test GitHub Pages responsive layout, NWS/METAR ground truth, 2h manual sky overrides, and Auto Day/Night panorama lighting.
+1. **Plan 6 Wave A (Active Next) — Weather Radar & GOES Satellite (`plans/plan_6_weather_radar_and_satellite.md`):**
+   - Awaiting user confirmation on `card-radar-sat` desktop width: **Option 1 (Recommended): Half-Width (`astro` 2-per-row) + `Expand ⤢` (`lg:col-span-2`) toggle** vs **Option 2: Always Full-Width (`panorama` banner)**.
+   - Keyless CORS-verified sources ready (`CartoDB Dark Matter`, `RainViewer`, `IEM NEXRAD + GOES-East/West IR`, `NOAA STAR GOES-19/18`).
+2. **Plan 5 Wave A (Queued After Plan 6) — Ecowitt PWS Integration (`plans/plan_5_ecowitt_pws_integration.md`):**
+   - Architecture approved for **HP2560 + WS90 + WH40 + WH57 + AQIN + 8× WH31E + 6× WH34 + 1× Soil Probe**, **Option A (Direct Cloud v3, default) + Option B (Custom HTTPS Relay)**, and 3 toggleable cards (`card-pws-outdoor`, `card-pws-aqin`, `card-pws-zones`).
+3. **Deferred Mobile Live Validation:** Whenever ready on a phone, test GitHub Pages responsive layout, NWS/METAR ground truth, 2h manual sky overrides, and Auto Day/Night panorama lighting.
 
 ---
 
 ## 4. Authoritative Reference Links
 
 * **Overview & Charter:** [`../README.md`](../README.md) | [`../AGENTS.md`](../AGENTS.md) | [`../CHANGELOG.md`](../CHANGELOG.md) | [`../CONTRIBUTING.md`](../CONTRIBUTING.md)
-* **Roadmaps & CDR Audits:** [`../plans/README.md`](../plans/README.md) | [`../plans/plan_5_ecowitt_pws_integration.md`](../plans/plan_5_ecowitt_pws_integration.md) | [`../plans/archive/README.md`](../plans/archive/README.md) | [`../doc/critical_design_review_v2.md`](../doc/critical_design_review_v2.md) | [`../doc/critical_design_review.md`](../doc/critical_design_review.md)
+* **Roadmaps & CDR Audits:** [`../plans/README.md`](../plans/README.md) | [`../plans/plan_6_weather_radar_and_satellite.md`](../plans/plan_6_weather_radar_and_satellite.md) | [`../plans/plan_5_ecowitt_pws_integration.md`](../plans/plan_5_ecowitt_pws_integration.md) | [`../plans/archive/README.md`](../plans/archive/README.md) | [`../doc/critical_design_review_v2.md`](../doc/critical_design_review_v2.md) | [`../doc/critical_design_review.md`](../doc/critical_design_review.md)
 * **Anchor, Archive & Skills:** [`hyper-context-anchor.md`](hyper-context-anchor.md) | [`archive/README.md`](archive/README.md) | [`skills/swm-release-verify/SKILL.md`](skills/swm-release-verify/SKILL.md) | [`skills/swm-horizon-panorama/SKILL.md`](skills/swm-horizon-panorama/SKILL.md) | [`skills/swm-api-diagnostics/SKILL.md`](skills/swm-api-diagnostics/SKILL.md)

@@ -20,6 +20,7 @@ MD_FILES = [
     "doc/critical_design_review_v2.md",
     "plans/README.md",
     "plans/plan_5_ecowitt_pws_integration.md",
+    "plans/plan_6_weather_radar_and_satellite.md",
     "plans/archive/README.md",
     "plans/archive/plan_1_swm_hardening_and_modernization.md",
     "plans/archive/plan_2_card_ux_and_observatory_polish.md",
