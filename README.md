@@ -28,7 +28,7 @@ Modernized on **Symmetric MVC** with a reconfigurable **21-card** workspace (3 l
 
 ## **📚 Documentation**
 
-* [**User Guide & Aurora Science Primer**](doc/USER_GUIDE.md) — Plain-English guide to how the solar wind creates the aurora, a 60-second "Should I Go Outside Tonight?" checklist, and a card-by-card walkthrough of every instrument.
+* [**User Guide & Aurora Science Primer**](doc/USER_GUIDE.md) ([**PDF**](doc/USER_GUIDE.pdf)) — Plain-English guide to how the solar wind creates the aurora, a 60-second "Should I Go Outside Tonight?" checklist, and a card-by-card walkthrough of every instrument.
 * [**Historical Archive**](doc/archive/README.md) — Superseded `v7` Flight Manual (`FLIGHT MANUAL [v2].pdf`), early development reports, and December 2025 collaboration prompts. *(This `README.md` and [`CHANGELOG.md`](CHANGELOG.md) now serve as the up-to-date `v8` guide.)*
 * [**Critical Design Review (v2.0.0)**](doc/critical_design_review_v2.md) — Updated engineering audit of `v8.12.0` (`main @ 334af47`), CDR `v1.0.0` closure verification, and Plan 4 closure (`8/8` findings resolved at `v8.17.0`).
 * [**Critical Design Review (v1.0.0)**](doc/critical_design_review.md) — Historical baseline audit of `v7.11.0` and modernization roadmap.

@@ -26,7 +26,7 @@ This file defines the repository-native engineering, security, and AI collaborat
   * `.agents/` (`hyper-context-anchor.md`, `session_handoff.md`, `archive/`, `skills/`)
   * `tests/` (Vitest suites + offline fixtures in `tests/fixtures/`), `scripts/` (`verify.mjs`, `check_secrets.py`, `verify_docs.py`, `build_horizon_panorama.py`)
   * `images/v8/` (current README screenshots), `images/v7/` (archived prior set), `images/panorama/` (private, gitignored)
-* **Skip Reading (unless explicitly needed):** Do not read `package-lock.json` (~95 KB), generated `dist/`, `doc/archive/`, or binary PDFs in `doc/archive/v7/`.
+* **Skip Reading (unless explicitly needed):** Do not read `package-lock.json` (~95 KB), generated `dist/`, `doc/archive/`, or binary PDFs (`doc/USER_GUIDE.pdf`, `doc/archive/v7/`).
 * **Surgical Inspection:** Search for symbols first (`Select-String` / `rg -n`), then read only targeted line ranges (`StartLine`–`EndLine`).
 
 ---
