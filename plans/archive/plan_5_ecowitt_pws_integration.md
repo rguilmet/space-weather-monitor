@@ -1,9 +1,9 @@
 # Plan 5: Personal Weather Station (Ecowitt PWS) Integration
 
-**Status:** Complete (`v8.20.6`)  
+**Status:** Complete & Archived (`v8.20.6`)  
 **Delivered Releases:** `v8.19.0` (Wave A) → `v8.20.0` (Waves B & C) → `v8.20.2`–`v8.20.3` (AQIN moved into the 1/2-width weather grid, full 6-block WH46 AQI combo, default card order) → `v8.20.4`–`v8.20.6` (**Property Sensors** rename, per-sensor and device battery/power telemetry, WH34 `temperature_sensor_ch*` battery key)  
-**Parent Index:** [`README.md`](README.md) | **Preceding Active Plan:** [`plan_6_weather_radar_and_satellite.md`](plan_6_weather_radar_and_satellite.md)  
-**Architectural Guardrails:** [`../AGENTS.md`](../AGENTS.md) | [`../.agents/hyper-context-anchor.md`](../.agents/hyper-context-anchor.md)
+**Parent Index:** [`../README.md`](../README.md) | **Archive Index:** [`README.md`](README.md) | **Preceding Plan:** [`plan_6_weather_radar_and_satellite.md`](plan_6_weather_radar_and_satellite.md)  
+**Architectural Guardrails:** [`../../AGENTS.md`](../../AGENTS.md) | [`../../.agents/hyper-context-anchor.md`](../../.agents/hyper-context-anchor.md)
 
 ---
 

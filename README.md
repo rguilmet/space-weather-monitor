@@ -28,10 +28,10 @@ Modernized on **Symmetric MVC** with a reconfigurable **21-card** workspace (3 l
 
 ## **📚 Documentation**
 
-* [**Flight Manual (v2)**](doc/FLIGHT%20MANUAL%20%5Bv2%5D.pdf) — Detailed user guide, science primers, and troubleshooting tips. *(Written before the v8.18+ Weather Radar and PWS cards; see this README, [`CHANGELOG.md`](CHANGELOG.md), and the plans below for those features.)*
+* [**Historical Archive**](doc/archive/README.md) — Superseded `v7` Flight Manual (`FLIGHT MANUAL [v2].pdf`), early development reports, and December 2025 collaboration prompts. *(This `README.md` and [`CHANGELOG.md`](CHANGELOG.md) now serve as the up-to-date `v8` guide.)*
 * [**Critical Design Review (v2.0.0)**](doc/critical_design_review_v2.md) — Updated engineering audit of `v8.12.0` (`main @ 334af47`), CDR `v1.0.0` closure verification, and Plan 4 closure (`8/8` findings resolved at `v8.17.0`).
 * [**Critical Design Review (v1.0.0)**](doc/critical_design_review.md) — Historical baseline audit of `v7.11.0` and modernization roadmap.
-* [**Engineering Plans**](plans/README.md) — [**Plan 5**](plans/plan_5_ecowitt_pws_integration.md) (Ecowitt PWS integration) and [**Plan 6**](plans/plan_6_weather_radar_and_satellite.md) (Weather Radar & GOES Satellite, Wave A) are complete; archived [**Plans 1–4**](plans/archive/README.md) cover `v8.0.0`–`v8.16.0`.
+* [**Engineering Plans**](plans/README.md) — Completed **Plans 1–6** (`v8.0.0`–`v8.20.6`, including [**Plan 5**](plans/archive/plan_5_ecowitt_pws_integration.md) Ecowitt PWS and [**Plan 6**](plans/archive/plan_6_weather_radar_and_satellite.md) Weather Radar & GOES Satellite) are archived under [`plans/archive/`](plans/archive/README.md).
 * [**Engineering Charter**](AGENTS.md) & [**Changelog**](CHANGELOG.md) — Repository architecture rules, tiered docs discipline, and SemVer release history.
 * [**Screenshots**](#screenshots-v8) — Current `v8` captures live in `images/v8/`; the previous `v7` set is preserved in `images/v7/`.
 
@@ -94,12 +94,12 @@ Modernized on **Symmetric MVC** with a reconfigurable **21-card** workspace (3 l
   * [**Ecowitt Cloud API v3**](https://api.ecowitt.net/)**:** *(Optional, user-supplied keys)* personal weather station telemetry — WS90, WH40, WH57, AQIN, WH31E, WH34, and soil probes.
   * [**SunCalc**](https://github.com/mourner/suncalc)**:** Celestial twilight, solar/lunar arcs, and illumination calculations.
 
-## **🔮 Roadmap (Plans 5 & 6 Complete)**
+## **🔮 Roadmap (Plans 1–6 Complete & Archived)**
 
-Active roadmaps live in [`plans/`](plans/README.md): [`plan_5_ecowitt_pws_integration.md`](plans/plan_5_ecowitt_pws_integration.md) (complete through `v8.20.6`) and [`plan_6_weather_radar_and_satellite.md`](plans/plan_6_weather_radar_and_satellite.md) (`Wave A` complete at `v8.18.2`), while completed Plans 1–4 are archived under [`plans/archive/`](plans/archive/README.md):
+Completed roadmaps (**Plans 1–6**, `v8.0.0`–`v8.20.6`) are archived under [`plans/archive/`](plans/archive/README.md) and indexed in [`plans/README.md`](plans/README.md):
 
-* **Completed Foundations (`v8.0.0`–`v8.20.6`):** Vite/Tailwind modularization, 21-card Card Registry, HPI & OVATION oval, Sky Watch events, Sky Panorama + Auto Day/Night photo lighting & horizon CLI, 4-model 15-minute weather consensus, LIVE CME prioritization, CDR `v2.0.0` `8/8` remediation, ESLint 10 + Vitest 5 (`0` `npm audit` vulns), **Weather Radar & GOES Satellite** card, fixed-scale Az/El Sun & Moon arcs, and the full **Ecowitt HP2560 PWS integration** (Option A/B Settings tab, Viewing Conditions/HUD fusion, Backyard Weather, Property Sensors, and Indoor Air Quality cards, per-device battery telemetry).
-* **Optional Next ([Plan 6 Wave B](plans/plan_6_weather_radar_and_satellite.md)):** Animated multi-frame GOES IR loops and METAR station pins on the radar map.
+* **Completed Foundations (`v8.0.0`–`v8.20.6`):** Vite/Tailwind modularization, 21-card Card Registry, HPI & OVATION oval, Sky Watch events, Sky Panorama + Auto Day/Night photo lighting & horizon CLI, 4-model 15-minute weather consensus, LIVE CME prioritization, CDR `v2.0.0` `8/8` remediation, ESLint 10 + Vitest 5 (`0` `npm audit` vulns), **Weather Radar & GOES Satellite** card ([Plan 6](plans/archive/plan_6_weather_radar_and_satellite.md)), fixed-scale Az/El Sun & Moon arcs, and the full **Ecowitt HP2560 PWS integration** ([Plan 5](plans/archive/plan_5_ecowitt_pws_integration.md): Option A/B Settings tab, Viewing Conditions/HUD fusion, Backyard Weather, Property Sensors, Indoor Air Quality cards, and per-device battery telemetry).
+* **Optional Next ([Plan 6 Wave B](plans/archive/plan_6_weather_radar_and_satellite.md)):** Animated multi-frame GOES IR loops and METAR station pins on the radar map.
 * **Deferred:** Live validation of the responsive layout on a physical phone / GitHub Pages.
 
 ## **🤝 Development Workflow & AI Collaboration**

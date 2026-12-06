@@ -7,7 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Documentation
-- **README, plans & contributor docs refreshed for `v8.20.6`:** rewrote [`README.md`](README.md) (21-card workspace, Weather Radar/GOES, Sun & Moon Az/El arcs, optional Ecowitt PWS, updated Settings tabs, data sources, credits, and roadmap) and replaced the `v7` screenshot gallery with the new `images/v8/` set (previous captures preserved in `images/v7/`). Updated [`plans/plan_5_ecowitt_pws_integration.md`](plans/plan_5_ecowitt_pws_integration.md) (real card IDs, Property Sensors rename, device battery model, `v8.20.2`–`v8.20.6` refinements), [`plans/plan_6_weather_radar_and_satellite.md`](plans/plan_6_weather_radar_and_satellite.md), [`plans/README.md`](plans/README.md), [`AGENTS.md`](AGENTS.md) and [`CONTRIBUTING.md`](CONTRIBUTING.md) (`npm run verify`, screenshot privacy rule), and the `.agents/` handoff/anchor.
+- **README, plans & contributor docs refreshed for `v8.20.6`:** rewrote [`README.md`](README.md) (21-card workspace, Weather Radar/GOES, Sun & Moon Az/El arcs, optional Ecowitt PWS, updated Settings tabs, data sources, credits, and roadmap) and replaced the `v7` screenshot gallery with the new `images/v8/` set (previous captures preserved in `images/v7/`). Updated [`plans/archive/plan_5_ecowitt_pws_integration.md`](plans/archive/plan_5_ecowitt_pws_integration.md) (real card IDs, Property Sensors rename, device battery model, `v8.20.2`–`v8.20.6` refinements), [`plans/archive/plan_6_weather_radar_and_satellite.md`](plans/archive/plan_6_weather_radar_and_satellite.md), [`plans/README.md`](plans/README.md), [`AGENTS.md`](AGENTS.md) and [`CONTRIBUTING.md`](CONTRIBUTING.md) (`npm run verify`, screenshot privacy rule), and the `.agents/` handoff/anchor.
+- **Completed plans & `v7` PDFs archived (`plans/archive/`, `doc/archive/v7/`):** moved completed Plans 5 & 6 into [`plans/archive/`](plans/archive/README.md), archived all 7 superseded `v7`-era PDFs (including `FLIGHT MANUAL [v2].pdf`, now replaced by the updated [`README.md`](README.md)) into `doc/archive/v7/` with [`doc/archive/README.md`](doc/archive/README.md), and updated cross-references and `scripts/verify_docs.py`.
 
 ## [8.20.6] - 2026-12-06
 
@@ -104,7 +105,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - Extracted CME SVG radar drawing primitives into [`src/views/cme-radar-svg.js`](src/views/cme-radar-svg.js) from [`src/views/cme-view.js`](src/views/cme-view.js).
   - Extracted Kp payload/3-day forecast parsing, gap backfill, and nightly peak helpers into [`src/models/swm-model-kp.js`](src/models/swm-model-kp.js) with full re-exports on [`src/models/swm-model.js`](src/models/swm-model.js).
   - Registered all three modules in `MODULE_MANIFEST` (`35` entries) and added regression coverage in `tests/v8-17-maintenance.test.js`.
-- **Plan 5 & Archive Lifecycle ([`plans/plan_5_ecowitt_pws_integration.md`](plans/plan_5_ecowitt_pws_integration.md)):**
+- **Plan 5 & Archive Lifecycle ([`plans/archive/plan_5_ecowitt_pws_integration.md`](plans/archive/plan_5_ecowitt_pws_integration.md)):**
   - Authored Plan 5 for personal **Ecowitt PWS** integration (CORS-verified Cloud API v3 primary transport + optional relay/LAN proxy, Local Sky & HUD surface fusion, optional `card-pws` telemetry card, and SW/CSP/secrets hardening).
   - Archived completed Plans 1–4 into [`plans/archive/`](plans/archive/README.md) and updated all repo-wide Markdown links and `scripts/verify_docs.py` (`v1.2.0`).
 

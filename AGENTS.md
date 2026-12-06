@@ -2,7 +2,7 @@
 
 This file defines the repository-native engineering, security, and AI collaboration standards for **Space Weather Monitor (SWM)**, incorporating lessons from `RTK-Rover`, `Magnetic_Field_Scanner`, and `Field_Instrument_Core`.
 
-*(Historical note: [doc/archive/protocol/](doc/archive/protocol/) and [doc/archive/examples/](doc/archive/examples/) preserve the original December 2025 "Golden Session" web-chat workflow as an archive and are superseded by this document and `plans/`.)*
+*(Historical note: [doc/archive/v7/](doc/archive/v7/), [doc/archive/protocol/](doc/archive/protocol/), and [doc/archive/examples/](doc/archive/examples/) preserve the superseded `v7` PDFs and December 2025 "Golden Session" web-chat workflow as an archive and are replaced by this document, [`README.md`](README.md), and `plans/`.)*
 
 ---
 
@@ -26,7 +26,7 @@ This file defines the repository-native engineering, security, and AI collaborat
   * `.agents/` (`hyper-context-anchor.md`, `session_handoff.md`, `archive/`, `skills/`)
   * `tests/` (Vitest suites + offline fixtures in `tests/fixtures/`), `scripts/` (`verify.mjs`, `check_secrets.py`, `verify_docs.py`, `build_horizon_panorama.py`)
   * `images/v8/` (current README screenshots), `images/v7/` (archived prior set), `images/panorama/` (private, gitignored)
-* **Skip Reading (unless explicitly needed):** Do not read `package-lock.json` (~95 KB), generated `dist/`, `doc/archive/`, or binary PDFs in `doc/*.pdf` (~1.1 MB).
+* **Skip Reading (unless explicitly needed):** Do not read `package-lock.json` (~95 KB), generated `dist/`, `doc/archive/`, or binary PDFs in `doc/archive/v7/`.
 * **Surgical Inspection:** Search for symbols first (`Select-String` / `rg -n`), then read only targeted line ranges (`StartLine`–`EndLine`).
 
 ---

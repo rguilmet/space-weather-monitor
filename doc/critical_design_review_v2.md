@@ -137,7 +137,7 @@ Live API verification against Open-Meteo `/v1/forecast` on December 5, 2026 conf
 ## 9. Suggested Next Roadmap (`Plan 4` Candidates)
 
 > [!NOTE]
-> **Update (`v8.17.0`):** **Plan 4 is Complete & Archived** in [`../plans/archive/plan_4_cdr_v2_remediation.md`](../plans/archive/plan_4_cdr_v2_remediation.md) (`Waves A–D`, `v8.13.0`–`v8.16.0`), and the final minor finding `F-8` closed in `v8.17.0` (`8/8` findings resolved). Active future work is scoped in [`../plans/plan_5_ecowitt_pws_integration.md`](../plans/plan_5_ecowitt_pws_integration.md).
+> **Update (`v8.20.6`):** **Plans 4–6 are Complete & Archived** under [`../plans/archive/`](../plans/archive/README.md) (Plan 4 closed `8/8` CDR `v2.0.0` findings at `v8.17.0`; Plan 5 delivered full Ecowitt PWS integration through `v8.20.6`; Plan 6 Wave A delivered the Weather Radar & GOES Satellite card at `v8.18.2`).
 
 1. **Wave A — Quick Accuracy, Nowcast & Perf Fix (`v8.13.0` — Complete):**
    - Switch `SWMWeatherModel` nowcast extraction to Open-Meteo `minutely_15=` multi-model consensus (`forecast_minutely_15=2`) so 4-model cloud cover steps every 15 minutes in sync with the egg timer (`F-3`).
@@ -156,5 +156,6 @@ Live API verification against Open-Meteo `/v1/forecast` on December 5, 2026 conf
 - [`../plans/plan_2_card_ux_and_observatory_polish.md`](../plans/archive/plan_2_card_ux_and_observatory_polish.md) — Card UX & Observatory Polish (`v8.5.0`–`v8.7.0`, Archived)
 - [`../plans/plan_3_cme_list_and_flight_deck_polish.md`](../plans/archive/plan_3_cme_list_and_flight_deck_polish.md) — LIVE CME List & Flight Deck Polish (`v8.10.0`, Archived)
 - [`../plans/plan_4_cdr_v2_remediation.md`](../plans/archive/plan_4_cdr_v2_remediation.md) — CDR `v2.0.0` Remediation (`v8.13.0`–`v8.16.0`, Archived)
-- [`../plans/plan_5_ecowitt_pws_integration.md`](../plans/plan_5_ecowitt_pws_integration.md) — Active Plan 5: Ecowitt PWS Integration
+- [`../plans/archive/plan_5_ecowitt_pws_integration.md`](../plans/archive/plan_5_ecowitt_pws_integration.md) — Ecowitt PWS Integration (`v8.19.0`–`v8.20.6`, Archived)
+- [`../plans/archive/plan_6_weather_radar_and_satellite.md`](../plans/archive/plan_6_weather_radar_and_satellite.md) — Weather Radar & GOES Satellite (`v8.18.2`, Archived)
 - [`../README.md`](../README.md) — Project Overview

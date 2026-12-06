@@ -1,7 +1,7 @@
 # Session Handoff & Context Baseline
 
 **Last Updated:** December 6, 2026  
-**Release Baseline:** `SWM v8.20.6` (annotated SemVer tags `v8.1.0`–`v8.20.6`; Plan 5 Waves A–C **Complete** & Plan 6 Wave A **Complete**; `8/8` CDR `v2.0.0` findings closed; `0` `npm audit` vulnerabilities; `17` test files / `116` tests passing, ESLint 10 `0` errors/`0` warnings, Vite 6.4+ production build clean, zero secrets, all relative Markdown links verified)  
+**Release Baseline:** `SWM v8.20.6` (annotated SemVer tags `v8.1.0`–`v8.20.6`; Plans 5 & 6 **Complete & Archived**; `8/8` CDR `v2.0.0` findings closed; `0` `npm audit` vulnerabilities; `17` test files / `116` tests passing, ESLint 10 `0` errors/`0` warnings, Vite 6.4+ production build clean, zero secrets, all relative Markdown links verified)  
 **Scripts & Tooling:** `scripts/verify.mjs` (`DEP0190` fixed), `scripts/check_secrets.py v1.1.0`, `scripts/verify_docs.py v1.2.0`, `scripts/build_horizon_panorama.py v1.0.0`  
 **Shell / Runtime:** Windows PowerShell 5.1 (use `;`, never `&&`/`||`), Node.js v26 LTS (prepend `C:\Program Files\nodejs;` to `$env:Path`), Python 3  
 **Tracking Policy:** Option A — sanitized `.agents/` tracked in Git and gated by `scripts/check_secrets.py` (zero local user paths, API keys, or personal coordinates)
@@ -31,7 +31,7 @@
 
 ## 3. Immediate Next Priorities
 
-1. **Documentation & Screenshot Refresh (post-`v8.20.6`):** README/plans/AGENTS/CONTRIBUTING reviewed for stale facts and the `v7` screenshots replaced with the `images/v8/` set (including the PWS settings capture with the console MAC blurred).
+1. **Documentation, Screenshots & Archive Cleanup (post-`v8.20.6` — Complete):** `README.md`, `plans/`, `AGENTS.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, and `.agents/` synced for `v8.20.6`, `v8` screenshots added under `images/v8/` (old captures in `images/v7/`), completed Plans 5 & 6 moved to `plans/archive/`, and 7 superseded `v7` PDFs (including `FLIGHT MANUAL [v2].pdf`) archived to `doc/archive/v7/`.
 2. **Live User Validation (`v8.20.x`):** Reload the live dashboard and confirm **Backyard Weather (`pws-outdoor`)**, **Property Sensors (`pws-zones`)**, **Indoor Air Quality (`pws-aqin`)**, *Viewing Conditions* fusion, and the Sun/Moon Az/El grid + seasonal arcs match the HP2560 console.
 3. **Plan 6 Wave B (Optional Polish):** Animated GOES IR loops or METAR station pins on the radar map if desired after live use of Wave A.
 4. **Deferred Mobile Live Validation:** Whenever ready on a phone, test GitHub Pages responsive layout, NWS/METAR ground truth, 2h manual sky overrides, Auto Day/Night panorama lighting, `card-radar-sat`, and the 3 PWS cards.
@@ -41,5 +41,5 @@
 ## 4. Authoritative Reference Links
 
 * **Overview & Charter:** [`../README.md`](../README.md) | [`../AGENTS.md`](../AGENTS.md) | [`../CHANGELOG.md`](../CHANGELOG.md) | [`../CONTRIBUTING.md`](../CONTRIBUTING.md)
-* **Roadmaps & CDR Audits:** [`../plans/README.md`](../plans/README.md) | [`../plans/plan_6_weather_radar_and_satellite.md`](../plans/plan_6_weather_radar_and_satellite.md) | [`../plans/plan_5_ecowitt_pws_integration.md`](../plans/plan_5_ecowitt_pws_integration.md) | [`../plans/archive/README.md`](../plans/archive/README.md) | [`../doc/critical_design_review_v2.md`](../doc/critical_design_review_v2.md) | [`../doc/critical_design_review.md`](../doc/critical_design_review.md)
+* **Roadmaps & CDR Audits:** [`../plans/README.md`](../plans/README.md) | [`../plans/archive/plan_6_weather_radar_and_satellite.md`](../plans/archive/plan_6_weather_radar_and_satellite.md) | [`../plans/archive/plan_5_ecowitt_pws_integration.md`](../plans/archive/plan_5_ecowitt_pws_integration.md) | [`../plans/archive/README.md`](../plans/archive/README.md) | [`../doc/critical_design_review_v2.md`](../doc/critical_design_review_v2.md) | [`../doc/critical_design_review.md`](../doc/critical_design_review.md)
 * **Anchor, Archive & Skills:** [`hyper-context-anchor.md`](hyper-context-anchor.md) | [`archive/README.md`](archive/README.md) | [`skills/swm-release-verify/SKILL.md`](skills/swm-release-verify/SKILL.md) | [`skills/swm-horizon-panorama/SKILL.md`](skills/swm-horizon-panorama/SKILL.md) | [`skills/swm-api-diagnostics/SKILL.md`](skills/swm-api-diagnostics/SKILL.md)
