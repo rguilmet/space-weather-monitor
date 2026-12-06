@@ -1,7 +1,7 @@
 # Plan 5: Personal Weather Station (Ecowitt PWS) Integration
 
-**Status:** Complete (`v8.20.2`)  
-**Delivered Releases:** `v8.19.0` (Wave A) → `v8.20.0` (Waves B & C) → `v8.20.2` (AQIN 1/2-width weather placement & full 6-block WH46 AQI combo)  
+**Status:** Complete (`v8.20.6`)  
+**Delivered Releases:** `v8.19.0` (Wave A) → `v8.20.0` (Waves B & C) → `v8.20.2`–`v8.20.3` (AQIN moved into the 1/2-width weather grid, full 6-block WH46 AQI combo, default card order) → `v8.20.4`–`v8.20.6` (**Property Sensors** rename, per-sensor and device battery/power telemetry, WH34 `temperature_sensor_ch*` battery key)  
 **Parent Index:** [`README.md`](README.md) | **Preceding Active Plan:** [`plan_6_weather_radar_and_satellite.md`](plan_6_weather_radar_and_satellite.md)  
 **Architectural Guardrails:** [`../AGENTS.md`](../AGENTS.md) | [`../.agents/hyper-context-anchor.md`](../.agents/hyper-context-anchor.md)
 
@@ -19,8 +19,8 @@ Integrate live backyard telemetry from the user's personal **Ecowitt Weather Sta
   - **WH57:** Lightning detector (lightning distance, daily strike count, last strike timestamp).
   - **HP2560 Built-in Barometer:** Relative/absolute barometric pressure.
 - **Indoor Air Quality Group:**
-  - **AQIN (`pm25_co2` / `indoor`):** Indoor CO₂ (`ppm`), PM2.5 / PM10 (`µg/m³`), and indoor Temp/RH.
-- **Multi-Zone Probes:** **8× WH31E** (`temp_and_humidity_ch1`..`ch8`), **6× WH34** (`temp_ch1`..`ch6`), and **1× Soil Probe** (`soil_ch1`).
+  - **AQIN / WH46 (`co2_aqi_combo`, `pm1_aqi_combo`, `pm25_aqi_combo`, `pm4_aqi_combo`, `pm10_aqi_combo`, `t_rh_aqi_combo`):** Indoor CO₂ (`ppm`), PM1.0 / PM2.5 / PM4.0 / PM10 (`µg/m³`) with real-time and 24 h AQI, and indoor Temp/RH. Powered by external DC (reported as `aqi_combo_sensor = 6`) or batteries.
+- **Multi-Zone Probes:** **8× WH31E** (`temp_and_humidity_ch1`..`ch8`), **6× WH34** (`temp_ch1`..`ch6`; the console supports up to 8), and **1× Soil Probe** (`soil_ch1`).
 
 ### Non-Goals
 - Never store or commit real Ecowitt `application_key`, `api_key`, console `mac`, or personal sensor room labels/locations in Git.
@@ -56,8 +56,9 @@ Follow **Symmetric MVC** (zero DOM or `localStorage` calls inside `src/models/`)
      - **Outdoor:** `outdoor` (`tempC`, `feelsLikeC`, `dewPointC`, `humidity`), `wind` (`speedKmh`, `gustKmh`, `dirDeg`), `pressure` (`relHpa`, `absHpa`), `solar_and_uvi` (`solarWm2`, `uvi`).
      - **Dual Rain:** Parses both `rainfall_piezo` (WS90 instant drizzle/onset detection + piezo totals) and `rainfall` (WH40 calibrated tipping-bucket rate/event/daily totals) cleanly side-by-side without conflating them.
      - **Lightning (`lightning` WH57):** `distanceKm`, `count`, `lastStrikeTime`, `ageMin`.
-     - **Indoor Air Quality (`indoor`, `pm25_ch*` / `co2_aqi_combo` / `aqin`):** `co2Ppm`, `pm25UgM3`, `pm10UgM3`, `tempC`, `humidity`.
-     - **Multi-Zone Probes:** Normalized arrays for `wh31e` (`temp_and_humidity_ch1..8`), `wh34` (`temp_ch1..6`), and `soil` (`soil_ch1`), each carrying `channelId`, value(s), unit, and `batteryStatus` from `data.battery`.
+     - **Indoor Air Quality (`co2_aqi_combo`, `pm1/pm25/pm4/pm10_aqi_combo`, `t_rh_aqi_combo`; legacy `indoor` / `indoor_co2` fallbacks):** `co2Ppm`, per-band `{ ugM3, aqi, aqi24h, avg24hUgM3 }`, `tempC`, `humidity`.
+     - **Multi-Zone Probes:** Normalized arrays for `wh31e` (`temp_and_humidity_ch1..8`), `wh34` (`temp_ch1..8`), and `soil` (`soil_ch1..8`), each carrying `channel`, value(s), and a normalized `battery` (`{ label, isLow }`).
+     - **Device Power (`data.battery` → `batteries.devices`):** WS90 haptic array battery (low `< 2.4 V`) and capacitor (low `< 1.8 V`), WH40 rainfall sensor, WH57 lightning (0–5 bars), and AQIN (`⚡ DC` or 0–5 bars). Per-channel zone batteries use `temp_humidity_sensor_ch*` (WH31E), `temperature_sensor_ch*` (WH34), and `soilmoisture_sensor_ch*` (Soil).
 2. **Freshness & Pressure Tendency:**
    - Flag readings older than `PWS_MAX_AGE_MIN` (`30` min) as stale so aged data never overrides live conditions.
    - Maintain a rolling 3-hour `pressureHpa` history buffer to derive barometric tendency (`Rising ≥ +1.0 hPa/3h`, `Falling ≤ -1.0 hPa/3h`, `Steady`).
@@ -82,11 +83,11 @@ Follow **Symmetric MVC** (zero DOM or `localStorage` calls inside `src/models/`)
 
 | Card ID | Section / Width | Included Sensors & Rationale |
 | :--- | :--- | :--- |
-| **`card-pws-outdoor`** | `astro` (`lg:grid-cols-2`, 2 per row) | **Backyard Weather & Sky:** WS90 temp/dew/RH/wind/gust/solar/UVI + Barometer 3h trend + **Dual Rain** (WS90 piezo onset + WH40 tipping-bucket totals) + **WH57 Lightning** (`km`, strike count, last strike age). |
-| **`card-pws-aqin`** | `astro` (`lg:grid-cols-2`, 2 per row) | **Indoor Air Quality (AQIN):** Full 6-block WH46/AQIN telemetry (`co2_aqi_combo`, `pm1_aqi_combo`, `pm25_aqi_combo`, `pm4_aqi_combo`, `pm10_aqi_combo`, `t_rh_aqi_combo`) with CO₂ + 24h avg, PM1.0/2.5/4.0/10 `µg/m³` + real-time/24h AQI pills, and indoor Temp/RH in a 3×2 grid paired with the weather cards (`v8.20.2`). |
-| **`card-pws-zones`** | `astro` (`lg:grid-cols-2`, 2 per row) | **Multi-Zone Probes (8× WH31E, 6× WH34, 1× Soil):** Responsive mini-tile grid inside one toggleable card with per-channel show/hide toggles and editable room/zone aliases stored only in `safeStorage` (avoids 15 separate cards in `CardRegistry`). |
+| **`pws-outdoor`** — *Backyard Weather (PWS)* | `astro` (`lg:grid-cols-2`, 2 per row) | **Backyard Weather & Sky:** WS90 temp/dew/RH/wind/gust/solar/UVI + Barometer 3h trend + **Dual Rain** (WS90 piezo onset + WH40 tipping-bucket totals) + **WH57 Lightning** (`km`, strike count, last strike age) + device power strip (WS90, capacitor, rain, WH57). |
+| **`pws-zones`** — *Property Sensors (PWS)* | `astro` (`lg:grid-cols-2`, 2 per row) | **Multi-Zone Probes (8× WH31E, 6–8× WH34, soil):** Responsive mini-tile grid inside one toggleable card with per-channel show/hide toggles, editable room/zone aliases stored only in `safeStorage` (avoids 15+ separate cards in `CardRegistry`), per-sensor battery badges, and a header low-battery count. WH34 tiles switch from 3 to 4 columns at 7+ probes. |
+| **`pws-aqin`** — *Indoor Air Quality (AQIN)* | `astro` (`lg:grid-cols-2`, 2 per row, after Property Sensors) | **Indoor Air Quality (AQIN):** Full 6-block WH46/AQIN telemetry (`co2_aqi_combo`, `pm1_aqi_combo`, `pm25_aqi_combo`, `pm4_aqi_combo`, `pm10_aqi_combo`, `t_rh_aqi_combo`) with CO₂ + 24h avg, PM1.0/2.5/4.0/10 `µg/m³` + real-time/24h AQI pills, indoor Temp/RH in a 3×2 grid, and a live `⚡ DC` / battery-bar power badge. |
 
-*(Preset behavior: all 3 PWS cards default off or auto-appear only once PWS credentials/URL are configured; `Compact Tactical` keeps telemetry lean while `Local Sky & PWS Foundation` showcases them cleanly.)*
+*(Preset behavior: all 3 PWS cards are enabled by default and render a **Configure PWS** prompt until credentials/URL are set; `Compact Tactical` keeps telemetry lean while `Local Sky & PWS Foundation` showcases them. Card layouts migrate automatically via `schemaVersion: 2` in `card-registry.js`.)*
 
 ---
 
@@ -110,8 +111,13 @@ Follow **Symmetric MVC** (zero DOM or `localStorage` calls inside `src/models/`)
 - Fuse WS90/WH40 into *Viewing Conditions* & *Tactical HUD* (`Manual` > `PWS Rain` > `NWS METAR` > `Open-Meteo`), ship `card-pws-outdoor` (`src/views/swm-view-pws.js`), and enforce TEST-mode gating.
 - **Gate:** Unit tests for dual piezo+WH40 rain overrides, XSS escaping, TEST-mode hiding, and `npm run verify` clean (`tests/plan5-waves-bc-pws-ui.test.js`).
 
-### Wave C — `card-pws-aqin`, `card-pws-zones` & Live Validation (`v8.20.0` — Complete)
-- Added `card-pws-aqin` (`src/views/swm-view-pws.js`, AQIN air quality) and `card-pws-zones` (`src/views/swm-view-pws-zones.js`, customizable labels & visibility for `8× WH31E`, `6× WH34`, `1× Soil Probe` persisted in `swm_pws_labels_v1`), wired into `src/main.js` and `card-registry.js`, updated `CHANGELOG.md`, and tagged `v8.20.0`.
+### Wave C — `pws-aqin`, `pws-zones` & Live Validation (`v8.20.0` — Complete)
+- Added `pws-aqin` (`src/views/swm-view-pws.js`, AQIN air quality) and `pws-zones` (`src/views/swm-view-pws-zones.js`, customizable labels & visibility for `8× WH31E`, `6× WH34`, `1× Soil Probe` persisted in `swm_pws_labels_v1`), wired into `src/main.js` and `card-registry.js`, updated `CHANGELOG.md`, and tagged `v8.20.0`. Live validation against the user's HP2560 station drove the follow-up refinements below.
+
+### Post-Release Refinements (`v8.20.2`–`v8.20.6` — Complete)
+- `v8.20.2` / `v8.20.3`: moved AQIN into the 1/2-width `astro` weather grid, parsed all 6 WH46 combo blocks, and fixed default order (`sun`, `moon` first; AQIN after Property Sensors) with a `schemaVersion: 2` layout migration.
+- `v8.20.4`: renamed **Property & Soil Zones** to **Property Sensors (PWS)**, added per-sensor battery badges, and 4-column WH34 layout for 7–8 probes.
+- `v8.20.5` / `v8.20.6`: added WS90 / capacitor / rain / WH57 / AQIN (`⚡ DC` or bars) power indicators, and mapped the WH34 battery key `temperature_sensor_ch*` returned by Ecowitt Cloud v3.
 
 ---
 
@@ -119,5 +125,5 @@ Follow **Symmetric MVC** (zero DOM or `localStorage` calls inside `src/models/`)
 
 1. **Hardware Target:** HP2560 console + WS90 + WH40 + WH57 + AQIN + 8× WH31E + 6× WH34 + 1× Soil Probe.
 2. **Transport Support:** Both **Option A (Default: Direct Ecowitt Cloud API v3)** and **Option B (Optional: Custom HTTPS Relay URL)** supported in Settings.
-3. **Card Layout:** 3 toggleable cards (`card-pws-outdoor` unified outdoor group, `card-pws-aqin` dedicated indoor air quality card, and `card-pws-zones` unified customizable grid for WH31E/WH34/Soil probes).
+3. **Card Layout:** 3 toggleable cards (`pws-outdoor` unified outdoor group, `pws-aqin` dedicated indoor air quality card, and `pws-zones` — *Property Sensors* — unified customizable grid for WH31E/WH34/Soil probes).
 4. **Execution Sequence:** Build [**Plan 6 (Weather Radar & GOES Satellite)**](plan_6_weather_radar_and_satellite.md) first, then begin Plan 5 Wave A.

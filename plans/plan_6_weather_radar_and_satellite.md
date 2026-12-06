@@ -2,7 +2,7 @@
 
 **Status:** Wave A Complete (`v8.18.2` — Option 1 Confirmed)  
 **Target Release:** `v8.18.2` (Wave A Core Card + Esri Dark Gray Basemap + Z7 Cap — Complete)  
-**Parent Index:** [`README.md`](README.md) | **Next Queued Plan:** [`plan_5_ecowitt_pws_integration.md`](plan_5_ecowitt_pws_integration.md)  
+**Parent Index:** [`README.md`](README.md) | **Related Plan:** [`plan_5_ecowitt_pws_integration.md`](plan_5_ecowitt_pws_integration.md) (complete)  
 **Architectural Guardrails:** [`../AGENTS.md`](../AGENTS.md) | [`../.agents/hyper-context-anchor.md`](../.agents/hyper-context-anchor.md)
 
 ---

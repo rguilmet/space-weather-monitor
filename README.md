@@ -2,30 +2,38 @@
 
 **A self-contained, real-time dashboard for aurora chasers and space weather enthusiasts.**
 
+![Space Weather Monitor v8 — Live Mode Flight Deck](images/v8/Live_001.png)
+
 ## **📖 About The Project**
 
 **Space Weather Monitor** is a modular Vite + Tailwind CSS progressive web application designed to help users track real-time space weather conditions and predict Aurora Borealis visibility.
 
-Originally developed to monitor conditions from **Standish, Maine**, the project has evolved into a comprehensive "Flight Deck" for space weather. It aggregates complex data from NOAA SWPC, NASA DONKI, 4-model Open-Meteo sky forecasts, and celestial calculations into a customizable tactical dashboard.
+Originally developed to monitor conditions from **Standish, Maine**, the project has evolved into a comprehensive "Flight Deck" for space weather. It aggregates complex data from NOAA SWPC, NASA DONKI, 4-model Open-Meteo sky forecasts, live weather radar / GOES satellite imagery, an optional personal weather station, and celestial calculations into a customizable tactical dashboard.
 
 It allows users to answer the ultimate question: *"Is there an aurora right now, is the sky clear, and is it dark enough to see it?"*
 
 ### **Current Release (`v8.20.6`)**
 
-Modernized on **Symmetric MVC** with a reconfigurable 21-card workspace and PWA support (`dist/sw.js`):
+Modernized on **Symmetric MVC** with a reconfigurable **21-card** workspace (3 layout presets) and PWA support (`dist/sw.js`):
 
 1. **The Core Monitor & Tactical HUD:** Real-time solar wind/IMF tracking, HPI/OVATION auroral oval, dynamic `°M` aurora reach, and calibrated verdict states.
-2. **The CME Radar:** A Dual-View (Ecliptic/Meridional) visualization of NASA's Enlil spiral with moving plasma shell, hit-cone bullseye, and Plan 3 LIVE threat prioritization.
-3. **Viewing Conditions, Weather Radar, Backyard PWS & Sky Panorama:** 4-model (`GFS/HRRR`, `ECMWF`, `ICON`, `GEM`) 15-minute `minutely_15=` sky consensus + 15-pip egg timer, nearest **NWS/METAR (`api.weather.gov`)** airport ground truth + 2-hour manual `"Report Local Sky"` override, optional **Ecowitt HP2560 PWS** live surface/rain fusion + 3 toggleable PWS cards (**Backyard Weather**, **Property Sensors**, and **Indoor AQIN**), keyless **Weather Radar & GOES Satellite** card (`RainViewer` + `IEM NEXRAD/GOES IR` + `NOAA STAR GOES-19/18`), fixed-scale `0°–90°` Az/El diurnal Sun/Moon arcs with solstice/equinox solar overlays, custom horizon mask, and Auto Day/Night panorama photo lighting.
-4. **The Flight Recorder & Time Machine:** Diagnostics CSV/bundle exports alongside temporal replay/planning using the Inverse Physics Engine.
+2. **The CME Radar:** A Dual-View (Ecliptic/Meridional) visualization of NASA's Enlil spiral with moving plasma shell, hit-cone bullseye, and LIVE threat prioritization.
+3. **Local Sky & Observatory:**
+   * 4-model (`GFS/HRRR`, `ECMWF`, `ICON`, `GEM`) 15-minute `minutely_15=` sky consensus with a 15-pip egg timer, nearest **NWS/METAR (`api.weather.gov`)** airport ground truth, and a 2-hour manual **"Report Local Sky"** override.
+   * Keyless **Weather Radar & GOES Satellite** card (`RainViewer` + `IEM NEXRAD/GOES IR` + `NOAA STAR GOES-19/18` sectors on an Esri Dark Gray basemap).
+   * Fixed-scale `0°–90°` **Sun & Moon Az/El arcs** with a faint azimuth/elevation grid, plus highest-solstice / equinox / lowest-solstice solar reference arcs.
+   * **Sky Watch** (meteor showers & dark windows) and a full-width **Sky Panorama** (planets, stars, constellations, custom horizon mask, Auto Day/Night photo lighting).
+4. **Optional Backyard Weather Station (Ecowitt):** Connect an **Ecowitt HP2560** console (Cloud API v3 *or* your own HTTPS relay) for three toggleable cards — **Backyard Weather** (WS90 / WH40 dual rain / WH57 lightning with device batteries), **Property Sensors** (8× WH31E, 6–8× WH34, soil probes with editable labels and per-sensor battery), and **Indoor Air Quality** (AQIN CO₂, PM1.0/2.5/4.0/10, T&RH). Fresh live readings also fuse into **Viewing Conditions** and the **Tactical HUD** (`Manual` > `PWS Rain` > `NWS METAR` > `Open-Meteo`).
+5. **The Flight Recorder & Time Machine:** Diagnostics CSV exports alongside temporal replay/planning using the Inverse Physics Engine (TEST mode).
 
 ## **📚 Documentation**
 
-* [**Flight Manual (v2)**](doc/FLIGHT%20MANUAL%20%5Bv2%5D.pdf) — Detailed user guide, science primers, and troubleshooting tips.
+* [**Flight Manual (v2)**](doc/FLIGHT%20MANUAL%20%5Bv2%5D.pdf) — Detailed user guide, science primers, and troubleshooting tips. *(Written before the v8.18+ Weather Radar and PWS cards; see this README, [`CHANGELOG.md`](CHANGELOG.md), and the plans below for those features.)*
 * [**Critical Design Review (v2.0.0)**](doc/critical_design_review_v2.md) — Updated engineering audit of `v8.12.0` (`main @ 334af47`), CDR `v1.0.0` closure verification, and Plan 4 closure (`8/8` findings resolved at `v8.17.0`).
 * [**Critical Design Review (v1.0.0)**](doc/critical_design_review.md) — Historical baseline audit of `v7.11.0` and modernization roadmap.
-* [**Engineering Plans**](plans/README.md) — Active roadmap ([**Plan 6**](plans/plan_6_weather_radar_and_satellite.md): Weather Radar & Satellite Wave A; [**Plan 5**](plans/plan_5_ecowitt_pws_integration.md): Ecowitt PWS integration complete at `v8.20.0`; archived [**Plans 1–4**](plans/archive/README.md) complete across `v8.0.0`–`v8.16.0`).
+* [**Engineering Plans**](plans/README.md) — [**Plan 5**](plans/plan_5_ecowitt_pws_integration.md) (Ecowitt PWS integration) and [**Plan 6**](plans/plan_6_weather_radar_and_satellite.md) (Weather Radar & GOES Satellite, Wave A) are complete; archived [**Plans 1–4**](plans/archive/README.md) cover `v8.0.0`–`v8.16.0`.
 * [**Engineering Charter**](AGENTS.md) & [**Changelog**](CHANGELOG.md) — Repository architecture rules, tiered docs discipline, and SemVer release history.
+* [**Screenshots**](#screenshots-v8) — Current `v8` captures live in `images/v8/`; the previous `v7` set is preserved in `images/v7/`.
 
 ## **✨ Key Features**
 
@@ -35,7 +43,8 @@ Modernized on **Symmetric MVC** with a reconfigurable 21-card workspace and PWA 
 * **Solar Wind:** Live streams of Speed ($km/s$), Density ($p/cm^3$), and Temperature.  
 * **Mag Field (IMF):** Real-time $Bt$ (Strength) and $Bz$ (Direction) with "Stoplight" indicators.  
 * **L1 Propagation Delay:** A countdown timer calculating exactly when a shockwave detected at the L1 satellite will hit Earth.  
-* **Solar Cycle:** Monitors **F10.7 Radio Flux** and **X-Ray Flares** for background activity levels.
+* **Solar Cycle:** Monitors **F10.7 Radio Flux** and **X-Ray Flares** for background activity levels.  
+* **Aurora Oval:** NOAA **Hemispheric Power (HPI)** and **OVATION** horizon probability.
 
 ### **☄️ Dual-View CME Radar**
 
@@ -46,8 +55,16 @@ Modernized on **Symmetric MVC** with a reconfigurable 21-card workspace and PWA 
 ### **🔭 Celestial & Local Conditions**
 
 * **SunCalc Integration:** Accurate calculation of Astronomical Twilight (True Dark) and Moon Phases.  
-* **Moon Veil:** Visualizes how moon illumination (\>50%) washes out aurora visibility.  
-* **Cloud Cover:** Real-time "Go/No-Go" weather data via **Open-Meteo**.
+* **Sun & Moon Arcs:** Azimuth-vs-elevation arcs on a fixed `0°–90°` grid, with a `-18°` astronomical-night band and a Moon-Free Dark window.  
+* **Moon Veil:** Visualizes how moon illumination (>50%) washes out aurora visibility.  
+* **Cloud Cover:** Real-time "Go/No-Go" sky data via **Open-Meteo** 4-model consensus, cross-checked against nearest airport **METAR** and your own **manual sky report**.  
+* **Radar & Satellite:** Animated precipitation radar and GOES cloud imagery, with a one-click `Expand ⤢` full-width mode.
+
+### **🌡️ Backyard Weather Station (Optional)**
+
+* **Ecowitt HP2560 support:** Direct Cloud API v3 (default) or a custom HTTPS relay, configured in **Settings → PWS** with a live **Test Connection** sensor-discovery readout.  
+* **Three toggleable cards:** Backyard Weather, Property Sensors, and Indoor Air Quality, each with metric/imperial toggle and device battery/power indicators.  
+* **Privacy-first:** Credentials stay in this browser's `localStorage`, bypass Service Worker Cache Storage, and are never sent to SWM servers.
 
 ### **💾 The Flight Recorder**
 
@@ -63,7 +80,7 @@ Modernized on **Symmetric MVC** with a reconfigurable 21-card workspace and PWA 
 ## **🛠 Technology Stack**
 
 * **Core & Build:** HTML5, Vanilla ES6+ modules, **Vite 6**, **Tailwind CSS v4**, PWA Service Worker (`public/sw.js`).
-* **Testing & Quality:** **ESLint 10** (`eslint.config.js`), **Vitest 5** (`jsdom` + `tests/setup.js`), offline API fixtures, `scripts/check_secrets.py`, `scripts/verify_docs.py`.
+* **Testing & Quality:** **ESLint 10** (`eslint.config.js`), **Vitest 5** (`jsdom` + `tests/setup.js`, 17 test files / 116 tests), offline API fixtures, `scripts/check_secrets.py`, `scripts/verify_docs.py`.
 * **Architecture:** **Symmetric MVC** (Model-View-Controller) with dirty-flag selective rendering (`src/core/store.js`).
   * *Models* (`src/models/`) handle fetching (`fetchWithTimeout`), normalization, and physics.
   * *Views* (`src/views/`) handle the "Flight Deck" DOM & SVG visualization.
@@ -74,21 +91,23 @@ Modernized on **Symmetric MVC** with a reconfigurable 21-card workspace and PWA 
   * [**Open-Meteo**](https://open-meteo.com/)**:** 4-model (`gfs_seamless`, `ecmwf_ifs025`, `icon_seamless`, `gem_seamless`) 15-minute/hourly sky consensus.
   * [**NOAA NWS (`api.weather.gov`)**](https://www.weather.gov/documentation/services-web-api)**:** Nearest US airport METAR ceilometer & precipitation ground truth (plus 2-hour manual sky override).
   * [**Esri Dark Gray / RainViewer / IEM NEXRAD & GOES**](https://www.rainviewer.com/)**:** Keyless dark-sky basemap & border labels, animated precipitation radar, and North America GOES-East/West Band 13 IR & sector cloud imagery.
+  * [**Ecowitt Cloud API v3**](https://api.ecowitt.net/)**:** *(Optional, user-supplied keys)* personal weather station telemetry — WS90, WH40, WH57, AQIN, WH31E, WH34, and soil probes.
   * [**SunCalc**](https://github.com/mourner/suncalc)**:** Celestial twilight, solar/lunar arcs, and illumination calculations.
 
-## **🔮 Roadmap (Plan 5 Wave A Complete — Wave B Next)**
+## **🔮 Roadmap (Plans 5 & 6 Complete)**
 
-Active roadmaps live in [`plans/plan_5_ecowitt_pws_integration.md`](plans/plan_5_ecowitt_pws_integration.md) (`Wave A` complete at `v8.19.0`) and [`plans/plan_6_weather_radar_and_satellite.md`](plans/plan_6_weather_radar_and_satellite.md) (`Wave A` complete at `v8.18.2`), while completed Plans 1–4 are archived under [`plans/archive/`](plans/archive/README.md):
+Active roadmaps live in [`plans/`](plans/README.md): [`plan_5_ecowitt_pws_integration.md`](plans/plan_5_ecowitt_pws_integration.md) (complete through `v8.20.6`) and [`plan_6_weather_radar_and_satellite.md`](plans/plan_6_weather_radar_and_satellite.md) (`Wave A` complete at `v8.18.2`), while completed Plans 1–4 are archived under [`plans/archive/`](plans/archive/README.md):
 
-* **Completed Foundations (`v8.0.0`–`v8.19.0`):** Vite/Tailwind modularization, 18-card Card Registry, HPI & OVATION oval, Sky Watch events, Sky Panorama + Auto Day/Night photo lighting & horizon CLI, 4-model 15-minute weather consensus, Plan 3 LIVE CME prioritization, CDR `v2.0.0` `8/8` remediation, ESLint 10 + Vitest 5 (`0` `npm audit` vulns), Plan 6 Wave A (**Weather Radar & GOES Satellite** card with Esri Dark Gray base), and **Plan 5 Wave A** (Ecowitt HP2560 PWS model, Option A/B Settings tab + Test Connection, SW `network-only` + secret scanner hardening).
-* **Next ([Plan 5 Waves B–C](plans/plan_5_ecowitt_pws_integration.md)):** Fuse live WS90/WH40 telemetry into *Viewing Conditions* & *Tactical HUD*, and add the 3 toggleable PWS cards (`card-pws-outdoor`, `card-pws-aqin`, `card-pws-zones`).
+* **Completed Foundations (`v8.0.0`–`v8.20.6`):** Vite/Tailwind modularization, 21-card Card Registry, HPI & OVATION oval, Sky Watch events, Sky Panorama + Auto Day/Night photo lighting & horizon CLI, 4-model 15-minute weather consensus, LIVE CME prioritization, CDR `v2.0.0` `8/8` remediation, ESLint 10 + Vitest 5 (`0` `npm audit` vulns), **Weather Radar & GOES Satellite** card, fixed-scale Az/El Sun & Moon arcs, and the full **Ecowitt HP2560 PWS integration** (Option A/B Settings tab, Viewing Conditions/HUD fusion, Backyard Weather, Property Sensors, and Indoor Air Quality cards, per-device battery telemetry).
+* **Optional Next ([Plan 6 Wave B](plans/plan_6_weather_radar_and_satellite.md)):** Animated multi-frame GOES IR loops and METAR station pins on the radar map.
+* **Deferred:** Live validation of the responsive layout on a physical phone / GitHub Pages.
 
 ## **🤝 Development Workflow & AI Collaboration**
 
 SWM uses a repository-native engineering workflow defined in [`AGENTS.md`](AGENTS.md):
 
 * **Architectural Charter & Context:** [`AGENTS.md`](AGENTS.md), `.agents/hyper-context-anchor.md`, and `.agents/session_handoff.md` provide a compact architectural baseline and rolling handoff state without bloating the production bundle.
-* **On-Demand Skills & Quality Gates:** `.agents/skills/` houses standard runbooks (`swm-release-verify`, `swm-horizon-panorama`, `swm-api-diagnostics`), backed by `npm run verify` (Vitest, Vite build, secret scan, and doc link verification).
+* **On-Demand Skills & Quality Gates:** `.agents/skills/` houses standard runbooks (`swm-release-verify`, `swm-horizon-panorama`, `swm-api-diagnostics`), backed by `npm run verify` (ESLint, Vitest, Vite build, secret scan, and doc link verification).
 * **Historical Origin:** The original December 2025 "Golden Session" web-chat prompts and `manifesto.js` workflow are preserved for reference under [`doc/archive/protocol/`](doc/archive/protocol/).
 
 ## **🚀 Getting Started**
@@ -115,9 +134,14 @@ SWM uses a repository-native engineering workflow defined in [`AGENTS.md`](AGENT
    npm run build
    npm run preview
    ```
-4. Open **Settings** (`Location` and `Cards`) to configure your observing location, customize visible cards/presets, and *(optional)* set a NASA API Key for higher DONKI rate limits.
+4. Open **Settings** (gear icon, bottom-right) and configure:
+   * **Location** — your observing latitude/longitude (or *Use Browser GPS*).
+   * **Cards** — preset profiles, per-card visibility/order, and Export/Import Layout JSON.
+   * **System** — *(optional)* a NASA API key for higher DONKI rate limits.
+   * **PWS** — *(optional)* your Ecowitt Cloud v3 `application_key` / `api_key` / console MAC (or a custom HTTPS relay URL), then **Test Connection**.
+   * **Raw Data / Diagnostics / Manifest** — raw JSON downloads, CSV exports, and the loaded-module version manifest.
 
-*(See [CONTRIBUTING.md](CONTRIBUTING.md) for local security hook setup, `npm test` verification, and CI/GitHub Pages details.)*
+*(See [CONTRIBUTING.md](CONTRIBUTING.md) for local security hook setup, `npm run verify`, and CI/GitHub Pages details.)*
 
 ## **📜 License & Credits**
 
@@ -127,24 +151,78 @@ Licensed under the [MIT License](LICENSE).
 
 * Data courtesy of **NOAA Space Weather Prediction Center**.  
 * CME Data courtesy of **NASA / CCMC (DONKI)**.  
-* Weather Data courtesy of **Open-Meteo**.  
+* Weather Data courtesy of **Open-Meteo** and the **NOAA National Weather Service**.  
+* Radar & Satellite imagery courtesy of **RainViewer**, **Iowa Environmental Mesonet (IEM)**, **NOAA NESDIS STAR (GOES-19/18)**, and the **Esri** Dark Gray basemap.  
 * Celestial Calculations powered by **SunCalc**.
 
-## **Images**
+## **Screenshots (v8)**
 
-![Solar Weather Monitor - Live Mode.](images/Solar%20Weather%20Monitor%20-%20LIVE%20Mode.png)
+*Captured from `v8.20.6`. Dashboard scroll captures run top-to-bottom; the previous `v7` set is archived in [`images/v7/`](images/v7/).*
 
-![Solar Weather Monitor - Test Mode.](images/Solar%20Weather%20Monitor%20-%20TEST%20Mode.png)
+### **Dashboard — Live Mode**
 
-![Solar Weather Monitor - Settings Location.](images/Solar%20Weather%20Monitor%20-%20Settings%20-%20Location.png)
+**Tactical HUD, aurora scope & dual-view CME radar**
 
-![Solar Weather Monitor - Settings Secrets.](images/Solar%20Weather%20Monitor%20-%20Settings%20-%20Secrets.png)
+![Tactical HUD, aurora scope, and dual-view CME radar.](images/v8/Live_001.png)
 
-![Solar Weather Monitor - Settings Raw Data.](images/Solar%20Weather%20Monitor%20-%20Settings%20-%20Raw%20Data.png)
+**Kp index, Bz and Bt (IMF) with 24-hour history**
 
-![Solar Weather Monitor - Settings Diagnostics.](images/Solar%20Weather%20Monitor%20-%20Settings%20-%20Diagnostics.png)
+![Kp index, Bz, and Bt telemetry cards.](images/v8/Live_002.png)
 
-![Solar Weather Monitor - Settings Manifest.](images/Solar%20Weather%20Monitor%20-%20Settings%20-%20Manifest.png)
+**Solar wind density, speed, and temperature**
 
+![Solar wind density, speed, and temperature cards.](images/v8/Live_003.png)
 
+**Solar cycle, HPI & OVATION, and L1-to-Earth transit**
 
+![Solar cycle, HPI and OVATION, and L1 transit cards.](images/v8/Live_004.png)
+
+**Sun & Moon azimuth/elevation arcs with solstice/equinox reference arcs**
+
+![Sun and Moon data cards with Az/El grid and seasonal solar arcs.](images/v8/Live_005.png)
+
+**Viewing Conditions (with METAR and PWS) beside Weather Radar & GOES Satellite**
+
+![Viewing Conditions and Weather Radar and GOES Satellite cards.](images/v8/Live_006.png)
+
+**Sky Watch and Backyard Weather (PWS)**
+
+![Sky Watch and Backyard Weather cards.](images/v8/Live_007.png)
+
+**Property Sensors (PWS) and Indoor Air Quality (AQIN)**
+
+![Property Sensors and Indoor Air Quality cards.](images/v8/Live_008.png)
+
+**Sky Panorama (planets, stars, constellations, and local horizon)**
+
+![Sky Panorama card with planets, stars, and horizon mask.](images/v8/Live_009.png)
+
+### **Dashboard — Test (Simulation) Mode**
+
+![Space Weather Monitor in TEST (simulation) mode.](images/v8/Test_001.png)
+
+### **Settings (Application Details)**
+
+**Location**
+
+![Settings — Location.](images/v8/Settings_Location.png)
+
+**Cards (presets, visibility, order, Export/Import Layout JSON)**
+
+![Settings — Cards.](images/v8/Settings_Cards.png)
+
+**System (NASA API key)**
+
+![Settings — System.](images/v8/Setting_System.png)
+
+**Raw Data**
+
+![Settings — Raw Data.](images/v8/Setting_Raw_Data.png)
+
+**Diagnostics**
+
+![Settings — Diagnostics.](images/v8/Setting_Diagnostics.png)
+
+**Manifest**
+
+![Settings — Manifest.](images/v8/Settings_Mainfest.png)

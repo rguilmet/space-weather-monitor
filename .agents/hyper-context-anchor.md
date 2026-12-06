@@ -13,7 +13,7 @@
 * **Hard Roadblocks (Zero-Tolerance):**
   1. **Strict CSP & XSS Hygiene:** Never use inline `on*=` handlers; wrap untrusted API strings/URLs with `escapeHtml()` / `safeExternalUrl()` (`src/utils/sanitize.js`); neutralize CSV formula prefixes (`= + - @ \t \r`) in `src/diagnostics/swm-diagnostics.js`.
   2. **Symmetric MVC & `safeStorage` Boundary:** Never touch the DOM or `localStorage` inside `src/models/`; never fetch or mutate model state inside `src/views/`; route all persistence through `safeStorage`.
-  3. **Privacy & Key Scrubbing:** Never commit API keys, personal GPS coordinates, user paths, or `file:///` URIs (`scripts/check_secrets.py`). Never place `nasa_api_key` into `<a>` `href` or `public/sw.js` Cache Storage (`toSafeCacheKey()` strips sensitive params).
+  3. **Privacy & Key Scrubbing:** Never commit API keys, Ecowitt console MACs, personal GPS coordinates, user paths, or `file:///` URIs (`scripts/check_secrets.py`) — and check screenshots under `images/` manually, since the scanner does not read images. Never place `nasa_api_key` into `<a>` `href` or `public/sw.js` Cache Storage (`toSafeCacheKey()` strips sensitive params).
   4. **Classic Service Worker:** Keep `public/sw.js` free of ES `export` syntax; `vite.config.js` stamps `swm-vX.Y.Z` into `dist/sw.js`.
   5. **Temporal Symmetry & Sequencing:** LIVE and TEST modes share the 30-day upstream stream and `src/utils/time.js`; weather keeps monotonic `_fetchSeq` and timestamp updates gated on fetch success.
 

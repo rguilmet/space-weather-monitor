@@ -31,10 +31,10 @@
 
 ## 3. Immediate Next Priorities
 
-1. **Live User Validation of Plan 5 PWS Cards (`v8.20.0`) & Sun/Moon Arc Grid (`v8.20.1`):**
-   - Reload the live dashboard and confirm **Backyard Weather (`pws-outdoor`)**, **Indoor Air (`pws-aqin`)**, **Property & Soil Zones (`pws-zones`)**, *Viewing Conditions* fusion, and the fixed `0°–90°` Az/El grid + seasonal solar arcs render cleanly.
-2. **Plan 6 Wave B (Optional Polish):** Animated GOES IR loops or METAR station pins on the radar map if desired after live use of Wave A.
-3. **Deferred Mobile Live Validation:** Whenever ready on a phone, test GitHub Pages responsive layout, NWS/METAR ground truth, 2h manual sky overrides, Auto Day/Night panorama lighting, `card-radar-sat`, and the 3 PWS cards.
+1. **Documentation & Screenshot Refresh (post-`v8.20.6`):** Review README/plans/AGENTS/CONTRIBUTING for stale facts and replace the `v7` screenshots with the `images/v8/` set. *(`Setting_PWS.png` was intentionally left out of the README because it shows the console MAC in clear text — re-capture with the MAC blurred before publishing it.)*
+2. **Live User Validation (`v8.20.x`):** Reload the live dashboard and confirm **Backyard Weather (`pws-outdoor`)**, **Property Sensors (`pws-zones`)**, **Indoor Air Quality (`pws-aqin`)**, *Viewing Conditions* fusion, and the Sun/Moon Az/El grid + seasonal arcs match the HP2560 console.
+3. **Plan 6 Wave B (Optional Polish):** Animated GOES IR loops or METAR station pins on the radar map if desired after live use of Wave A.
+4. **Deferred Mobile Live Validation:** Whenever ready on a phone, test GitHub Pages responsive layout, NWS/METAR ground truth, 2h manual sky overrides, Auto Day/Night panorama lighting, `card-radar-sat`, and the 3 PWS cards.
 
 ---
 

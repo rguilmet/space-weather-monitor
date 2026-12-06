@@ -25,6 +25,7 @@ This file defines the repository-native engineering, security, and AI collaborat
   * `src/models/` (domain feeds + `swm-simulator.js`), `src/views/` (DOM cards + `swm-charts.js`), `src/diagnostics/` (`swm-diagnostics.js`)
   * `.agents/` (`hyper-context-anchor.md`, `session_handoff.md`, `archive/`, `skills/`)
   * `tests/` (Vitest suites + offline fixtures in `tests/fixtures/`), `scripts/` (`verify.mjs`, `check_secrets.py`, `verify_docs.py`, `build_horizon_panorama.py`)
+  * `images/v8/` (current README screenshots), `images/v7/` (archived prior set), `images/panorama/` (private, gitignored)
 * **Skip Reading (unless explicitly needed):** Do not read `package-lock.json` (~95 KB), generated `dist/`, `doc/archive/`, or binary PDFs in `doc/*.pdf` (~1.1 MB).
 * **Surgical Inspection:** Search for symbols first (`Select-String` / `rg -n`), then read only targeted line ranges (`StartLine`–`EndLine`).
 
@@ -36,6 +37,7 @@ This file defines the repository-native engineering, security, and AI collaborat
    * Never commit API keys, tokens, private home GPS coordinates, or local user filesystem paths (`C:\Users\<name>\...`, `file:///...`).
    * Keep user-specific patterns in unversioned `.secrets.local` (see `sample.secrets.local`).
    * Run `python scripts/check_secrets.py` before pushing; install the `pre-push` hook via `python scripts/install_git_hooks.py`.
+   * **Screenshots are not scanned.** Before committing anything under `images/`, confirm it does not show API keys, Ecowitt console MAC addresses, or private coordinates (the Settings → PWS tab displays the MAC in clear text; blur or crop it, or leave that capture out).
 2. **XSS & Output Safety:**
    * Never interpolate untrusted external API strings (e.g., NASA DONKI `note`, `link`, `sourceLocation`) into `innerHTML` without `escapeHtml()` and `safeExternalUrl()` (`src/utils/sanitize.js`).
    * Never inject API keys into DOM `<a>` `href` attributes.

@@ -35,11 +35,17 @@ Copy `sample.secrets.local` to `.secrets.local` (gitignored) and add any private
 1. Work on a local NTFS clone (avoid running active `.git` workflows inside cloud-synced folders such as Google Drive or OneDrive).
 2. Create focused branches and make surgical edits rather than regenerating unrelated files.
 3. Follow `AGENTS.md` (Symmetric MVC, no unescaped external `innerHTML`, `safeStorage` persistence).
-4. Run verification checks before pushing:
+4. Run verification checks before pushing (`npm run verify` runs all of them in order):
    ```powershell
+   npm run verify
+   ```
+   Or individually:
+   ```powershell
+   npm run lint
    npm test
    npm run build
    python scripts/check_secrets.py
    python scripts/verify_docs.py
    ```
 5. Update `CHANGELOG.md` and relevant `plans/` milestones for user-facing changes.
+6. Screenshots live in `images/v8/` (previous set in `images/v7/`). Before adding one, make sure it does not reveal API keys, Ecowitt console MAC addresses (visible on Settings → PWS), or private coordinates — `check_secrets.py` does not scan images.
