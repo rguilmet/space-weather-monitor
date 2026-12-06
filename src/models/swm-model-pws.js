@@ -125,12 +125,23 @@ function _parseRainGroup(group) {
   return { rateMmHr, eventMm, hourlyMm, dailyMm, weeklyMm, monthlyMm, yearlyMm };
 }
 
+function _formatBattery(val, unit, mode) {
+  if (val === null) return null;
+  const fmtV = (low, kind = 'voltage') => ({ value: val, unit: 'v', isLow: val < low, label: `${Number(val.toFixed(2))}V`, kind });
+  if (mode === 'ws90') return fmtV(2.4);
+  if (mode === 'cap') return fmtV(1.8, 'capacitor');
+  if (unit === 'v' || (mode === 'volt' && val > 1 && val < 6 && !Number.isInteger(val))) return fmtV(1.25);
+  if (mode === 'binary') return { value: val, unit: '', isLow: val === 1, label: val === 1 ? 'LOW' : 'OK', kind: 'binary' };
+  if (mode === 'dc-bars' && val >= 6) return { value: val, unit: '', isLow: false, isDc: true, label: 'DC', kind: 'dc' };
+  const bars = Math.max(0, Math.min(5, Math.round(val)));
+  return { value: val, unit: '', isLow: bars <= 1, bars, label: `${bars}/5`, kind: 'bars' };
+}
+
 function _parseBatteries(rawData) {
-  const src = rawData.battery && typeof rawData.battery === 'object'
-    ? rawData.battery
-    : rawData.batt && typeof rawData.batt === 'object'
-      ? rawData.batt
-      : {};
+  const src = { ...(rawData.battery && typeof rawData.battery === 'object' ? rawData.battery : rawData.batt && typeof rawData.batt === 'object' ? rawData.batt : {}) };
+  for (const k of ['haptic_array_battery', 'haptic_array_capacitor', 'rainfall_sensor', 'lightning_sensor', 'aqi_combo_sensor']) {
+    if (rawData[k] !== undefined && src[k] === undefined) src[k] = rawData[k];
+  }
   const map = {};
   const lowBatteryKeys = [];
   for (const [k, raw] of Object.entries(src)) {
@@ -138,10 +149,24 @@ function _parseBatteries(rawData) {
     if (val === null) continue;
     const u = _unit(raw);
     map[k] = { value: val, unit: u };
-    const isLow = u === 'v' ? val < 1.25 : /wh57|soil|pm25|co2/i.test(k) ? val <= 1 : val === 1;
+    const isLow = /haptic.*batt|ws90/i.test(k) ? val < 2.4 : /cap/i.test(k) ? val < 1.8 : u === 'v' ? val < 1.25 : /wh57|lightning|soil|pm25|co2|aqi/i.test(k) ? (val < 6 && val <= 1) : val === 1;
     if (isLow) lowBatteryKeys.push(k);
   }
-  return { map, lowBatteryKeys };
+  const pick = (keys, mode) => {
+    for (const k of keys) if (map[k]) return _formatBattery(map[k].value, map[k].unit, mode);
+    return null;
+  };
+  return {
+    map,
+    lowBatteryKeys,
+    devices: {
+      ws90Battery: pick(['haptic_array_battery', 'ws90_sensor', 'ws90_battery'], 'ws90'),
+      ws90Capacitor: pick(['haptic_array_capacitor', 'ws90_capacitor'], 'cap'),
+      rain: pick(['rainfall_sensor', 'rain_gauge', 'wh40_sensor'], 'volt'),
+      lightning: pick(['lightning_sensor', 'lightning', 'wh57_sensor'], 'bars'),
+      aqin: pick(['aqi_combo_sensor', 't_rh_p_aqi_combo', 'co2_aqi_combo', 'pm25_aqi_combo', 'aqi_combo', 'aqin', 'wh46', 'wh45'], 'dc-bars'),
+    },
+  };
 }
 
 function _parsePmBand(block, valueKeys) {
@@ -185,19 +210,10 @@ function _resolveZoneBattery(sensorRaw, keys, battMap, isBinary) {
   let val = _num(sensorRaw);
   let unit = _unit(sensorRaw);
   if (val === null) {
-    for (const k of keys) {
-      if (battMap[k] !== undefined) {
-        ({ value: val, unit } = battMap[k]);
-        break;
-      }
-    }
+    const found = battMap[keys.find((k) => battMap[k] !== undefined)];
+    if (found) ({ value: val, unit } = found);
   }
-  if (val === null) return null;
-  if (unit === 'v' || (val > 1 && val < 6 && !Number.isInteger(val))) {
-    return { value: val, unit: 'v', isLow: val < 1.25, label: `${val.toFixed(2)}V` };
-  }
-  if (isBinary) return { value: val, unit: '', isLow: val === 1, label: val === 1 ? 'LOW' : 'OK' };
-  return { value: val, unit: '', isLow: val <= 1, label: val <= 1 ? 'LOW' : `${Math.round(val)}/5` };
+  return _formatBattery(val, unit, isBinary ? 'binary' : 'volt');
 }
 
 function _parseZones(data, battMap) {
@@ -221,7 +237,7 @@ function _parseZones(data, battMap) {
     if (s34 && typeof s34 === 'object') {
       const tempC = _readTempC(s34.temperature);
       if (tempC !== null) {
-        wh34.push({ id: `wh34_ch${ch}`, channel: ch, tempC, battery: _resolveZoneBattery(s34.battery, [`temp_sensor_ch${ch}`, k34, `wn34_ch${ch}`], battMap, false) });
+        wh34.push({ id: `wh34_ch${ch}`, channel: ch, tempC, battery: _resolveZoneBattery(s34.battery, [`temp_sensor_ch${ch}`, k34, `wn34_ch${ch}`, `soil_temp_sensor_ch${ch}`], battMap, false) });
       }
     }
 
@@ -231,7 +247,7 @@ function _parseZones(data, battMap) {
       const moisturePct = _num(sSoil.soilmoisture);
       const ad = _num(sSoil.ad);
       if (moisturePct !== null || ad !== null) {
-        soil.push({ id: `soil_ch${ch}`, channel: ch, moisturePct, ad, battery: _resolveZoneBattery(sSoil.battery, [`soilmoisture_sensor_ch${ch}`, kSoil, `soil_moisture_ch${ch}`], battMap, false) });
+        soil.push({ id: `soil_ch${ch}`, channel: ch, moisturePct, ad, battery: _resolveZoneBattery(sSoil.battery, [`soilmoisture_sensor_ch${ch}`, kSoil, `soil_moisture_ch${ch}`, `soil_sensor_ch${ch}`], battMap, false) });
       }
     }
   }
@@ -302,23 +318,11 @@ export function parseEcowittPayload(raw, now = new Date()) {
   const zones = _parseZones(data, batteries.map);
 
   const summary = {
-    hasOutdoor: Boolean(outdoor),
-    hasPiezoRain: Boolean(piezo),
-    hasBucketRain: Boolean(bucket),
-    hasLightning: Boolean(lightning),
-    hasAqin: Boolean(aqin),
-    wh31eCount: zones.wh31e.length,
-    wh34Count: zones.wh34.length,
-    soilCount: zones.soil.length,
+    hasOutdoor: Boolean(outdoor), hasPiezoRain: Boolean(piezo), hasBucketRain: Boolean(bucket),
+    hasLightning: Boolean(lightning), hasAqin: Boolean(aqin),
+    wh31eCount: zones.wh31e.length, wh34Count: zones.wh34.length, soilCount: zones.soil.length,
   };
-  summary.totalDetectedSensors =
-    (summary.hasOutdoor ? 1 : 0) +
-    (summary.hasBucketRain ? 1 : 0) +
-    (summary.hasLightning ? 1 : 0) +
-    (summary.hasAqin ? 1 : 0) +
-    summary.wh31eCount +
-    summary.wh34Count +
-    summary.soilCount;
+  summary.totalDetectedSensors = (summary.hasOutdoor ? 1 : 0) + (summary.hasBucketRain ? 1 : 0) + (summary.hasLightning ? 1 : 0) + (summary.hasAqin ? 1 : 0) + summary.wh31eCount + summary.wh34Count + summary.soilCount;
 
   if (summary.totalDetectedSensors === 0 && !wind && !pressure && !solar) return null;
   return { timestamp, ageMin, isStale, outdoor, wind, pressure, solar, rain, lightning, aqin, zones, batteries, summary };

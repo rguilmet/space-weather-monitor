@@ -96,6 +96,33 @@ function _renderPmTile(label, band, fallbackUgM3 = null) {
     </div>`;
 }
 
+function _renderMiniBars(bars, isLow) {
+  const fillCls = isLow ? 'bg-amber-400' : 'bg-emerald-400';
+  let segs = '';
+  for (let i = 1; i <= 5; i++) {
+    segs += `<span class="inline-block w-[3px] h-[8px] rounded-[1px] ${i <= bars ? fillCls : 'bg-slate-700'}"></span>`;
+  }
+  return `<span class="inline-flex items-center gap-[1.5px] align-middle">${segs}</span>`;
+}
+
+function _renderDevicePowerBadge(prefix, dev, tooltip = '') {
+  if (!dev) return '';
+  const cls = dev.isLow
+    ? 'bg-amber-950/60 border-amber-600/70 text-amber-300'
+    : dev.isDc
+      ? 'bg-cyan-950/40 border-cyan-800/70 text-cyan-300'
+      : 'bg-slate-900/70 border-slate-700/80 text-emerald-300';
+  const tipAttr = tooltip ? ` title="${escapeHtml(tooltip)}"` : '';
+  const labelPrefix = prefix ? `${escapeHtml(prefix)}: ` : '';
+  if (dev.isDc) {
+    return `<span class="px-1.5 py-0.5 rounded border text-[10px] font-mono ${cls}"${tipAttr}>${labelPrefix}⚡ DC</span>`;
+  }
+  if (dev.kind === 'bars') {
+    return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-mono ${cls}"${tipAttr}><span>${labelPrefix}</span>${_renderMiniBars(dev.bars, dev.isLow)}<span>${escapeHtml(dev.label)}</span></span>`;
+  }
+  return `<span class="px-1.5 py-0.5 rounded border text-[10px] font-mono ${cls}"${tipAttr}>${labelPrefix}${escapeHtml(dev.label)}</span>`;
+}
+
 function _renderSetupOrPausedState(container, title, pwsState, { isSimulationMode, isCompact }) {
   if (isSimulationMode) {
     container.innerHTML = `
@@ -214,6 +241,17 @@ export const SWMViewPws = (() => {
     const lgt = r.lightning || {};
     const hasRecentStrike = Number.isFinite(lgt.lastStrikeAgeMin) && lgt.lastStrikeAgeMin <= 60;
 
+    const dev = r.batteries?.devices || {};
+    const powerBadges = [
+      _renderDevicePowerBadge('WS90', dev.ws90Battery, 'Haptic Array Battery'),
+      _renderDevicePowerBadge('Cap', dev.ws90Capacitor, 'Haptic Array Supercapacitor'),
+      _renderDevicePowerBadge('Rain', dev.rain, 'Rainfall Sensor Battery'),
+      _renderDevicePowerBadge('WH57', dev.lightning, 'Lightning Sensor Battery'),
+    ].filter(Boolean);
+    const powerStripHtml = powerBadges.length
+      ? `<div class="mt-2.5 flex flex-wrap items-center gap-1.5">${powerBadges.join('')}</div>`
+      : '';
+
     const lowBatCount = r.batteries?.lowBatteryKeys?.length || 0;
     const statusBadge = isStale
       ? `<span class="px-2 py-0.5 rounded text-[10px] font-mono border border-amber-600/70 bg-amber-950/50 text-amber-300">STALE (${escapeHtml(_fmtAge(r.ageMin))})</span>`
@@ -286,6 +324,7 @@ export const SWMViewPws = (() => {
               <div class="text-[10px] font-mono text-gray-400 mt-0.5">${Number.isFinite(lgt.lastStrikeAgeMin) ? `Last: ${lgt.lastStrikeAgeMin}m ago` : 'No recent strike'}</div>
             </div>
           </div>
+          ${powerStripHtml}
         </div>
 
         <div class="mt-3 pt-2 border-t border-gray-800 flex items-center justify-between text-[10px] font-mono text-gray-400">
@@ -323,8 +362,11 @@ export const SWMViewPws = (() => {
 
     const isMetric = safeStorage.get('swm_weather_units') !== 'imperial';
     const aqStatus = _aqinStatus(aq);
-    const aqBattLow = r.batteries?.lowBatteryKeys?.some((k) => /co2|pm25|pm1|pm4|aqi|wh45|wh46|aqin/i.test(k));
-    const battText = aqBattLow ? '🔋 AQIN Low Batt' : 'AQIN OK';
+    const aqDev = r.batteries?.devices?.aqin;
+    const aqBattLow = aqDev ? aqDev.isLow : r.batteries?.lowBatteryKeys?.some((k) => /co2|pm25|pm1|pm4|aqi|wh45|wh46|aqin/i.test(k));
+    const powerHtml = aqDev
+      ? _renderDevicePowerBadge('AQIN', aqDev, aqDev.isDc ? 'AQI Combo Sensor: External DC Power' : 'AQI Combo Sensor Battery')
+      : `<span>${escapeHtml(aqBattLow ? '🔋 AQIN Low Batt' : 'AQIN OK')}</span>`;
     const humComfort = !Number.isFinite(aq.humidityPct)
       ? '--'
       : aq.humidityPct < 30
@@ -377,9 +419,9 @@ export const SWMViewPws = (() => {
           </div>
         </div>
 
-        <div class="mt-3 pt-2 border-t border-gray-800 flex items-center justify-between text-[10px] font-mono text-gray-400">
-          <span>${escapeHtml(battText)} &bull; ${escapeHtml(_fmtAge(r.ageMin))} &bull; ${r.timestamp ? escapeHtml(formatTimeForZone(r.timestamp, timezone)) : '--'}</span>
-          <button type="button" data-action="toggle-pws-units" class="text-cyan-400 hover:text-cyan-300 cursor-pointer">${isMetric ? 'Metric (°C)' : 'Imperial (°F)'} ⇄</button>
+        <div class="mt-3 pt-2 border-t border-gray-800 flex items-center justify-between text-[10px] font-mono text-gray-400 gap-2">
+          <div class="flex items-center gap-1.5 flex-wrap">${powerHtml}<span>&bull; ${escapeHtml(_fmtAge(r.ageMin))} &bull; ${r.timestamp ? escapeHtml(formatTimeForZone(r.timestamp, timezone)) : '--'}</span></div>
+          <button type="button" data-action="toggle-pws-units" class="text-cyan-400 hover:text-cyan-300 cursor-pointer shrink-0">${isMetric ? 'Metric (°C)' : 'Imperial (°F)'} ⇄</button>
         </div>
       </div>`;
   }

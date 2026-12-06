@@ -83,6 +83,22 @@ describe('Plan 5 Wave A (v8.19.0): Ecowitt HP2560 PWS Model, Settings & Security
     expect(parsed.zones.wh34[1].battery).toMatchObject({ isLow: true, label: '1.18V' });
     expect(parsed.zones.soil[0]).toMatchObject({ channel: 1, moisturePct: 38, ad: 195 });
     expect(parsed.zones.soil[0].battery).toMatchObject({ isLow: false, label: '1.45V' });
+    expect(parsed.batteries.devices.ws90Battery).toMatchObject({ label: '3.28V', isLow: false });
+    expect(parsed.batteries.devices.ws90Capacitor).toMatchObject({ label: '2.9V', isLow: false });
+    expect(parsed.batteries.devices.rain).toMatchObject({ label: '1.5V', isLow: false });
+    expect(parsed.batteries.devices.lightning).toMatchObject({ bars: 4, label: '4/5', isLow: false });
+    expect(parsed.batteries.devices.aqin).toMatchObject({ isDc: true, label: 'DC', isLow: false });
+
+    // Low battery thresholds for WS90 (< 2.4V) and battery-powered AQIN (<= 1/5)
+    const lowBattParsed = parseEcowittPayload({
+      ...hp2560Fixture,
+      data: {
+        ...hp2560Fixture.data,
+        battery: { haptic_array_battery: { unit: 'V', value: '2.2' }, aqi_combo_sensor: { unit: '', value: '1' } },
+      },
+    }, freshNow);
+    expect(lowBattParsed.batteries.devices.ws90Battery).toMatchObject({ label: '2.2V', isLow: true });
+    expect(lowBattParsed.batteries.devices.aqin).toMatchObject({ kind: 'bars', bars: 1, label: '1/5', isLow: true });
 
     // Adding 2 more WH34 probes (ch7 & ch8) parses up to all 8 supported channels automatically
     const eightProbesPayload = {

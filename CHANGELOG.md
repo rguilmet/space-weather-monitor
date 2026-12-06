@@ -4,6 +4,13 @@ All notable changes to **Space Weather Monitor (SWM)** will be documented in thi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.20.5] - 2026-12-06
+
+### Added
+- **Full Device Power & Battery Indicators (`src/models/swm-model-pws.js`, `src/views/swm-view-pws.js`):**
+  - Added unified `_formatBattery()` and `batteries.devices` normalization in `src/models/swm-model-pws.js` (remaining strictly `< 440` LOC) covering **WS90 Haptic Array Battery** (`< 2.4V` low), **WS90 Supercapacitor** (`< 1.8V` low), **WH40 Rainfall Sensor** (`V` / bars), **WH57 Lightning Sensor** (`0–5` signal/battery bars), **AQIN / AQI Combo Sensor** (detects external `⚡ DC` power or `0–5` battery bars), plus extra WH34/Soil fallback keys (`soil_temp_sensor_ch*`, `soil_sensor_ch*`).
+  - Added a live power/battery strip on **Backyard Weather (`pws-outdoor`)** showing `WS90`, `Cap`, `Rain`, and `WH57` with a 5-segment micro-meter, replaced static status text in **Indoor Air Quality (`pws-aqin`)** with live `⚡ DC` or `0–5` bar indicators, and expanded fixtures & tests in `tests/plan5-wave-a-pws.test.js` and `tests/plan5-waves-bc-pws-ui.test.js`.
+
 ## [8.20.4] - 2026-12-06
 
 ### Changed & Added

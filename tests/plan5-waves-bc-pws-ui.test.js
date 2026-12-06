@@ -174,6 +174,10 @@ describe('Plan 5 Waves B & C (v8.20.0): PWS Weather/HUD Fusion & 3 Toggleable Da
     expect(outEl.textContent).toContain('WH40:');
     expect(outEl.textContent).toContain('4 today');
     expect(outEl.textContent).toContain('Rising');
+    expect(outEl.textContent).toContain('3.28V');
+    expect(outEl.textContent).toContain('2.9V');
+    expect(outEl.textContent).toContain('1.5V');
+    expect(outEl.textContent).toContain('4/5');
 
     expect(outEl.textContent).toContain('1011.4 hPa');
 
@@ -192,6 +196,17 @@ describe('Plan 5 Waves B & C (v8.20.0): PWS Weather/HUD Fusion & 3 Toggleable Da
     expect(aqinEl.textContent).toContain('AQI 14');
     expect(aqinEl.textContent).toContain('24h AQI 10');
     expect(aqinEl.textContent).toContain('68.7°F');
+    expect(aqinEl.textContent).toContain('DC');
+
+    // Battery-powered low AQIN shows 1/5 indicator cleanly
+    SWMViewPws.renderPwsAqinCard({
+      ...pwsState,
+      reading: {
+        ...reading,
+        batteries: { ...reading.batteries, devices: { ...reading.batteries.devices, aqin: { isLow: true, isDc: false, kind: 'bars', bars: 1, label: '1/5' } } },
+      },
+    }, { isSimulationMode: false, timezone: 'UTC' });
+    expect(aqinEl.textContent).toContain('1/5');
 
     // Unconfigured + SIM mode
     SWMViewPws.renderPwsOutdoorCard({ reading: null, configured: false }, { isSimulationMode: false });
