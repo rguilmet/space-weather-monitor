@@ -16,6 +16,7 @@ MD_FILES = [
     "README.md",
     "AGENTS.md",
     "CONTRIBUTING.md",
+    "doc/USER_GUIDE.md",
     "doc/critical_design_review.md",
     "doc/critical_design_review_v2.md",
     "doc/archive/README.md",
