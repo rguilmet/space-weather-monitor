@@ -4,10 +4,17 @@ All notable changes to **Space Weather Monitor (SWM)** will be documented in thi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [8.21.0] - 2026-12-06
+
+### Added
+- **Plan 6 Wave B — Animated GOES Band 13 IR Loops & Click-to-Inspect METAR Pins (`src/models/swm-model-radar.js`, `src/models/swm-model-nws.js`, `src/models/swm-model-weather.js`, `src/views/swm-view-radar.js`, `src/views/swm-view-radar-metar.js`, `src/main.js`, `index.html`):**
+  - Added keyless multi-frame **UW–Madison SSEC RealEarth** GOES-19/18 Band 13 IR tile loops (`G19-ABI-CONUS-BAND13` / `G18-ABI-CONUS-BAND13`, 12 frames at ~10-min intervals across ~2 hours), enabling Play/Pause & timeline scrubbing in standalone **`GOES IR`** mode and time-synchronized cloud + precip playback in **`Radar + IR`** mode (with automatic static IEM GOES IR fallback).
+  - Upgraded [`src/models/swm-model-nws.js`](src/models/swm-model-nws.js) to preserve station coordinates (`lat`, `lon`) and fetch up to 3 nearby US NWS/METAR stations in parallel (`observedStations`).
+  - Added pixel-accurate Web Mercator airport **METAR station pins** (`src/views/swm-view-radar-metar.js`) on `#radar-viewport` with color-coded sky badges, a persisted **`METAR`** toggle pill (`swm_radar_prefs_v1.showMetar`), and click-to-inspect popovers (station ID/name, distance, sky/ceiling, temperature, visibility, present weather, and age).
+  - Updated `index.html` CSP (`connect-src` & `img-src` for `https://realearth.ssec.wisc.edu`), registered `radar-metar-view` in `MODULE_MANIFEST` (`41` entries), added sanitized fixture `tests/fixtures/realearth_goes_times_sample.json` and Wave B regression coverage in [`tests/plan6-radar-sat.test.js`](tests/plan6-radar-sat.test.js), and refreshed [`doc/USER_GUIDE.md`](doc/USER_GUIDE.md) / [`doc/USER_GUIDE.pdf`](doc/USER_GUIDE.pdf).
 
 ### Documentation
-- **CDR `v3.0.0` & Project Retrospective ([`doc/critical_design_review_v3.md`](doc/critical_design_review_v3.md)):** completed end-of-cycle Critical Design Review & Retrospective across `v7.11.0 → v8.12.0 → v8.20.7` (`0` P0/P1/P2 findings, `0` MVC/network/audit issues, `117/117` tests, Plans 1–6 archived) and synced [`README.md`](README.md), [`plans/README.md`](plans/README.md), [`scripts/verify_docs.py`](scripts/verify_docs.py), and `.agents/` handoff context.
+- **CDR `v3.0.0` & Project Retrospective ([`doc/critical_design_review_v3.md`](doc/critical_design_review_v3.md)):** completed end-of-cycle Critical Design Review & Retrospective across `v7.11.0 → v8.12.0 → v8.20.7` (`0` P0/P1/P2 findings, `0` MVC/network/audit issues, Plans 1–6 archived) and synced [`README.md`](README.md), [`plans/README.md`](plans/README.md), [`scripts/verify_docs.py`](scripts/verify_docs.py), and `.agents/` handoff context.
 
 ## [8.20.7] - 2026-12-06
 

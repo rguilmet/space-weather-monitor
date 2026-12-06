@@ -259,6 +259,7 @@ function tick(forceFull = false) {
       timezone: tz,
       isSimulationMode: isSim,
       now,
+      observedStations: isSim ? [] : fusedWeatherState.observedStations || [],
       onRefresh: triggerRadarRefresh,
     });
   }
@@ -313,7 +314,7 @@ function startFetchers(options = {}) {
     SWMWeatherModel.updateData(store.state.location).then((ok) => {
       if (ok) {
         SWMViewChrome.updateFooterTimestamp('ts-weather');
-        store.markDirty('weather', 'telemetry');
+        store.markDirty('weather', 'telemetry', 'radar');
         tick(false);
       }
     });
@@ -337,7 +338,7 @@ function startFetchers(options = {}) {
     });
 
   const runRadar = () =>
-    SWMRadarModel.updateData().then((ok) => {
+    SWMRadarModel.updateData(store.state.location).then((ok) => {
       if (ok) SWMViewChrome.updateFooterTimestamp('ts-radar');
       store.markDirty('radar');
       tick(false);

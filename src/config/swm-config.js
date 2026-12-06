@@ -2,7 +2,7 @@
  * Central configuration, endpoints, visual vocabulary, and physics profiles.
  */
 
-export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'v8.20.7';
+export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'v8.21.0';
 export const APP_BUILD_DT = typeof __APP_BUILD_DT__ !== 'undefined' ? __APP_BUILD_DT__ : '2026-12-06T13:30:00-05:00';
 
 export const MODULE_MANIFEST = [
@@ -38,6 +38,7 @@ export const MODULE_MANIFEST = [
   { key: 'sky-editor-view', file: 'src/views/swm-view-sky-editor.js', version: APP_VERSION },
   { key: 'swm-weather', file: 'src/views/swm-view-weather.js', version: APP_VERSION },
   { key: 'radar-view', file: 'src/views/swm-view-radar.js', version: APP_VERSION },
+  { key: 'radar-metar-view', file: 'src/views/swm-view-radar-metar.js', version: APP_VERSION },
   { key: 'pws-view', file: 'src/views/swm-view-pws.js', version: APP_VERSION },
   { key: 'pws-zones-view', file: 'src/views/swm-view-pws-zones.js', version: APP_VERSION },
   { key: 'swm-scope', file: 'src/views/swm-view-scope.js', version: APP_VERSION },
@@ -109,6 +110,7 @@ export const API_ENDPOINTS = {
   OPEN_METEO_BASE: 'https://api.open-meteo.com/v1/forecast',
   NWS_BASE: 'https://api.weather.gov',
   RAINVIEWER_MAPS: 'https://api.rainviewer.com/public/weather-maps.json',
+  REALEARTH_TIMES: 'https://realearth.ssec.wisc.edu/api/times',
   ECOWITT_V3_REALTIME: 'https://api.ecowitt.net/api/v3/device/real_time',
   SOLAR: {
     XRAY_1M: 'https://services.swpc.noaa.gov/json/goes/primary/xrays-1-day.json',
@@ -434,6 +436,11 @@ export const RADAR_CONFIG = {
   ESRI_DARK_BASE: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile',
   ESRI_REFERENCE_OVERLAY: 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile',
   IEM_TILE_BASE: 'https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0',
+  REALEARTH_TILE_BASE: 'https://realearth.ssec.wisc.edu/tiles',
+  REALEARTH_EAST_PRODUCT: 'G19-ABI-CONUS-BAND13',
+  REALEARTH_WEST_PRODUCT: 'G18-ABI-CONUS-BAND13',
+  REALEARTH_MAX_FRAMES: 12,
+  REALEARTH_FRAME_STEP: 2,
   GOES_CDN_BASE: 'https://cdn.star.nesdis.noaa.gov',
   NEXRAD_FRAME_OFFSETS: [50, 45, 40, 35, 30, 25, 20, 15, 10, 5, 0],
 };

@@ -276,8 +276,9 @@ Combines **four global weather models** (`GFS/HRRR`, `ECMWF`, `ICON`, `GEM`) upd
 
 #### **13. Weather Radar & GOES Satellite (`radar-sat`)**
 * **Radar (`RainViewer`):** 2-hour animated precipitation loop (`Play/Pause`) to spot approaching rain or snow squalls.
-* **GOES IR (`IEM GOES-East/West Band 13`):** Infrared satellite measures *cloud-top heat*, so **it works 24 hours a day in pitch darkness!** Great for watching cloud decks break up from the west.
-* **Radar + IR & GOES Sector:** Layer precipitation right over cloud cover, or switch to NOAA's high-res regional **GOES GeoColor/IR Sector** view. Tap **`Expand ⤢`** anytime for a full-width look.
+* **GOES IR (`GOES-19/18 Band 13`):** Infrared satellite measures *cloud-top heat*, so **it works 24 hours a day in pitch darkness!** Press **Play** to animate the ~2-hour infrared cloud loop (via UW–Madison SSEC RealEarth, with IEM static backup) and watch cloud decks break up from the west.
+* **Radar + IR & GOES Sector:** Animates precipitation and infrared cloud tops together in sync, or switches to NOAA's high-res regional **GOES GeoColor/IR Sector** view. Tap **`Expand ⤢`** anytime for a full-width look.
+* **Airport METAR Pins (`METAR` toggle):** For US sites, click any color-coded airport pin (`KPWM`, etc.) directly on the map to inspect real-time cloud cover, ceiling, temperature, visibility, and weather right at that airport!
 
 ---
 

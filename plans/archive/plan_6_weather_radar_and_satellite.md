@@ -1,7 +1,7 @@
 # Plan 6: Keyless Weather Radar & GOES Cloud Satellite Card
 
-**Status:** Complete & Archived (`v8.18.2` — Wave A Shipped; optional Wave B deferred)  
-**Target Release:** `v8.18.2` (Wave A Core Card + Esri Dark Gray Basemap + Z7 Cap — Complete)  
+**Status:** Complete & Archived (`v8.21.0` — Waves A & B Shipped)  
+**Target Release:** `v8.18.2` (Wave A Core Card + Esri Dark Gray + Z7 Cap) → `v8.21.0` (Wave B Animated GOES IR Loops + METAR Station Pins)  
 **Parent Index:** [`../README.md`](../README.md) | **Archive Index:** [`README.md`](README.md) | **Related Plan:** [`plan_5_ecowitt_pws_integration.md`](plan_5_ecowitt_pws_integration.md) (complete)  
 **Architectural Guardrails:** [`../../AGENTS.md`](../../AGENTS.md) | [`../../.agents/hyper-context-anchor.md`](../../.agents/hyper-context-anchor.md)
 
@@ -73,5 +73,6 @@ All endpoints below were probed live on `2026-12-06` with `Origin: https://rguil
    - Run `npm run verify`: `0` ESLint errors/warnings, all tests passing, Vite production build clean, `check_secrets.py` & `verify_docs.py` passing.
 3. Live visual smoke verification against live CartoDB, RainViewer, IEM GOES IR, and NOAA STAR GOES-19 endpoints.
 
-### Wave B (Optional Follow-Up If Desired After Wave A)
-- Add animated multi-frame GOES IR loop from IEM time-stamped tile caches or click-to-inspect METAR/NWS station markers overlaid on the radar tile grid.
+### Wave B — Animated GOES IR Loops & Click-to-Inspect METAR Pins (`v8.21.0` — Complete)
+- Added keyless multi-frame **UW–Madison SSEC RealEarth** GOES-19/18 Band 13 IR tile loops (`G19-ABI-CONUS-BAND13` / `G18-ABI-CONUS-BAND13`, 12 frames at ~10-min intervals across ~2 hours) animating both standalone **`GOES IR`** playback and synchronized **`Radar + IR`** playback, with automatic static IEM GOES IR fallback.
+- Added pixel-accurate Web Mercator airport **METAR station pins** (`src/views/swm-view-radar-metar.js`, up to 3 nearby US NWS/METAR stations) with color-coded sky badges, a persisted **`METAR`** toggle pill, and click-to-inspect popovers (station ID/name, distance, sky/ceiling, temperature, visibility, present weather, and age).

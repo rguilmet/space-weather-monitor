@@ -6,9 +6,13 @@ import {
   buildIemTileUrl,
   buildNexradFrames,
   buildRainViewerTileUrl,
+  buildRealEarthTileUrl,
   buildReferenceOverlayTileUrl,
+  findNearestIrFrame,
   latLonToTileViewport,
   parseRainViewerPayload,
+  parseRealEarthTimesPayload,
+  projectLatLonToViewportOffset,
   selectGoesSector,
   SWMRadarModel,
 } from '../src/models/swm-model-radar.js';
@@ -17,6 +21,9 @@ import { DEFAULT_CARDS, createCardRegistry } from '../src/core/card-registry.js'
 
 const rainViewerFixture = JSON.parse(
   fs.readFileSync(path.resolve('tests/fixtures/rainviewer_sample.json'), 'utf8')
+);
+const realEarthFixture = JSON.parse(
+  fs.readFileSync(path.resolve('tests/fixtures/realearth_goes_times_sample.json'), 'utf8')
 );
 
 describe('Plan 6 Wave A (v8.18.0): Keyless Weather Radar & GOES Satellite Card', () => {
@@ -201,13 +208,134 @@ describe('Plan 6 Wave A (v8.18.0): Keyless Weather Radar & GOES Satellite Card',
     expect(html).toContain('https://api.rainviewer.com');
     expect(html).toContain('https://tilecache.rainviewer.com');
     expect(html).toContain('https://mesonet.agron.iastate.edu');
+    expect(html).toContain('https://realearth.ssec.wisc.edu');
     expect(html).toContain('https://cdn.star.nesdis.noaa.gov');
     expect(html).toContain('https://server.arcgisonline.com');
     expect(html).not.toContain('cartocdn.com');
 
-    for (const rel of ['src/models/swm-model-radar.js', 'src/views/swm-view-radar.js']) {
+    for (const rel of ['src/models/swm-model-radar.js', 'src/views/swm-view-radar.js', 'src/views/swm-view-radar-metar.js']) {
       const lines = fs.readFileSync(path.resolve(rel), 'utf8').split(/\r?\n/).length;
       expect(lines, `${rel} has ${lines} lines`).toBeLessThan(460);
     }
+  });
+
+  it('Plan 6 Wave B: parses RealEarth GOES IR loops, projects METAR pins, animates GOES IR, and renders click-to-inspect popovers', async () => {
+    vi.useFakeTimers();
+    const irFrames = parseRealEarthTimesPayload(realEarthFixture, 'G19-ABI-CONUS-BAND13', 6, 2);
+    expect(irFrames).toHaveLength(6);
+    expect(irFrames[5].day).toBe('20261206');
+    expect(irFrames[5].hms).toBe('185118');
+    expect(buildRealEarthTileUrl(irFrames[5].product, irFrames[5].day, irFrames[5].hms, 19, 23, 6)).toBe(
+      'https://realearth.ssec.wisc.edu/tiles/G19-ABI-CONUS-BAND13/20261206/185118/6/19/23.png'
+    );
+
+    const nearest = findNearestIrFrame(irFrames, irFrames[2].epochSec + 60);
+    expect(nearest.hms).toBe(irFrames[2].hms);
+
+    const vp = latLonToTileViewport(45.0, -70.0, 6, 3, 3);
+    const samePt = projectLatLonToViewportOffset(45.0, -70.0, vp);
+    expect(samePt).toEqual({ dxPx: 0, dyPx: 0 });
+    const eastPt = projectLatLonToViewportOffset(45.0, -69.0, vp);
+    expect(eastPt.dxPx).toBeGreaterThan(0);
+
+    // Parallel fetch in SWMRadarModel populates both RainViewer and RealEarth frames
+    const origFetch = globalThis.fetch;
+    globalThis.fetch = vi.fn().mockImplementation(async (url) => {
+      if (String(url).includes('realearth.ssec.wisc.edu')) {
+        return { ok: true, status: 200, json: async () => realEarthFixture };
+      }
+      return { ok: true, status: 200, json: async () => rainViewerFixture };
+    });
+    try {
+      const ok = await SWMRadarModel.updateData({ latitude: 45.0, longitude: -70.0 });
+      expect(ok).toBe(true);
+      const st = SWMRadarModel.getState();
+      expect(st.irSource).toBe('RealEarth');
+      expect(st.irFrames.length).toBeGreaterThan(1);
+    } finally {
+      globalThis.fetch = origFetch;
+    }
+
+    const metarStations = [
+      {
+        stationId: 'KPWM',
+        stationName: '<script>evil()</script>Portland Intl',
+        lat: 44.8,
+        lon: -70.2,
+        distanceKm: 27.4,
+        cloudCode: 'CLR',
+        cloudCoverPct: 0,
+        ceilingM: null,
+        textDescription: 'Clear',
+        presentWeather: [],
+        hasPrecip: false,
+        tempC: 2,
+        visibilityM: 16093,
+        ageMin: 12,
+      },
+      {
+        stationId: 'KLEW',
+        stationName: 'Auburn/Lewiston',
+        lat: 45.1,
+        lon: -69.9,
+        distanceKm: 13.8,
+        cloudCode: 'OVC',
+        cloudCoverPct: 100,
+        ceilingM: 900,
+        textDescription: 'Overcast',
+        presentWeather: ['Light Rain'],
+        hasPrecip: true,
+        tempC: 1,
+        visibilityM: 8000,
+        ageMin: 18,
+      },
+    ];
+
+    const state = {
+      host: 'https://tilecache.rainviewer.com',
+      frames: parseRainViewerPayload(rainViewerFixture).frames,
+      latestFrame: parseRainViewerPayload(rainViewerFixture).frames[4],
+      irFrames,
+      irSource: 'RealEarth',
+      isStale: false,
+    };
+
+    SWMViewRadar.renderRadarCard(state, {
+      location: { latitude: 45.0, longitude: -70.0, name: 'Test Site' },
+      timezone: 'UTC',
+      isSimulationMode: false,
+      now: new Date('2026-12-06T18:55:00Z'),
+      observedStations: metarStations,
+      isMetric: false,
+    });
+
+    const container = document.getElementById('radar-sat-container');
+    // METAR pins render on viewport and open click-to-inspect popover with XSS escaping
+    const pins = container.querySelectorAll('[data-metar-id]');
+    expect(pins).toHaveLength(2);
+    container.querySelector('[data-metar-id="KPWM"]').click();
+    const pop = container.querySelector('#radar-metar-popover');
+    expect(pop).not.toBeNull();
+    expect(pop.textContent).toContain('KPWM');
+    expect(pop.textContent).toContain('Portland Intl');
+    expect(pop.querySelector('script')).toBeNull();
+    container.querySelector('#btn-metar-popover-close').click();
+    expect(container.querySelector('#radar-metar-popover')).toBeNull();
+
+    // METAR toggle hides pins and persists preference
+    container.querySelector('#btn-radar-metar').click();
+    expect(container.querySelectorAll('[data-metar-id]')).toHaveLength(0);
+    expect(JSON.parse(localStorage.getItem(RADAR_PREFS_STORAGE_KEY)).showMetar).toBe(false);
+
+    // Switch to GOES IR layer: animated playback steps RealEarth IR tiles in place
+    container.querySelector('[data-radar-layer="ir"]').click();
+    expect(container.querySelector('#radar-frame-step').textContent).toBe('6/6');
+    const firstTileBefore = container.querySelector('img.radar-ir-tile').getAttribute('src');
+    expect(firstTileBefore).toContain('realearth.ssec.wisc.edu/tiles/G19-ABI-CONUS-BAND13/20261206/185118/');
+    container.querySelector('#btn-radar-play').click();
+    vi.advanceTimersByTime(600);
+    expect(container.querySelector('#radar-frame-step').textContent).toBe('1/6');
+    const firstTileAfter = container.querySelector('img.radar-ir-tile').getAttribute('src');
+    expect(firstTileAfter).not.toBe(firstTileBefore);
   });
 });

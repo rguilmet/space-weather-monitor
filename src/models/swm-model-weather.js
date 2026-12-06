@@ -409,6 +409,7 @@ export const SWMWeatherModel = (() => {
     lastFetch: null,
     isStale: true,
     observedStation: null,
+    observedStations: [],
     nwsStatus: 'idle',
     manualReport: null,
   };
@@ -441,6 +442,7 @@ export const SWMWeatherModel = (() => {
         : null;
     if (locKey && locKey !== _lastLocKey) {
       state.observedStation = null;
+      state.observedStations = [];
       state.nwsStatus = 'idle';
       _lastLocKey = locKey;
     }
@@ -452,12 +454,15 @@ export const SWMWeatherModel = (() => {
     state.nwsStatus = nwsResult.status;
     if (nwsResult.status === 'ok') {
       state.observedStation = nwsResult.observation;
+      state.observedStations = nwsResult.nearbyObservations?.length ? nwsResult.nearbyObservations : [nwsResult.observation];
     } else if (nwsResult.status === 'unsupported') {
       state.observedStation = null;
+      state.observedStations = [];
     } else if (state.observedStation?.timestamp) {
       const ageMin = (Date.now() - state.observedStation.timestamp.getTime()) / 60000;
       if (!Number.isFinite(ageMin) || ageMin > (WEATHER_CONFIG.NWS_MAX_OBS_AGE_MIN ?? 180)) {
         state.observedStation = null;
+        state.observedStations = [];
       }
     }
 

@@ -4,13 +4,16 @@ import {
   buildIemTileUrl,
   buildNexradFrames,
   buildRainViewerTileUrl,
+  buildRealEarthTileUrl,
   buildReferenceOverlayTileUrl,
+  findNearestIrFrame,
   latLonToTileViewport,
   selectGoesSector,
 } from '../models/swm-model-radar.js';
 import { escapeHtml, safeExternalUrl } from '../utils/sanitize.js';
 import { safeStorage } from '../utils/storage.js';
 import { formatTimeForZone } from '../utils/time.js';
+import { renderMetarOverlayHtml } from './swm-view-radar-metar.js';
 
 export const RADAR_PREFS_STORAGE_KEY = 'swm_radar_prefs_v1';
 
@@ -21,41 +24,28 @@ const PLAY_INTERVAL_MS = 550;
 
 function _loadPrefs() {
   const saved = safeStorage.getJson(RADAR_PREFS_STORAGE_KEY, null);
-  const layer = VALID_LAYERS.has(saved?.layer) ? saved.layer : RADAR_CONFIG.DEFAULT_LAYER;
   const zoomRaw = Math.round(Number(saved?.zoom));
-  const zoom = Number.isFinite(zoomRaw)
-    ? Math.max(RADAR_CONFIG.MIN_ZOOM, Math.min(RADAR_CONFIG.MAX_ZOOM, zoomRaw))
-    : RADAR_CONFIG.DEFAULT_ZOOM;
   const opRaw = Number(saved?.opacity);
-  const opacity = Number.isFinite(opRaw) ? Math.max(0.3, Math.min(1, opRaw)) : RADAR_CONFIG.DEFAULT_OPACITY;
-  const goesProduct = saved?.goesProduct === '13' ? '13' : 'GEOCOLOR';
   return {
-    layer,
-    zoom,
-    opacity,
+    layer: VALID_LAYERS.has(saved?.layer) ? saved.layer : RADAR_CONFIG.DEFAULT_LAYER,
+    zoom: Number.isFinite(zoomRaw) ? Math.max(RADAR_CONFIG.MIN_ZOOM, Math.min(RADAR_CONFIG.MAX_ZOOM, zoomRaw)) : RADAR_CONFIG.DEFAULT_ZOOM,
+    opacity: Number.isFinite(opRaw) ? Math.max(0.3, Math.min(1, opRaw)) : RADAR_CONFIG.DEFAULT_OPACITY,
     expanded: Boolean(saved?.expanded),
-    goesProduct,
+    goesProduct: saved?.goesProduct === '13' ? '13' : 'GEOCOLOR',
     goesLoop: Boolean(saved?.goesLoop),
+    showMetar: saved?.showMetar !== false,
   };
 }
 
-function _savePrefs(prefs) {
-  safeStorage.setJson(RADAR_PREFS_STORAGE_KEY, prefs);
-}
-
-function _formatFrameTime(dateObj, timezone) {
-  if (!(dateObj instanceof Date) || isNaN(dateObj.getTime())) return '--:--';
-  return formatTimeForZone(dateObj, timezone);
-}
+const _savePrefs = (prefs) => safeStorage.setJson(RADAR_PREFS_STORAGE_KEY, prefs);
+const _formatFrameTime = (d, tz) => (d instanceof Date && !isNaN(d.getTime()) ? formatTimeForZone(d, tz) : '--:--');
 
 function _renderTileLayer(tiles, urlFn, extraClass = '') {
   const cls = extraClass ? `radar-tile ${extraClass}` : 'radar-tile';
-  return tiles
-    .map((t) => {
-      const attrs = extraClass ? ` data-tile-x="${t.x}" data-tile-y="${t.y}"` : '';
-      return `<img src="${escapeHtml(urlFn(t))}" alt="" width="256" height="256" decoding="async"${attrs} class="${cls}" style="left:${t.col * 256}px;top:${t.row * 256}px;" />`;
-    })
-    .join('');
+  return tiles.map((t) => {
+    const attrs = extraClass ? ` data-tile-x="${t.x}" data-tile-y="${t.y}"` : '';
+    return `<img src="${escapeHtml(urlFn(t))}" alt="" width="256" height="256" decoding="async"${attrs} class="${cls}" style="left:${t.col * 256}px;top:${t.row * 256}px;" />`;
+  }).join('');
 }
 
 export const SWMViewRadar = (() => {
@@ -63,16 +53,15 @@ export const SWMViewRadar = (() => {
   let _isPlaying = false;
   let _playTimer = null;
   let _frameOffsetFromLatest = 0;
+  let _selectedMetarId = null;
+  let _lastLocKey = '';
   let _lastRenderKey = '';
   let _lastRenderArgs = null;
   let _visibilityBound = false;
 
   function _stopPlayback() {
     _isPlaying = false;
-    if (_playTimer !== null) {
-      clearInterval(_playTimer);
-      _playTimer = null;
-    }
+    if (_playTimer !== null) { clearInterval(_playTimer); _playTimer = null; }
   }
 
   function _bindVisibilityGuard() {
@@ -81,69 +70,57 @@ export const SWMViewRadar = (() => {
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && _isPlaying) {
         _stopPlayback();
-        if (_lastRenderArgs) {
-          _lastRenderKey = '';
-          renderRadarCard(_lastRenderArgs.radarState, _lastRenderArgs.options);
-        }
+        if (_lastRenderArgs) { _lastRenderKey = ''; renderRadarCard(_lastRenderArgs.radarState, _lastRenderArgs.options); }
       }
     });
   }
 
   function _resolveFrames(radarState, sector, now) {
-    const hasRainViewer = Array.isArray(radarState?.frames) && radarState.frames.length > 0;
-    if (hasRainViewer) {
-      return {
-        source: 'RainViewer',
-        host: radarState.host,
-        frames: radarState.frames,
-      };
+    if (Array.isArray(radarState?.frames) && radarState.frames.length > 0) {
+      return { source: 'RainViewer', host: radarState.host, frames: radarState.frames };
     }
-    if (sector?.isNorthAmerica) {
-      return {
-        source: 'IEM NEXRAD',
-        host: null,
-        frames: buildNexradFrames(now),
-      };
-    }
-    return {
-      source: 'Offline',
-      host: null,
-      frames: [],
-    };
+    return sector?.isNorthAmerica
+      ? { source: 'IEM NEXRAD', host: null, frames: buildNexradFrames(now) }
+      : { source: 'Offline', host: null, frames: [] };
   }
 
-  function _frameIndex(frames) {
-    if (!Array.isArray(frames) || frames.length === 0) return -1;
-    const clamped = Math.max(0, Math.min(frames.length - 1, _frameOffsetFromLatest));
-    return frames.length - 1 - clamped;
-  }
+  const _frameIndex = (frames) => (!Array.isArray(frames) || frames.length === 0 ? -1 : frames.length - 1 - Math.max(0, Math.min(frames.length - 1, _frameOffsetFromLatest)));
 
-  function _radarTileUrl(sourceInfo, frame, x, y, z, cacheBucket) {
-    if (!frame) return '';
-    if (sourceInfo.source === 'RainViewer') {
-      return buildRainViewerTileUrl(sourceInfo.host, frame.path, x, y, z);
-    }
-    return buildIemTileUrl(frame.layer, x, y, z, cacheBucket);
-  }
+  const _radarTileUrl = (sourceInfo, frame, x, y, z, cacheBucket) => (!frame ? '' : sourceInfo.source === 'RainViewer' ? buildRainViewerTileUrl(sourceInfo.host, frame.path, x, y, z) : buildIemTileUrl(frame.layer, x, y, z, cacheBucket));
 
-  function _updateFrameInPlace(container, frames, sourceInfo, cacheBucket, timezone) {
-    const idx = _frameIndex(frames);
-    const frame = idx >= 0 ? frames[idx] : null;
+  function _updateFrameInPlace(container, ctx) {
+    const { timelineFrames, irFrames, sourceInfo, hasRadar, hasIr, cacheBucket, timezone } = ctx;
+    const idx = _frameIndex(timelineFrames);
+    const frame = idx >= 0 ? timelineFrames[idx] : null;
     const z = _prefs.zoom;
-    container.querySelectorAll('img.radar-precip-tile').forEach((img) => {
-      const tx = Number(img.getAttribute('data-tile-x'));
-      const ty = Number(img.getAttribute('data-tile-y'));
-      const url = _radarTileUrl(sourceInfo, frame, tx, ty, z, cacheBucket);
-      if (url && img.getAttribute('src') !== url) {
-        img.setAttribute('src', url);
+
+    if (hasRadar) {
+      container.querySelectorAll('img.radar-precip-tile').forEach((img) => {
+        const tx = Number(img.getAttribute('data-tile-x'));
+        const ty = Number(img.getAttribute('data-tile-y'));
+        const url = _radarTileUrl(sourceInfo, frame, tx, ty, z, cacheBucket);
+        if (url && img.getAttribute('src') !== url) img.setAttribute('src', url);
+      });
+    }
+
+    if (hasIr && irFrames.length > 0) {
+      const irFrame = hasRadar ? findNearestIrFrame(irFrames, frame?.epochSec) : frame;
+      if (irFrame) {
+        container.querySelectorAll('img.radar-ir-tile').forEach((img) => {
+          const tx = Number(img.getAttribute('data-tile-x'));
+          const ty = Number(img.getAttribute('data-tile-y'));
+          const url = buildRealEarthTileUrl(irFrame.product, irFrame.day, irFrame.hms, tx, ty, z);
+          if (url && img.getAttribute('src') !== url) img.setAttribute('src', url);
+        });
       }
-    });
+    }
+
     const slider = container.querySelector('#radar-frame-slider');
     if (slider) slider.value = String(Math.max(0, idx));
     const timeEl = container.querySelector('#radar-frame-time');
     if (timeEl) timeEl.textContent = frame ? _formatFrameTime(frame.time, timezone) : '--:--';
     const stepEl = container.querySelector('#radar-frame-step');
-    if (stepEl) stepEl.textContent = frames.length > 0 ? `${idx + 1}/${frames.length}` : '0/0';
+    if (stepEl) stepEl.textContent = timelineFrames.length > 0 ? `${idx + 1}/${timelineFrames.length}` : '0/0';
   }
 
   function _syncPlayButton(container) {
@@ -155,9 +132,9 @@ export const SWMViewRadar = (() => {
     btn.classList.toggle('text-white', _isPlaying);
   }
 
-  function _startPlayback(container, frames, sourceInfo, cacheBucket, timezone) {
+  function _startPlayback(container, ctx) {
     _stopPlayback();
-    if (!Array.isArray(frames) || frames.length < 2) return;
+    if (!Array.isArray(ctx.timelineFrames) || ctx.timelineFrames.length < 2) return;
     _isPlaying = true;
     _syncPlayButton(container);
     _playTimer = setInterval(() => {
@@ -167,16 +144,16 @@ export const SWMViewRadar = (() => {
         return;
       }
       if (_frameOffsetFromLatest <= 0) {
-        _frameOffsetFromLatest = frames.length - 1;
+        _frameOffsetFromLatest = ctx.timelineFrames.length - 1;
       } else {
         _frameOffsetFromLatest -= 1;
       }
-      _updateFrameInPlace(container, frames, sourceInfo, cacheBucket, timezone);
+      _updateFrameInPlace(container, ctx);
     }, PLAY_INTERVAL_MS);
   }
 
-  function _attachHandlers(container, context) {
-    const { radarState, options, frames, sourceInfo, cacheBucket, timezone, isSimulationMode } = context;
+  function _attachHandlers(container, ctx) {
+    const { radarState, options, timelineFrames, irFrames, isSimulationMode } = ctx;
     const rerender = () => {
       _lastRenderKey = '';
       renderRadarCard(radarState, options);
@@ -198,6 +175,10 @@ export const SWMViewRadar = (() => {
       const curIdx = OPACITY_STEPS.findIndex((v) => Math.abs(v - _prefs.opacity) < 0.05);
       _prefs.opacity = OPACITY_STEPS[(curIdx + 1) % OPACITY_STEPS.length];
     });
+    updatePref('#btn-radar-metar', () => {
+      _prefs.showMetar = !_prefs.showMetar;
+      if (!_prefs.showMetar) _selectedMetarId = null;
+    });
     updatePref('#btn-goes-product', () => {
       _prefs.goesProduct = _prefs.goesProduct === '13' ? 'GEOCOLOR' : '13';
     });
@@ -208,10 +189,24 @@ export const SWMViewRadar = (() => {
         const nextLayer = btn.getAttribute('data-radar-layer');
         if (!VALID_LAYERS.has(nextLayer) || nextLayer === _prefs.layer) return;
         _prefs.layer = nextLayer;
-        if (nextLayer === 'ir' || nextLayer === 'goes-sector') _stopPlayback();
+        _frameOffsetFromLatest = 0;
+        if (nextLayer === 'goes-sector' || (nextLayer === 'ir' && irFrames.length < 2)) _stopPlayback();
         _savePrefs(_prefs);
         rerender();
       });
+    });
+
+    container.querySelectorAll('[data-metar-id]').forEach((pin) => {
+      pin.addEventListener('click', () => {
+        const id = pin.getAttribute('data-metar-id');
+        _selectedMetarId = _selectedMetarId === id ? null : id;
+        rerender();
+      });
+    });
+
+    container.querySelector('#btn-metar-popover-close')?.addEventListener('click', () => {
+      _selectedMetarId = null;
+      rerender();
     });
 
     container.querySelector('#btn-radar-play')?.addEventListener('click', () => {
@@ -220,16 +215,16 @@ export const SWMViewRadar = (() => {
         _stopPlayback();
         _syncPlayButton(container);
       } else {
-        _startPlayback(container, frames, sourceInfo, cacheBucket, timezone);
+        _startPlayback(container, ctx);
       }
     });
 
     container.querySelector('#radar-frame-slider')?.addEventListener('input', (e) => {
       _stopPlayback();
       _syncPlayButton(container);
-      const targetIdx = Math.max(0, Math.min(frames.length - 1, parseInt(e.target.value, 10) || 0));
-      _frameOffsetFromLatest = Math.max(0, frames.length - 1 - targetIdx);
-      _updateFrameInPlace(container, frames, sourceInfo, cacheBucket, timezone);
+      const targetIdx = Math.max(0, Math.min(timelineFrames.length - 1, parseInt(e.target.value, 10) || 0));
+      _frameOffsetFromLatest = Math.max(0, timelineFrames.length - 1 - targetIdx);
+      _updateFrameInPlace(container, ctx);
     });
   }
 
@@ -244,66 +239,50 @@ export const SWMViewRadar = (() => {
     const isSimulationMode = Boolean(options.isSimulationMode);
     const now = options.now instanceof Date ? options.now : new Date();
     const cacheBucket = Math.floor(now.getTime() / 300000);
+    const observedStations = !isSimulationMode && Array.isArray(options.observedStations) ? options.observedStations : [];
+    const isMetric = typeof options.isMetric === 'boolean' ? options.isMetric : safeStorage.get('swm_weather_units') !== 'imperial';
+
+    const locKey = `${Number(location.latitude).toFixed(3)},${Number(location.longitude).toFixed(3)}`;
+    if (locKey !== _lastLocKey) {
+      _selectedMetarId = null;
+      _lastLocKey = locKey;
+    }
 
     if (isSimulationMode && _isPlaying) _stopPlayback();
-
-    // Apply Option 1 width toggle directly on the #astro-grid card container
     container.classList.toggle('lg:col-span-2', _prefs.expanded);
 
     const sector = selectGoesSector(location.latitude, location.longitude);
     const sourceInfo = _resolveFrames(radarState, sector, now);
-    const frames = sourceInfo.frames;
-    const latestPath = frames[frames.length - 1]?.path || frames[frames.length - 1]?.layer || 'none';
-    const locKey = `${Number(location.latitude).toFixed(3)},${Number(location.longitude).toFixed(3)}`;
-
-    const renderKey = [
-      locKey,
-      _prefs.layer,
-      _prefs.zoom,
-      _prefs.opacity.toFixed(2),
-      _prefs.expanded ? '1' : '0',
-      _prefs.goesProduct,
-      _prefs.goesLoop ? '1' : '0',
-      sourceInfo.source,
-      latestPath,
-      frames.length,
-      timezone,
-      isSimulationMode ? 'sim' : 'live',
-      cacheBucket,
-    ].join('|');
-
-    if (renderKey === _lastRenderKey && container.querySelector('.radar-sat-card')) {
-      return;
-    }
-    _lastRenderKey = renderKey;
-
-    const frameIdx = _frameIndex(frames);
-    const activeFrame = frameIdx >= 0 ? frames[frameIdx] : null;
-    const activeTimeText = activeFrame ? _formatFrameTime(activeFrame.time, timezone) : '--:--';
+    const irFrames = sector.isNorthAmerica && Array.isArray(radarState?.irFrames) ? radarState.irFrames : [];
     const hasRadar = _prefs.layer === 'radar' || _prefs.layer === 'radar-ir';
     const hasIr = _prefs.layer === 'ir' || _prefs.layer === 'radar-ir';
     const isGoesSector = _prefs.layer === 'goes-sector';
+    const timelineFrames = hasRadar ? sourceInfo.frames : (hasIr ? irFrames : []);
 
-    const statusBadgeClass = isSimulationMode
-      ? 'text-purple-300 border-purple-700/70 bg-purple-950/60'
-      : radarState?.isStale && sourceInfo.source !== 'IEM NEXRAD'
-        ? 'text-amber-300 border-amber-700/70 bg-amber-950/50'
-        : 'text-emerald-300 border-emerald-700/70 bg-emerald-950/50';
-    const statusLabel = isSimulationMode
-      ? 'SIM PAUSED'
-      : sourceInfo.source === 'RainViewer'
-        ? 'LIVE RADAR'
-        : sourceInfo.source === 'IEM NEXRAD'
-          ? 'NEXRAD BACKUP'
-          : 'SAT ONLY';
+    const latestRadarKey = sourceInfo.frames[sourceInfo.frames.length - 1]?.path || sourceInfo.frames[sourceInfo.frames.length - 1]?.layer || 'none';
+    const latestIrKey = irFrames[irFrames.length - 1] ? `${irFrames[irFrames.length - 1].day}.${irFrames[irFrames.length - 1].hms}` : 'static';
+    const metarKey = observedStations.map((s) => `${s.stationId}:${s.cloudCode || ''}:${s.ageMin ?? ''}`).join(',');
 
-    const layerBtn = (id, label) => {
-      const active = _prefs.layer === id;
-      const cls = active
-        ? 'bg-cyan-700/80 text-white border-cyan-500'
-        : 'bg-gray-800/80 text-gray-300 border-gray-700 hover:bg-gray-700';
-      return `<button type="button" data-radar-layer="${id}" class="px-2 py-0.5 rounded border text-[10px] font-bold transition-colors ${cls}">${label}</button>`;
-    };
+    const renderKey = [
+      locKey, _prefs.layer, _prefs.zoom, _prefs.opacity.toFixed(2), _prefs.expanded ? '1' : '0',
+      _prefs.goesProduct, _prefs.goesLoop ? '1' : '0', _prefs.showMetar ? '1' : '0', _selectedMetarId || '',
+      sourceInfo.source, latestRadarKey, sourceInfo.frames.length, latestIrKey, irFrames.length,
+      metarKey, isMetric ? 'm' : 'i', timezone, isSimulationMode ? 'sim' : 'live', cacheBucket,
+    ].join('|');
+
+    if (renderKey === _lastRenderKey && container.querySelector('.radar-sat-card')) return;
+    _lastRenderKey = renderKey;
+
+    const frameIdx = _frameIndex(timelineFrames);
+    const activeFrame = frameIdx >= 0 ? timelineFrames[frameIdx] : null;
+    const activeTimeText = activeFrame ? _formatFrameTime(activeFrame.time, timezone) : '--:--';
+    const activeIrFrame = hasIr && irFrames.length > 0
+      ? (hasRadar ? findNearestIrFrame(irFrames, activeFrame?.epochSec) : activeFrame)
+      : null;
+
+    const statusBadgeClass = isSimulationMode ? 'text-purple-300 border-purple-700/70 bg-purple-950/60' : radarState?.isStale && sourceInfo.source !== 'IEM NEXRAD' ? 'text-amber-300 border-amber-700/70 bg-amber-950/50' : 'text-emerald-300 border-emerald-700/70 bg-emerald-950/50';
+    const statusLabel = isSimulationMode ? 'SIM PAUSED' : sourceInfo.source === 'RainViewer' ? 'LIVE RADAR' : sourceInfo.source === 'IEM NEXRAD' ? 'NEXRAD BACKUP' : 'SAT ONLY';
+    const layerBtn = (id, label) => `<button type="button" data-radar-layer="${id}" class="px-2 py-0.5 rounded border text-[10px] font-bold transition-colors ${_prefs.layer === id ? 'bg-cyan-700/80 text-white border-cyan-500' : 'bg-gray-800/80 text-gray-300 border-gray-700 hover:bg-gray-700'}">${label}</button>`;
 
     let viewportHtml;
     if (isGoesSector) {
@@ -332,22 +311,26 @@ export const SWMViewRadar = (() => {
       const cols = _prefs.expanded ? 5 : 3;
       const vp = latLonToTileViewport(location.latitude, location.longitude, _prefs.zoom, cols, 3);
       const baseTiles = _renderTileLayer(vp.tiles, (t) => buildBasemapTileUrl(t.x, t.y, t.z));
-      const irTiles =
-        hasIr && sector.isNorthAmerica
-          ? _renderTileLayer(vp.tiles, (t) => buildIemTileUrl(sector.iemIrLayer, t.x, t.y, t.z, cacheBucket))
-          : '';
-      const precipTiles =
-        hasRadar && activeFrame
-          ? _renderTileLayer(vp.tiles, (t) => _radarTileUrl(sourceInfo, activeFrame, t.x, t.y, t.z, cacheBucket), 'radar-precip-tile')
-          : '';
+      const irTiles = hasIr && sector.isNorthAmerica
+        ? (activeIrFrame
+          ? _renderTileLayer(vp.tiles, (t) => buildRealEarthTileUrl(activeIrFrame.product, activeIrFrame.day, activeIrFrame.hms, t.x, t.y, t.z), 'radar-ir-tile')
+          : _renderTileLayer(vp.tiles, (t) => buildIemTileUrl(sector.iemIrLayer, t.x, t.y, t.z, cacheBucket), 'radar-ir-tile'))
+        : '';
+      const precipTiles = hasRadar && activeFrame
+        ? _renderTileLayer(vp.tiles, (t) => _radarTileUrl(sourceInfo, activeFrame, t.x, t.y, t.z, cacheBucket), 'radar-precip-tile')
+        : '';
       const refTiles = _renderTileLayer(vp.tiles, (t) => buildReferenceOverlayTileUrl(t.x, t.y, t.z), 'radar-ref-tile');
+      const metarOverlayHtml = renderMetarOverlayHtml(observedStations, vp, _prefs.expanded, _prefs.showMetar, _selectedMetarId, isMetric);
 
       const irOpacity = hasRadar ? Math.min(0.45, _prefs.opacity * 0.6).toFixed(2) : _prefs.opacity.toFixed(2);
       const zoomLabel = ZOOM_LABELS[vp.z] || `Z${vp.z}`;
-      const naNote =
-        hasIr && !sector.isNorthAmerica
-          ? '<div class="absolute top-2 left-2 z-20 px-2 py-0.5 rounded bg-black/75 border border-amber-700/70 text-[9px] font-mono text-amber-200">GOES IR covers North America</div>'
-          : '';
+      const naNote = hasIr && !sector.isNorthAmerica
+        ? '<div class="absolute top-2 left-2 z-20 px-2 py-0.5 rounded bg-black/75 border border-amber-700/70 text-[9px] font-mono text-amber-200">GOES IR covers North America</div>'
+        : '';
+      const canAnimate = timelineFrames.length > 0;
+      const metarToggleHtml = observedStations.length > 0
+        ? `<button type="button" id="btn-radar-metar" aria-pressed="${_prefs.showMetar ? 'true' : 'false'}" class="px-1.5 py-0.5 rounded border font-mono text-[10px] transition-colors ${_prefs.showMetar ? 'bg-emerald-900/70 border-emerald-500/80 text-emerald-200' : 'bg-gray-800 hover:bg-gray-700 border-gray-700 text-gray-400'}" title="Toggle nearby airport METAR pins">METAR</button>`
+        : '';
 
       viewportHtml = `
         <div id="radar-viewport" class="radar-viewport relative w-full h-[270px] rounded-lg overflow-hidden border border-gray-700/80 bg-[#080c14]" data-grid-cols="${vp.cols}" data-zoom="${vp.z}">
@@ -361,6 +344,7 @@ export const SWMViewRadar = (() => {
             <span class="radar-crosshair-ring"></span>
             <span class="radar-crosshair-dot"></span>
           </div>
+          ${metarOverlayHtml}
           ${naNote}
           <div class="absolute bottom-1.5 right-1.5 z-20 px-1.5 py-0.5 rounded bg-black/70 text-[9px] font-mono text-gray-300 border border-gray-700/70">
             ${escapeHtml(vp.lat.toFixed(2))}°, ${escapeHtml(vp.lon.toFixed(2))}° &bull; Z${vp.z} (${escapeHtml(zoomLabel)})
@@ -369,11 +353,12 @@ export const SWMViewRadar = (() => {
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2 mt-2 text-[10px]">
           <div class="flex items-center gap-1.5">
-            ${hasRadar && frames.length > 0 ? `<button type="button" id="btn-radar-play" aria-pressed="${_isPlaying ? 'true' : 'false'}" class="px-2 py-0.5 rounded border border-gray-600 bg-gray-800 hover:bg-gray-700 text-gray-200 font-bold" ${isSimulationMode ? 'disabled' : ''}>${_isPlaying ? '⏸ Pause' : '▶ Play'}</button>` : ''}
-            ${hasRadar && frames.length > 1 ? `<input id="radar-frame-slider" type="range" min="0" max="${frames.length - 1}" value="${Math.max(0, frameIdx)}" aria-label="Radar Timeline Frame" class="w-24 sm:w-32 accent-cyan-400 cursor-pointer" />` : ''}
-            ${hasRadar ? `<span id="radar-frame-time" class="font-mono text-cyan-300">${escapeHtml(activeTimeText)}</span><span id="radar-frame-step" class="font-mono text-gray-500">${frames.length > 0 ? `${frameIdx + 1}/${frames.length}` : ''}</span>` : `<span class="font-mono text-cyan-300">${escapeHtml(sector.satellite)} IR Cloud Top</span>`}
+            ${canAnimate ? `<button type="button" id="btn-radar-play" aria-pressed="${_isPlaying ? 'true' : 'false'}" class="px-2 py-0.5 rounded border border-gray-600 bg-gray-800 hover:bg-gray-700 text-gray-200 font-bold" ${isSimulationMode ? 'disabled' : ''}>${_isPlaying ? '⏸ Pause' : '▶ Play'}</button>` : ''}
+            ${timelineFrames.length > 1 ? `<input id="radar-frame-slider" type="range" min="0" max="${timelineFrames.length - 1}" value="${Math.max(0, frameIdx)}" aria-label="Radar Timeline Frame" class="w-24 sm:w-32 accent-cyan-400 cursor-pointer" />` : ''}
+            ${canAnimate ? `<span id="radar-frame-time" class="font-mono text-cyan-300">${escapeHtml(activeTimeText)}</span><span id="radar-frame-step" class="font-mono text-gray-500">${frameIdx + 1}/${timelineFrames.length}</span>` : `<span class="font-mono text-cyan-300">${escapeHtml(sector.satellite)} IR Cloud Top</span>`}
           </div>
           <div class="flex items-center gap-1.5">
+            ${metarToggleHtml}
             <button type="button" id="btn-radar-opacity" class="px-1.5 py-0.5 rounded bg-gray-800 hover:bg-gray-700 border border-gray-700 font-mono text-gray-300" title="Cycle weather overlay opacity (55% / 72% / 90%)">Opac ${Math.round(_prefs.opacity * 100)}%</button>
             <div class="flex items-center gap-0.5 pl-1.5 border-l border-gray-700/80">
               <button type="button" id="btn-radar-zoom-out" class="px-2 py-0.5 rounded bg-gray-800 hover:bg-gray-700 border border-gray-700 font-bold text-gray-200 disabled:opacity-35 disabled:cursor-not-allowed" aria-label="Zoom out" ${vp.z <= RADAR_CONFIG.MIN_ZOOM ? 'disabled' : ''}>-</button>
@@ -384,6 +369,12 @@ export const SWMViewRadar = (() => {
         </div>
       `;
     }
+
+    const headerSource = isGoesSector
+      ? `${sector.satellite} STAR`
+      : _prefs.layer === 'ir'
+        ? (irFrames.length > 0 ? `${sector.satellite} RealEarth` : 'IEM Static IR')
+        : sourceInfo.source;
 
     container.innerHTML = `
       <div class="radar-sat-card metric-card card-live p-4 rounded-xl shadow-xl h-full flex flex-col justify-between gap-2">
@@ -406,7 +397,7 @@ export const SWMViewRadar = (() => {
               ${layerBtn('ir', 'GOES IR')}
               ${layerBtn('goes-sector', 'GOES Sector')}
             </div>
-            <span class="text-[9px] font-mono text-gray-400">Source: ${escapeHtml(isGoesSector ? `${sector.satellite} STAR` : sourceInfo.source)}</span>
+            <span class="text-[9px] font-mono text-gray-400">Source: ${escapeHtml(headerSource)}</span>
           </div>
 
           ${viewportHtml}
@@ -414,7 +405,7 @@ export const SWMViewRadar = (() => {
 
         <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-gray-800/80 text-[9px] font-mono text-gray-400">
           <span>Basemap: Esri Dark Gray &bull; Precip: RainViewer / IEM NEXRAD</span>
-          <span>Clouds: ${escapeHtml(sector.satellite)} Band 13 IR (Bright = High/Cold)</span>
+          <span>Clouds: ${escapeHtml(sector.satellite)} Band 13 IR (${irFrames.length > 0 ? 'RealEarth Loop' : 'IEM'})</span>
         </div>
       </div>
     `;
@@ -422,8 +413,11 @@ export const SWMViewRadar = (() => {
     _attachHandlers(container, {
       radarState,
       options,
-      frames,
+      timelineFrames,
+      irFrames,
       sourceInfo,
+      hasRadar,
+      hasIr,
       cacheBucket,
       timezone,
       isSimulationMode,
@@ -436,6 +430,8 @@ export const SWMViewRadar = (() => {
       _stopPlayback();
       _prefs = _loadPrefs();
       _frameOffsetFromLatest = 0;
+      _selectedMetarId = null;
+      _lastLocKey = '';
       _lastRenderKey = '';
       _lastRenderArgs = null;
     },

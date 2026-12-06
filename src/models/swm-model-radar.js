@@ -87,6 +87,31 @@ export function latLonToTileViewport(lat, lon, zoom = RADAR_CONFIG.DEFAULT_ZOOM,
   };
 }
 
+export function projectLatLonToViewportOffset(targetLat, targetLon, viewport) {
+  if (!viewport || !Number.isFinite(targetLat) || !Number.isFinite(targetLon) || !Number.isFinite(viewport.z)) {
+    return null;
+  }
+  const safeLat = Math.max(-MAX_MERCATOR_LAT, Math.min(MAX_MERCATOR_LAT, targetLat));
+  const safeLon = _wrapLon(targetLon);
+  const n = Math.pow(2, viewport.z);
+  const worldPx = n * TILE_PX;
+
+  const toMercatorPx = (lat, lon) => {
+    const rad = (lat * Math.PI) / 180;
+    const x = ((lon + 180) / 360) * worldPx;
+    const y = ((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) * worldPx;
+    return { x, y };
+  };
+
+  const center = toMercatorPx(viewport.lat, viewport.lon);
+  const pt = toMercatorPx(safeLat, safeLon);
+  let dxPx = pt.x - center.x;
+  if (dxPx > worldPx / 2) dxPx -= worldPx;
+  if (dxPx < -worldPx / 2) dxPx += worldPx;
+  const dyPx = pt.y - center.y;
+  return { dxPx: Math.round(dxPx), dyPx: Math.round(dyPx) };
+}
+
 export function selectGoesSector(lat, lon) {
   const validCoords = Number.isFinite(lat) && Number.isFinite(lon);
   const safeLat = validCoords ? lat : 45.0;
@@ -193,6 +218,66 @@ export function buildIemTileUrl(layer, x, y, z, cacheBucket = 0) {
   return `${RADAR_CONFIG.IEM_TILE_BASE}/${layer}/${z}/${x}/${y}.png${suffix}`;
 }
 
+export function parseRealEarthTimesPayload(
+  raw,
+  productKey,
+  maxFrames = RADAR_CONFIG.REALEARTH_MAX_FRAMES || 12,
+  step = RADAR_CONFIG.REALEARTH_FRAME_STEP || 2
+) {
+  if (!raw || typeof raw !== 'object' || !productKey) return [];
+  const rawList = Array.isArray(raw[productKey]) ? raw[productKey] : [];
+  const parsed = [];
+  const stampRe = /^(\d{8})\.(\d{6})$/;
+
+  for (const entry of rawList) {
+    if (typeof entry !== 'string') continue;
+    const m = stampRe.exec(entry.trim());
+    if (!m) continue;
+    const [, day, hms] = m;
+    const iso = `${day.slice(0, 4)}-${day.slice(4, 6)}-${day.slice(6, 8)}T${hms.slice(0, 2)}:${hms.slice(2, 4)}:${hms.slice(4, 6)}Z`;
+    const time = new Date(iso);
+    if (isNaN(time.getTime())) continue;
+    parsed.push({
+      source: 'realearth',
+      product: productKey,
+      day,
+      hms,
+      time,
+      epochSec: Math.floor(time.getTime() / 1000),
+    });
+  }
+
+  parsed.sort((a, b) => a.epochSec - b.epochSec);
+  if (parsed.length === 0) return [];
+
+  const safeStep = Math.max(1, Math.round(Number(step) || 1));
+  const safeMax = Math.max(1, Math.round(Number(maxFrames) || 12));
+  const sampled = [];
+  for (let i = parsed.length - 1; i >= 0 && sampled.length < safeMax; i -= safeStep) {
+    sampled.push(parsed[i]);
+  }
+  return sampled.reverse();
+}
+
+export function buildRealEarthTileUrl(product, day, hms, x, y, z) {
+  return `${RADAR_CONFIG.REALEARTH_TILE_BASE}/${product}/${day}/${hms}/${z}/${x}/${y}.png`;
+}
+
+export function findNearestIrFrame(irFrames, targetEpochSec) {
+  if (!Array.isArray(irFrames) || irFrames.length === 0) return null;
+  if (!Number.isFinite(targetEpochSec)) return irFrames[irFrames.length - 1];
+  let best = irFrames[irFrames.length - 1];
+  let bestDiff = Math.abs(best.epochSec - targetEpochSec);
+  for (const frame of irFrames) {
+    const diff = Math.abs(frame.epochSec - targetEpochSec);
+    if (diff < bestDiff) {
+      best = frame;
+      bestDiff = diff;
+    }
+  }
+  return best;
+}
+
 export function buildNexradFrames(now = new Date()) {
   const baseMs = Math.floor(now.getTime() / 300000) * 300000;
   return RADAR_CONFIG.NEXRAD_FRAME_OFFSETS.map((offsetMin) => {
@@ -213,33 +298,69 @@ export const SWMRadarModel = (() => {
     host: `https://${RADAR_CONFIG.RAINVIEWER_ALLOWED_HOSTS[0]}`,
     frames: [],
     latestFrame: null,
+    irFrames: [],
+    irProduct: RADAR_CONFIG.REALEARTH_EAST_PRODUCT,
+    irLatestFrame: null,
+    irSource: 'IEM Static',
     generatedAt: null,
     lastFetch: null,
     isStale: true,
   };
 
-  async function updateData() {
-    try {
-      const response = await fetchWithTimeout(API_ENDPOINTS.RAINVIEWER_MAPS);
-      if (!response.ok) throw new Error(`RainViewer API status ${response.status}`);
-      const raw = await response.json();
-      const parsed = parseRainViewerPayload(raw);
-      if (parsed.frames.length === 0) {
-        state.isStale = true;
-        return false;
-      }
+  async function _fetchRainViewer() {
+    const response = await fetchWithTimeout(API_ENDPOINTS.RAINVIEWER_MAPS);
+    if (!response.ok) throw new Error(`RainViewer API status ${response.status}`);
+    const raw = await response.json();
+    const parsed = parseRainViewerPayload(raw);
+    if (parsed.frames.length === 0) throw new Error('RainViewer returned 0 frames');
+    return parsed;
+  }
+
+  async function _fetchRealEarthTimes(product) {
+    const url = `${API_ENDPOINTS.REALEARTH_TIMES}?products=${encodeURIComponent(product)}`;
+    const response = await fetchWithTimeout(url);
+    if (!response.ok) throw new Error(`RealEarth API status ${response.status}`);
+    const raw = await response.json();
+    return parseRealEarthTimesPayload(raw, product);
+  }
+
+  async function updateData(location = null) {
+    const isWest = Number.isFinite(location?.longitude) && location.longitude < -105;
+    const irProduct = isWest ? RADAR_CONFIG.REALEARTH_WEST_PRODUCT : RADAR_CONFIG.REALEARTH_EAST_PRODUCT;
+
+    const [rvRes, irRes] = await Promise.allSettled([
+      _fetchRainViewer(),
+      _fetchRealEarthTimes(irProduct),
+    ]);
+
+    let radarOk = false;
+    if (rvRes.status === 'fulfilled') {
+      const parsed = rvRes.value;
       state.host = parsed.host;
       state.frames = parsed.frames;
       state.latestFrame = parsed.frames[parsed.frames.length - 1];
       state.generatedAt = parsed.generatedAt;
       state.lastFetch = new Date();
       state.isStale = false;
-      return true;
-    } catch (error) {
-      console.warn('SWM Radar Model: RainViewer fetch failed:', error);
+      radarOk = true;
+    } else {
+      console.warn('SWM Radar Model: RainViewer fetch failed:', rvRes.reason);
       state.isStale = true;
-      return false;
     }
+
+    if (irRes.status === 'fulfilled' && irRes.value.length > 0) {
+      state.irProduct = irProduct;
+      state.irFrames = irRes.value;
+      state.irLatestFrame = irRes.value[irRes.value.length - 1];
+      state.irSource = 'RealEarth';
+    } else if (state.irProduct !== irProduct) {
+      state.irProduct = irProduct;
+      state.irFrames = [];
+      state.irLatestFrame = null;
+      state.irSource = 'IEM Static';
+    }
+
+    return radarOk;
   }
 
   return {

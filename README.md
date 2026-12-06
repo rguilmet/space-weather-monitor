@@ -12,7 +12,7 @@ Originally developed to monitor conditions from **Standish, Maine**, the project
 
 It allows users to answer the ultimate question: *"Is there an aurora right now, is the sky clear, and is it dark enough to see it?"*
 
-### **Current Release (`v8.20.7`)**
+### **Current Release (`v8.21.0`)**
 
 Modernized on **Symmetric MVC** with a reconfigurable **21-card** workspace (3 layout presets), dark/Night-Vision-safe **Quick Guide** modal (`?` beside Settings), and PWA support (`dist/sw.js`):
 
@@ -82,7 +82,7 @@ Modernized on **Symmetric MVC** with a reconfigurable **21-card** workspace (3 l
 ## **🛠 Technology Stack**
 
 * **Core & Build:** HTML5, Vanilla ES6+ modules, **Vite 6**, **Tailwind CSS v4**, PWA Service Worker (`public/sw.js`).
-* **Testing & Quality:** **ESLint 10** (`eslint.config.js`), **Vitest 5** (`jsdom` + `tests/setup.js`, 17 test files / 117 tests), offline API fixtures, `scripts/check_secrets.py`, `scripts/verify_docs.py`.
+* **Testing & Quality:** **ESLint 10** (`eslint.config.js`), **Vitest 5** (`jsdom` + `tests/setup.js`, 17 test files / 118 tests), offline API fixtures, `scripts/check_secrets.py`, `scripts/verify_docs.py`.
 * **Architecture:** **Symmetric MVC** (Model-View-Controller) with dirty-flag selective rendering (`src/core/store.js`).
   * *Models* (`src/models/`) handle fetching (`fetchWithTimeout`), normalization, and physics.
   * *Views* (`src/views/`) handle the "Flight Deck" DOM & SVG visualization.
@@ -92,7 +92,7 @@ Modernized on **Symmetric MVC** with a reconfigurable **21-card** workspace (3 l
   * [**NASA DONKI**](https://kauai.ccmc.gsfc.nasa.gov/DONKI/)**:** CME and WSA-Enlil Simulation data.
   * [**Open-Meteo**](https://open-meteo.com/)**:** 4-model (`gfs_seamless`, `ecmwf_ifs025`, `icon_seamless`, `gem_seamless`) 15-minute/hourly sky consensus.
   * [**NOAA NWS (`api.weather.gov`)**](https://www.weather.gov/documentation/services-web-api)**:** Nearest US airport METAR ceilometer & precipitation ground truth (plus 2-hour manual sky override).
-  * [**Esri Dark Gray / RainViewer / IEM NEXRAD & GOES**](https://www.rainviewer.com/)**:** Keyless dark-sky basemap & border labels, animated precipitation radar, and North America GOES-East/West Band 13 IR & sector cloud imagery.
+  * [**Esri Dark Gray / RainViewer / SSEC RealEarth / IEM / NOAA STAR GOES**](https://www.rainviewer.com/)**:** Keyless dark-sky basemap & border labels, animated precipitation radar, animated GOES-19/18 Band 13 IR cloud loops, and regional sector imagery.
   * [**Ecowitt Cloud API v3**](https://api.ecowitt.net/)**:** *(Optional, user-supplied keys)* personal weather station telemetry — WS90, WH40, WH57, AQIN, WH31E, WH34, and soil probes.
   * [**SunCalc**](https://github.com/mourner/suncalc)**:** Celestial twilight, solar/lunar arcs, and illumination calculations.
 
@@ -100,8 +100,7 @@ Modernized on **Symmetric MVC** with a reconfigurable **21-card** workspace (3 l
 
 Completed roadmaps (**Plans 1–6**, `v8.0.0`–`v8.20.6`) are archived under [`plans/archive/`](plans/archive/README.md) and indexed in [`plans/README.md`](plans/README.md):
 
-* **Completed Foundations (`v8.0.0`–`v8.20.6`):** Vite/Tailwind modularization, 21-card Card Registry, HPI & OVATION oval, Sky Watch events, Sky Panorama + Auto Day/Night photo lighting & horizon CLI, 4-model 15-minute weather consensus, LIVE CME prioritization, CDR `v2.0.0` `8/8` remediation, ESLint 10 + Vitest 5 (`0` `npm audit` vulns), **Weather Radar & GOES Satellite** card ([Plan 6](plans/archive/plan_6_weather_radar_and_satellite.md)), fixed-scale Az/El Sun & Moon arcs, and the full **Ecowitt HP2560 PWS integration** ([Plan 5](plans/archive/plan_5_ecowitt_pws_integration.md): Option A/B Settings tab, Viewing Conditions/HUD fusion, Backyard Weather, Property Sensors, Indoor Air Quality cards, and per-device battery telemetry).
-* **Optional Next ([Plan 6 Wave B](plans/archive/plan_6_weather_radar_and_satellite.md)):** Animated multi-frame GOES IR loops and METAR station pins on the radar map.
+* **Completed Foundations (`v8.0.0`–`v8.21.0`):** Vite/Tailwind modularization, 21-card Card Registry, HPI & OVATION oval, Sky Watch events, Sky Panorama + Auto Day/Night photo lighting & horizon CLI, 4-model 15-minute weather consensus, LIVE CME prioritization, CDR `v2.0.0` `8/8` remediation, ESLint 10 + Vitest 5 (`0` `npm audit` vulns), **Weather Radar & GOES Satellite** card ([Plan 6 Waves A & B](plans/archive/plan_6_weather_radar_and_satellite.md): animated RainViewer radar, animated GOES-19/18 Band 13 IR cloud loops via RealEarth, and click-to-inspect airport METAR pins), fixed-scale Az/El Sun & Moon arcs, full **Ecowitt HP2560 PWS integration** ([Plan 5](plans/archive/plan_5_ecowitt_pws_integration.md)), plain-English [`USER_GUIDE.md`](doc/USER_GUIDE.md) / [`USER_GUIDE.pdf`](doc/USER_GUIDE.pdf), and dark-safe in-app Quick Guide modal.
 * **Deferred:** Live validation of the responsive layout on a physical phone / GitHub Pages.
 
 ## **🤝 Development Workflow & AI Collaboration**

@@ -73,7 +73,7 @@ An automated audit across all `41` files under `src/` (`12,419` LOC) and `index.
 | **`R-1`** | `P3` | `index.html:7` (`connect-src`) | **Intentional Tradeoff (Option B Relay CSP):** Explicit CSP allows `https://api.ecowitt.net` (Option A zero-setup default) but blocks arbitrary third-party Option B relay origins in browser CSP. Acceptable and documented: Option B users host a same-origin worker or fork CSP for their domain. |
 | **`R-2`** | `P3` | `swm-view-astro.js` (`616`), `swm-view-weather.js` (`595`), `src/main.js` (`583`) | **Module Size Watchlist:** All three files remain readable and well-tested; only extract helper modules (e.g., `swm-astro-svg.js`) if substantial new features are added later. |
 | **`R-3`** | `P3` | Responsive Mobile / E2E | **Deferred Live Validation:** Visual/touch QA on a physical phone against GitHub Pages (`#card-radar-sat` touch pan/zoom, 3 PWS cards) and optional headless Playwright smoke checks remain deferred per project preference. |
-| **`R-4`** | `P3` | Future Enhancements | **Strictly Optional Roadmap:** Browser notifications / subtle chime when `Bz <= -10 nT` or HUD enters `ACTIVE`/`STORM ACTIVE` at night, Plan 6 Wave B (animated multi-frame GOES IR loop & METAR radar pins), and optional genericization of the historical Standish, Maine sentence in `README.md`. None are required for v8 completion. |
+| **`R-4`** | `P3` | Future Enhancements | **Strictly Optional Roadmap:** Browser notifications / subtle chime when `Bz <= -10 nT` or HUD enters `ACTIVE`/`STORM ACTIVE` at night, and optional genericization of the historical Standish, Maine sentence in `README.md`. *(Update `v8.21.0`: **Plan 6 Wave B** — animated RealEarth GOES Band 13 IR loops & click-to-inspect airport METAR pins — is now shipped!)* |
 
 ---
 

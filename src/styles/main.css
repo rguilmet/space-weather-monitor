@@ -193,6 +193,19 @@ dialog { background-color: transparent; color: #c9d1d9; padding: 0; max-width: 6
   0% { transform: scale(0.55); opacity: 0.9; }
   100% { transform: scale(1.65); opacity: 0; }
 }
+.radar-metar-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 18;
+  cursor: pointer;
+}
+.radar-metar-popover {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 25;
+  max-width: 240px;
+}
 
 /* Dark-Sky Scotopic Night Vision Mode */
 html.night-vision body {

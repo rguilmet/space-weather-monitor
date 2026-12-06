@@ -156,6 +156,8 @@ export function parseNwsObservation(rawObs, stationMeta = {}, now = new Date()) 
   return {
     stationId: String(stationMeta.stationId || props.stationId || '').trim().toUpperCase(),
     stationName: String(stationMeta.stationName || props.stationName || stationMeta.stationId || '').trim(),
+    lat: _finiteOrNull(stationMeta.lat),
+    lon: _finiteOrNull(stationMeta.lon),
     distanceKm: Number.isFinite(stationMeta.distanceKm) ? Math.round(stationMeta.distanceKm * 10) / 10 : null,
     timestamp,
     ageMin,
@@ -272,6 +274,8 @@ export async function fetchNwsObservation(loc, stationCache) {
         return {
           stationId: props.stationIdentifier || '',
           stationName: props.name || props.stationIdentifier || '',
+          lat: stLat,
+          lon: stLon,
           distanceKm: stLat !== null && stLon !== null ? _haversineKm(loc.latitude, loc.longitude, stLat, stLon) : null,
         };
       }).filter((s) => s.stationId);
@@ -281,26 +285,29 @@ export async function fetchNwsObservation(loc, stationCache) {
     }
 
     if (cached.unsupported) {
-      return { status: 'unsupported', observation: null };
+      return { status: 'unsupported', observation: null, nearbyObservations: [] };
     }
 
-    for (const st of cached.stations) {
-      try {
+    const settled = await Promise.allSettled(
+      cached.stations.map(async (st) => {
         const obsUrl = `${WEATHER_CONFIG.NWS_BASE}/stations/${encodeURIComponent(st.stationId)}/observations/latest`;
         const obsRes = await fetchWithTimeout(obsUrl, reqOpts);
-        if (!obsRes.ok) continue;
+        if (!obsRes.ok) return null;
         const obsJson = await obsRes.json();
-        const parsedObs = parseNwsObservation(obsJson, st);
-        if (parsedObs) {
-          return { status: 'ok', observation: parsedObs };
-        }
-      } catch {
-        // Try next closest station silently
-      }
+        return parseNwsObservation(obsJson, st);
+      })
+    );
+    const nearbyObservations = settled
+      .filter((r) => r.status === 'fulfilled' && r.value)
+      .map((r) => r.value)
+      .sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity));
+
+    if (nearbyObservations.length > 0) {
+      return { status: 'ok', observation: nearbyObservations[0], nearbyObservations };
     }
 
-    return { status: 'unavailable', observation: null };
+    return { status: 'unavailable', observation: null, nearbyObservations: [] };
   } catch {
-    return { status: 'unavailable', observation: null };
+    return { status: 'unavailable', observation: null, nearbyObservations: [] };
   }
 }
