@@ -77,7 +77,23 @@ describe('Plan 5 Wave A (v8.19.0): Ecowitt HP2560 PWS Model, Settings & Security
     expect(parsed.zones.wh31e).toHaveLength(8);
     expect(parsed.zones.wh34).toHaveLength(6);
     expect(parsed.zones.soil).toHaveLength(1);
+    expect(parsed.zones.wh31e[0].battery).toMatchObject({ isLow: false, label: 'OK' });
+    expect(parsed.zones.wh31e[1].battery).toMatchObject({ isLow: true, label: 'LOW' });
+    expect(parsed.zones.wh34[0].battery).toMatchObject({ isLow: false, label: '1.54V' });
+    expect(parsed.zones.wh34[1].battery).toMatchObject({ isLow: true, label: '1.18V' });
     expect(parsed.zones.soil[0]).toMatchObject({ channel: 1, moisturePct: 38, ad: 195 });
+    expect(parsed.zones.soil[0].battery).toMatchObject({ isLow: false, label: '1.45V' });
+
+    // Adding 2 more WH34 probes (ch7 & ch8) parses up to all 8 supported channels automatically
+    const eightProbesPayload = {
+      ...hp2560Fixture,
+      data: {
+        ...hp2560Fixture.data,
+        temp_ch7: { temperature: { unit: '℃', value: '5.2' } },
+        temp_ch8: { temperature: { unit: '℃', value: '6.8' } },
+      },
+    };
+    expect(parseEcowittPayload(eightProbesPayload, freshNow).zones.wh34).toHaveLength(8);
 
     expect(parsed.summary).toMatchObject({
       hasOutdoor: true,

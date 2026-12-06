@@ -181,6 +181,25 @@ function _parseAqin(data) {
   };
 }
 
+function _resolveZoneBattery(sensorRaw, keys, battMap, isBinary) {
+  let val = _num(sensorRaw);
+  let unit = _unit(sensorRaw);
+  if (val === null) {
+    for (const k of keys) {
+      if (battMap[k] !== undefined) {
+        ({ value: val, unit } = battMap[k]);
+        break;
+      }
+    }
+  }
+  if (val === null) return null;
+  if (unit === 'v' || (val > 1 && val < 6 && !Number.isInteger(val))) {
+    return { value: val, unit: 'v', isLow: val < 1.25, label: `${val.toFixed(2)}V` };
+  }
+  if (isBinary) return { value: val, unit: '', isLow: val === 1, label: val === 1 ? 'LOW' : 'OK' };
+  return { value: val, unit: '', isLow: val <= 1, label: val <= 1 ? 'LOW' : `${Math.round(val)}/5` };
+}
+
 function _parseZones(data, battMap) {
   const wh31e = [];
   const wh34 = [];
@@ -193,7 +212,7 @@ function _parseZones(data, battMap) {
       const tempC = _readTempC(s31.temperature);
       const humidityPct = _num(s31.humidity);
       if (tempC !== null || humidityPct !== null) {
-        wh31e.push({ id: `wh31e_ch${ch}`, channel: ch, tempC, humidityPct, battery: _num(s31.battery) ?? battMap[k31]?.value ?? null });
+        wh31e.push({ id: `wh31e_ch${ch}`, channel: ch, tempC, humidityPct, battery: _resolveZoneBattery(s31.battery, [`temp_humidity_sensor_ch${ch}`, k31], battMap, true) });
       }
     }
 
@@ -202,7 +221,7 @@ function _parseZones(data, battMap) {
     if (s34 && typeof s34 === 'object') {
       const tempC = _readTempC(s34.temperature);
       if (tempC !== null) {
-        wh34.push({ id: `wh34_ch${ch}`, channel: ch, tempC, battery: _num(s34.battery) ?? battMap[k34]?.value ?? null });
+        wh34.push({ id: `wh34_ch${ch}`, channel: ch, tempC, battery: _resolveZoneBattery(s34.battery, [`temp_sensor_ch${ch}`, k34, `wn34_ch${ch}`], battMap, false) });
       }
     }
 
@@ -212,7 +231,7 @@ function _parseZones(data, battMap) {
       const moisturePct = _num(sSoil.soilmoisture);
       const ad = _num(sSoil.ad);
       if (moisturePct !== null || ad !== null) {
-        soil.push({ id: `soil_ch${ch}`, channel: ch, moisturePct, ad, battery: _num(sSoil.battery) ?? battMap[kSoil]?.value ?? null });
+        soil.push({ id: `soil_ch${ch}`, channel: ch, moisturePct, ad, battery: _resolveZoneBattery(sSoil.battery, [`soilmoisture_sensor_ch${ch}`, kSoil, `soil_moisture_ch${ch}`], battMap, false) });
       }
     }
   }
@@ -243,10 +262,9 @@ export function parseEcowittPayload(raw, now = new Date()) {
   const humidityPct = _num(outSrc.humidity);
   const feelsLikeC = _readTempC(outSrc.feels_like);
   const dewPointC = _readTempC(outSrc.dew_point) ?? _estimateDewPointC(tempC, humidityPct);
-  const outdoor =
-    [tempC, humidityPct, feelsLikeC, dewPointC].some((v) => v !== null)
-      ? { tempC, feelsLikeC, dewPointC, humidityPct }
-      : null;
+  const outdoor = [tempC, humidityPct, feelsLikeC, dewPointC].some((v) => v !== null)
+    ? { tempC, feelsLikeC, dewPointC, humidityPct }
+    : null;
 
   const windSrc = data.wind || {};
   const speedKmh = _readSpeedKmh(windSrc.wind_speed);
@@ -266,28 +284,17 @@ export function parseEcowittPayload(raw, now = new Date()) {
 
   const piezo = _parseRainGroup(data.rainfall_piezo);
   const bucket = _parseRainGroup(data.rainfall);
-  const rain =
-    piezo || bucket
-      ? {
-          piezo,
-          bucket,
-          isRaining: Boolean((piezo?.rateMmHr ?? 0) > 0 || (bucket?.rateMmHr ?? 0) > 0),
-        }
-      : null;
+  const rain = piezo || bucket
+    ? { piezo, bucket, isRaining: Boolean((piezo?.rateMmHr ?? 0) > 0 || (bucket?.rateMmHr ?? 0) > 0) }
+    : null;
 
   const ltSrc = data.lightning || null;
   const lastStrikeTime = _parseEpochTime(ltSrc?.time);
   const distanceKm = _readDistanceKm(ltSrc?.distance);
   const dailyStrikes = _num(ltSrc?.daily_strikes) ?? _num(ltSrc?.count);
-  const lightning =
-    ltSrc && [distanceKm, dailyStrikes, lastStrikeTime].some((v) => v !== null)
-      ? {
-          distanceKm,
-          dailyStrikes,
-          lastStrikeTime,
-          lastStrikeAgeMin: lastStrikeTime ? Math.max(0, Math.round((now.getTime() - lastStrikeTime.getTime()) / 60000)) : null,
-        }
-      : null;
+  const lightning = ltSrc && [distanceKm, dailyStrikes, lastStrikeTime].some((v) => v !== null)
+    ? { distanceKm, dailyStrikes, lastStrikeTime, lastStrikeAgeMin: lastStrikeTime ? Math.max(0, Math.round((now.getTime() - lastStrikeTime.getTime()) / 60000)) : null }
+    : null;
 
   const aqin = _parseAqin(data);
 

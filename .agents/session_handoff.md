@@ -1,7 +1,7 @@
 # Session Handoff & Context Baseline
 
 **Last Updated:** December 6, 2026  
-**Release Baseline:** `SWM v8.20.3` (annotated SemVer tags `v8.1.0`–`v8.20.3`; Plan 5 Waves A–C **Complete** & Plan 6 Wave A **Complete**; `8/8` CDR `v2.0.0` findings closed; `0` `npm audit` vulnerabilities; `17` test files / `116` tests passing, ESLint 10 `0` errors/`0` warnings, Vite 6.4+ production build clean, zero secrets, all relative Markdown links verified)  
+**Release Baseline:** `SWM v8.20.4` (annotated SemVer tags `v8.1.0`–`v8.20.4`; Plan 5 Waves A–C **Complete** & Plan 6 Wave A **Complete**; `8/8` CDR `v2.0.0` findings closed; `0` `npm audit` vulnerabilities; `17` test files / `116` tests passing, ESLint 10 `0` errors/`0` warnings, Vite 6.4+ production build clean, zero secrets, all relative Markdown links verified)  
 **Scripts & Tooling:** `scripts/verify.mjs` (`DEP0190` fixed), `scripts/check_secrets.py v1.1.0`, `scripts/verify_docs.py v1.2.0`, `scripts/build_horizon_panorama.py v1.0.0`  
 **Shell / Runtime:** Windows PowerShell 5.1 (use `;`, never `&&`/`||`), Node.js v26 LTS (prepend `C:\Program Files\nodejs;` to `$env:Path`), Python 3  
 **Tracking Policy:** Option A — sanitized `.agents/` tracked in Git and gated by `scripts/check_secrets.py` (zero local user paths, API keys, or personal coordinates)
@@ -17,13 +17,13 @@
 5. **Plan 6 Wave A — Weather Radar & GOES Satellite Card (`v8.18.0` → `v8.18.2`):** Added keyless `card-radar-sat` in `astro` (`lg:grid-cols-2`) with Option 1 `Expand ⤢`, Esri Dark Gray Base + World Boundaries overlay, RainViewer (`Z4–Z7`) + IEM NEXRAD/GOES-IR + NOAA STAR GOES-19/18 sectors, and `Opac %` / `Z` controls.
 6. **Plan 5 — Ecowitt HP2560 PWS Integration (`v8.19.0` Wave A → `v8.20.0` Waves B & C Complete):**
    - **Wave A (`v8.19.0`):** Pure `src/models/swm-model-pws.js` (Option A Direct Cloud API v3 + Option B Custom HTTPS Relay), Settings → PWS tab with live **Test Connection** discovery, `60 s` polling, CSP/SW cache-key scrubbing, and `check_secrets.py v1.1.0`.
-   - **Waves B & C (`v8.20.0`), Astro Polish (`v8.20.1`) & AQIN Combo + Ordering (`v8.20.2`–`v8.20.3`):** Fused fresh WS90/WH40 readings into *Viewing Conditions* & *Tactical HUD*, shipped 3 toggleable PWS cards (all `pws-outdoor`, `pws-zones`, `pws-aqin` placed in `#astro-grid` after `sun`/`moon`/`local-weather`/`radar-sat`/`sky-watch` with `schemaVersion: 2` migration alongside symmetric `9`-card `#card-grid`, full 6-block WH46 `co2`/`pm1`/`pm25`/`pm4`/`pm10`/`t_rh` combo parsing), and refined Sun/Moon cards to a fixed `0°–90°` Az/El grid with Highest/Equinox/Lowest solar reference arcs.
+   - **Waves B & C (`v8.20.0`), Astro Polish (`v8.20.1`) & AQIN Combo / Ordering / Batteries (`v8.20.2`–`v8.20.4`):** Fused fresh WS90/WH40 readings into *Viewing Conditions* & *Tactical HUD*, shipped 3 toggleable PWS cards (`pws-outdoor`, `pws-zones` renamed **"Property Sensors (PWS)"** with per-channel WH31E/WH34/Soil batteries + 4-column layout for 7–8 WH34 probes, and `pws-aqin` with full 6-block WH46 combo parsing in `#astro-grid` + `schemaVersion: 2` order migration alongside symmetric `9`-card `#card-grid`), and refined Sun/Moon cards to a fixed `0°–90°` Az/El grid with Highest/Equinox/Lowest solar reference arcs.
 
 ---
 
 ## 2. Active Workspace State & Cleanups (`2026-12-06`)
 
-* **Repository Sync & Tags:** `main...origin/main` cleanly synced at `v8.20.3` with annotated SemVer tags `v8.1.0` through `v8.20.3`.
+* **Repository Sync & Tags:** `main...origin/main` cleanly synced at `v8.20.4` with annotated SemVer tags `v8.1.0` through `v8.20.4`.
 * **Deferred Validation:** Mobile live UI validation on physical phone / GitHub Pages was intentionally deferred by user request.
 * **Private Capture & Credential Boundary:** Personal yard photos stay strictly under `.gitignore`'d `images/panorama/`, and Ecowitt PWS credentials, MACs, and custom channel labels (`swm_pws_config_v1`, `swm_pws_labels_v1`) stay exclusively inside browser `safeStorage`.
 

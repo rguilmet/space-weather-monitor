@@ -208,10 +208,36 @@ describe('Plan 5 Waves B & C (v8.20.0): PWS Weather/HUD Fusion & 3 Toggleable Da
 
     SWMViewPwsZones.renderPwsZonesCard(pwsState, { isSimulationMode: false, timezone: 'UTC' });
     const el = document.getElementById('pws-zones-container');
+    expect(el.textContent).toContain('Property Sensors (PWS)');
     expect(el.textContent).toContain('8× WH31E');
     expect(el.textContent).toContain('6× WH34');
     expect(el.textContent).toContain('1× Soil');
     expect(el.textContent).toContain('38%');
+    expect(el.textContent).toContain('1.54V');
+    expect(el.textContent).toContain('1.18V');
+    expect(el.textContent).toContain('1.45V');
+    expect(el.textContent).toContain('OK');
+    expect(el.textContent).toContain('LOW');
+    expect(el.textContent).toContain('2 Low');
+
+    // 7–8 WH34 probes automatically switch WH34 grid to 4 columns
+    const eightProbeState = {
+      ...pwsState,
+      reading: {
+        ...reading,
+        zones: {
+          ...reading.zones,
+          wh34: [
+            ...reading.zones.wh34,
+            { id: 'wh34_ch7', channel: 7, tempC: 5.2, battery: { isLow: false, label: '1.50V' } },
+            { id: 'wh34_ch8', channel: 8, tempC: 6.8, battery: { isLow: false, label: '1.51V' } },
+          ],
+        },
+      },
+    };
+    SWMViewPwsZones.renderPwsZonesCard(eightProbeState, { isSimulationMode: false, timezone: 'UTC' });
+    expect(el.innerHTML).toContain('sm:grid-cols-4');
+    SWMViewPwsZones.renderPwsZonesCard(pwsState, { isSimulationMode: false, timezone: 'UTC' });
 
     // Enter edit mode, customize ch1 with HTML chars (XSS safety check), hide ch2, and save
     el.querySelector('[data-action="toggle-zones-edit"]').click();

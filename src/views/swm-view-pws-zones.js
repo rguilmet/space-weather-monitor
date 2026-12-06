@@ -44,12 +44,20 @@ function _collectAllZones(zones) {
   return list;
 }
 
+function _formatBattery(batt) {
+  if (batt === 'low') return { isLow: true, label: 'LOW', badge: '<span class="px-1 rounded text-[9px] font-mono bg-amber-950/70 border border-amber-600/70 text-amber-300" title="Low Battery">🔋 LOW</span>' };
+  if (!batt || typeof batt !== 'object') return { isLow: false, label: '', badge: '' };
+  if (batt.isLow) {
+    return { isLow: true, label: batt.label, badge: `<span class="px-1 rounded text-[9px] font-mono bg-amber-950/70 border border-amber-600/70 text-amber-300" title="Low Battery: ${escapeHtml(batt.label)}">🔋 ${escapeHtml(batt.label)}</span>` };
+  }
+  return { isLow: false, label: batt.label, badge: `<span class="px-1 rounded text-[9px] font-mono text-emerald-400/85 bg-emerald-950/30 border border-emerald-900/60" title="Battery: ${escapeHtml(batt.label)}">${escapeHtml(batt.label)}</span>` };
+}
+
 function _renderTile(item, customName, isMetric) {
   const label = (customName || '').trim() || item.defaultName;
-  const lowBat = item.battery === 'low';
-  const battBadge = lowBat
-    ? '<span class="px-1 rounded text-[9px] font-mono bg-amber-950/70 border border-amber-600/70 text-amber-300">LOW</span>'
-    : '';
+  const battInfo = _formatBattery(item.battery);
+  const lowBat = battInfo.isLow;
+  const battBadge = battInfo.badge;
 
   if (item.kind === 'soil') {
     const pct = Number.isFinite(item.moisturePct) ? Math.max(0, Math.min(100, Math.round(item.moisturePct))) : null;
@@ -178,10 +186,10 @@ export const SWMViewPwsZones = (() => {
       container.innerHTML = `
         <div class="metric-card p-5 rounded-xl shadow-lg flex flex-col justify-between h-full card-test">
           <div class="flex items-center justify-between border-b border-gray-700 pb-2 mb-3">
-            <h3 class="text-xl font-semibold text-gray-200">🌡️ Property &amp; Soil Zones (PWS)</h3>
+            <h3 class="text-xl font-semibold text-gray-200">🌡️ Property Sensors (PWS)</h3>
             <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-amber-950/60 border border-amber-600/60 text-amber-300">TEST MODE</span>
           </div>
-          <p class="text-xs text-gray-400 my-auto">Live WH31E / WH34 / Soil sensor zones are paused during CME simulation replay.</p>
+          <p class="text-xs text-gray-400 my-auto">Live WH31E / WH34 / Soil property sensors are paused during CME simulation replay.</p>
         </div>`;
       return;
     }
@@ -190,7 +198,7 @@ export const SWMViewPwsZones = (() => {
       container.innerHTML = `
         <div class="metric-card p-5 rounded-xl shadow-lg flex flex-col justify-between h-full border border-slate-700/80 bg-slate-900/40">
           <div class="flex items-center justify-between border-b border-gray-700 pb-2 mb-3">
-            <h3 class="text-xl font-semibold text-gray-200">🌡️ Property &amp; Soil Zones (PWS)</h3>
+            <h3 class="text-xl font-semibold text-gray-200">🌡️ Property Sensors (PWS)</h3>
             <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-slate-800 border border-slate-600 text-slate-300">NOT CONFIGURED</span>
           </div>
           <p class="text-xs text-gray-400 mb-3">Connect your Ecowitt HP2560 in Settings -> PWS to display WH31E room channels, WH34 probes, and Soil moisture with custom labels.</p>
@@ -202,7 +210,7 @@ export const SWMViewPwsZones = (() => {
     }
 
     if (!pwsState?.reading) {
-      SWMViewUtils.renderSkeletonCard('pws-zones-container', '🌡️ Property & Soil Zones (PWS)', 'Fetching PWS Zones...');
+      SWMViewUtils.renderSkeletonCard('pws-zones-container', '🌡️ Property Sensors (PWS)', 'Fetching Property Sensors...');
       return;
     }
 
@@ -217,6 +225,10 @@ export const SWMViewPwsZones = (() => {
     if (zones.wh34?.length) countParts.push(`${zones.wh34.length}× WH34`);
     if (zones.soil?.length) countParts.push(`${zones.soil.length}× Soil`);
     const summaryCounts = countParts.length ? countParts.join(' • ') : 'No zone channels';
+    const lowBattCount = allZones.filter((z) => z.battery === 'low' || z.battery?.isLow).length;
+    const lowBattPill = lowBattCount > 0
+      ? `<span class="ml-1.5 px-1.5 py-0.2 rounded border text-[9px] font-mono bg-amber-950/60 border-amber-600/70 text-amber-300">🔋 ${lowBattCount} Low</span>`
+      : '';
 
     let bodyHtml;
     if (allZones.length === 0) {
@@ -229,13 +241,14 @@ export const SWMViewPwsZones = (() => {
       const wh31eTiles = visible.filter((z) => z.kind === 'wh31e').map((z) => _renderTile(z, prefs.labels[z.id], isMetric));
       const wh34Tiles = visible.filter((z) => z.kind === 'wh34').map((z) => _renderTile(z, prefs.labels[z.id], isMetric));
       const soilTiles = visible.filter((z) => z.kind === 'soil').map((z) => _renderTile(z, prefs.labels[z.id], isMetric));
+      const wh34Cols = wh34Tiles.length > 6 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-2 sm:grid-cols-3';
 
       const sections = [];
       if (wh31eTiles.length) {
         sections.push(`<div><div class="text-[10px] uppercase tracking-wider text-cyan-400 mb-1.5">Rooms &amp; Climate (WH31E)</div><div class="grid grid-cols-2 sm:grid-cols-4 gap-2">${wh31eTiles.join('')}</div></div>`);
       }
       if (wh34Tiles.length) {
-        sections.push(`<div><div class="text-[10px] uppercase tracking-wider text-sky-400 mb-1.5">Temperature Probes (WH34)</div><div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${wh34Tiles.join('')}</div></div>`);
+        sections.push(`<div><div class="text-[10px] uppercase tracking-wider text-sky-400 mb-1.5">Temperature Probes (WH34)</div><div class="grid ${wh34Cols} gap-2">${wh34Tiles.join('')}</div></div>`);
       }
       if (soilTiles.length) {
         sections.push(`<div><div class="text-[10px] uppercase tracking-wider text-emerald-400 mb-1.5">Soil Moisture</div><div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${soilTiles.join('')}</div></div>`);
@@ -253,8 +266,8 @@ export const SWMViewPwsZones = (() => {
         <div>
           <div class="flex items-center justify-between mb-3 border-b border-gray-700 pb-2 gap-2">
             <div>
-              <h3 class="text-xl font-semibold text-gray-200">🌡️ Property &amp; Soil Zones (PWS)</h3>
-              <p class="text-[11px] font-mono text-gray-400">${escapeHtml(summaryCounts)}</p>
+              <h3 class="text-xl font-semibold text-gray-200">🌡️ Property Sensors (PWS)</h3>
+              <p class="text-[11px] font-mono text-gray-400 flex flex-wrap items-center">${escapeHtml(summaryCounts)}${lowBattPill}</p>
             </div>
             ${allZones.length ? `<button type="button" data-action="toggle-zones-edit" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs text-cyan-300 cursor-pointer shrink-0">${editMode ? 'Close Editor' : '✏ Edit Labels'}</button>` : ''}
           </div>

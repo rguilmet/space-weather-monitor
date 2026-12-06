@@ -96,8 +96,11 @@
       "ws90_sensor": { "unit": "V", "value": "3.12" },
       "rain_gauge": { "unit": "V", "value": "1.52" },
       "lightning": { "unit": "", "value": "4" },
-      "temp_and_humidity_ch1": { "unit": "", "value": "0" },
-      "soil_ch1": { "unit": "V", "value": "1.45" }
+      "temp_humidity_sensor_ch1": { "unit": "", "value": "0" },
+      "temp_humidity_sensor_ch2": { "unit": "", "value": "1" },
+      "temp_sensor_ch1": { "unit": "V", "value": "1.54" },
+      "temp_sensor_ch2": { "unit": "V", "value": "1.18" },
+      "soilmoisture_sensor_ch1": { "unit": "V", "value": "1.45" }
     }
   }
 }

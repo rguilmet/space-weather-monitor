@@ -38,7 +38,7 @@ export const DEFAULT_CARDS = [
   { id: 'radar-sat', title: 'Weather Radar & GOES Satellite', category: 'local-weather', section: 'astro', defaultEnabled: true },
   { id: 'sky-watch', title: 'Sky Watch (Meteor Showers & Dark Windows)', category: 'astro', section: 'astro', defaultEnabled: true },
   { id: 'pws-outdoor', title: 'Backyard Weather (PWS)', category: 'local-weather', section: 'astro', defaultEnabled: true },
-  { id: 'pws-zones', title: 'Property & Soil Zones (PWS)', category: 'local-weather', section: 'astro', defaultEnabled: true },
+  { id: 'pws-zones', title: 'Property Sensors (PWS)', category: 'local-weather', section: 'astro', defaultEnabled: true },
   { id: 'pws-aqin', title: 'Indoor Air Quality (AQIN)', category: 'local-weather', section: 'astro', defaultEnabled: true },
   { id: 'sky-panorama', title: 'Sky Panorama (Planets, Stars & Horizon)', category: 'astro', section: 'panorama', defaultEnabled: true },
 ];

@@ -4,6 +4,14 @@ All notable changes to **Space Weather Monitor (SWM)** will be documented in thi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.20.4] - 2026-12-06
+
+### Changed & Added
+- **Property Sensors Rename, Per-Sensor Batteries & 8-Probe WH34 Grid (`src/models/swm-model-pws.js`, `src/views/swm-view-pws-zones.js`, `src/core/card-registry.js`):**
+  - Renamed the `pws-zones` card from *"Property & Soil Zones (PWS)"* to **"Property Sensors (PWS)"** across the card header, Cards Manager, and docs.
+  - Added `_resolveZoneBattery()` in `src/models/swm-model-pws.js` mapping Ecowitt Cloud API v3 per-channel battery keys (`temp_humidity_sensor_ch1..8`, `temp_sensor_ch1..8`, `soilmoisture_sensor_ch1..8` and legacy/inline fallbacks) into normalized voltage (`1.54V`, low `< 1.25V`), binary (`OK`/`LOW`), or scaled status badges rendered on every WH31E, WH34, and Soil tile plus a header low-battery count pill.
+  - Auto-switches the WH34 grid from 3 columns (`<= 6` probes) to 4 columns when 7–8 WH34 probes are connected; verified full 8-probe WH34 parsing and per-sensor battery UI rendering across `tests/plan5-wave-a-pws.test.js` and `tests/plan5-waves-bc-pws-ui.test.js`.
+
 ## [8.20.3] - 2026-12-06
 
 ### Fixed
