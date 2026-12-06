@@ -81,6 +81,20 @@ describe('Plan 5 Waves B & C (v8.20.0): PWS Weather/HUD Fusion & 3 Toggleable Da
     expect(state.enabled).toContain('pws-aqin');
     expect(state.enabled).toContain('pws-outdoor');
     expect(state.enabled).toContain('pws-zones');
+
+    const astroOrder = reg.getCards().filter((c) => c.section === 'astro').map((c) => c.id);
+    expect(astroOrder).toEqual(['sun', 'moon', 'local-weather', 'radar-sat', 'sky-watch', 'pws-outdoor', 'pws-zones', 'pws-aqin']);
+
+    // Migrate legacy v8.20.0 saved layout where pws-aqin sat right before sun
+    safeStorage.setJson('swm_card_layout_v1', {
+      presetId: 'aurora-chase',
+      order: ['tactical-hud', 'north-scope', 'kp', 'bz', 'bt', 'density', 'speed', 'temp', 'solar-cycle', 'aurora-power', 'l1-transit', 'pws-aqin', 'sun', 'moon', 'local-weather', 'radar-sat', 'sky-watch', 'pws-outdoor', 'pws-zones', 'sky-panorama'],
+      enabled: ['tactical-hud', 'north-scope', 'kp', 'bz', 'bt', 'density', 'speed', 'temp', 'solar-cycle', 'aurora-power', 'l1-transit', 'pws-aqin', 'sun', 'moon', 'local-weather', 'radar-sat', 'sky-watch', 'pws-outdoor', 'pws-zones', 'sky-panorama'],
+    });
+    const migrated = createCardRegistry(safeStorage);
+    const migratedAstro = migrated.getCards().filter((c) => c.section === 'astro').map((c) => c.id);
+    expect(migratedAstro).toEqual(['sun', 'moon', 'local-weather', 'radar-sat', 'sky-watch', 'pws-outdoor', 'pws-zones', 'pws-aqin']);
+    expect(safeStorage.getJson('swm_card_layout_v1').schemaVersion).toBe(2);
   });
 
   it('fuses PWS rain & surface sensors into Weather/HUD with Manual > PWS > METAR > Open-Meteo priority and SIM suppression', async () => {

@@ -2,8 +2,8 @@
  * Central configuration, endpoints, visual vocabulary, and physics profiles.
  */
 
-export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'v8.20.2';
-export const APP_BUILD_DT = typeof __APP_BUILD_DT__ !== 'undefined' ? __APP_BUILD_DT__ : '2026-12-06T12:35:00-05:00';
+export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'v8.20.3';
+export const APP_BUILD_DT = typeof __APP_BUILD_DT__ !== 'undefined' ? __APP_BUILD_DT__ : '2026-12-06T12:45:00-05:00';
 
 export const MODULE_MANIFEST = [
   { key: 'swm-config', file: 'src/config/swm-config.js', version: APP_VERSION },

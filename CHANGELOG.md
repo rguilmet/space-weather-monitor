@@ -4,6 +4,13 @@ All notable changes to **Space Weather Monitor (SWM)** will be documented in thi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.20.3] - 2026-12-06
+
+### Fixed
+- **Default `#astro-grid` Order & Layout Migration (`index.html`, `src/core/card-registry.js`, `tests/`):**
+  - Placed **Indoor Air Quality (`pws-aqin`)** directly after **Property & Soil Zones (`pws-zones`)** in `#astro-grid`, `DEFAULT_CARDS`, and the `local-sky` preset so **Sun Data** and **Moon Data** stay first in the 2-column grid (`sun`, `moon`, `local-weather`, `radar-sat`, `sky-watch`, `pws-outdoor`, `pws-zones`, `pws-aqin`).
+  - Added `schemaVersion: 2` normalization in `src/core/card-registry.js` to automatically migrate browsers with a cached `v8.20.0` layout order (`pws-aqin` sorted before `sun`) into the corrected order, covered by a regression test in `tests/plan5-waves-bc-pws-ui.test.js`.
+
 ## [8.20.2] - 2026-12-06
 
 ### Changed & Improved

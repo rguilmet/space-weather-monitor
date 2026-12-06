@@ -10,7 +10,7 @@ Originally developed to monitor conditions from **Standish, Maine**, the project
 
 It allows users to answer the ultimate question: *"Is there an aurora right now, is the sky clear, and is it dark enough to see it?"*
 
-### **Current Release (`v8.20.2`)**
+### **Current Release (`v8.20.3`)**
 
 Modernized on **Symmetric MVC** with a reconfigurable 21-card workspace and PWA support (`dist/sw.js`):
 

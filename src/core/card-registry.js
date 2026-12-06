@@ -1,6 +1,7 @@
 import { safeStorage } from '../utils/storage.js';
 
 export const LAYOUT_STORAGE_KEY = 'swm_card_layout_v1';
+const LAYOUT_SCHEMA_VERSION = 2;
 
 export const CARD_CATEGORIES = [
   { id: 'space-weather', label: 'Space Weather' },
@@ -37,8 +38,8 @@ export const DEFAULT_CARDS = [
   { id: 'radar-sat', title: 'Weather Radar & GOES Satellite', category: 'local-weather', section: 'astro', defaultEnabled: true },
   { id: 'sky-watch', title: 'Sky Watch (Meteor Showers & Dark Windows)', category: 'astro', section: 'astro', defaultEnabled: true },
   { id: 'pws-outdoor', title: 'Backyard Weather (PWS)', category: 'local-weather', section: 'astro', defaultEnabled: true },
-  { id: 'pws-aqin', title: 'Indoor Air Quality (AQIN)', category: 'local-weather', section: 'astro', defaultEnabled: true },
   { id: 'pws-zones', title: 'Property & Soil Zones (PWS)', category: 'local-weather', section: 'astro', defaultEnabled: true },
+  { id: 'pws-aqin', title: 'Indoor Air Quality (AQIN)', category: 'local-weather', section: 'astro', defaultEnabled: true },
   { id: 'sky-panorama', title: 'Sky Panorama (Planets, Stars & Horizon)', category: 'astro', section: 'panorama', defaultEnabled: true },
 ];
 
@@ -59,12 +60,13 @@ export const LAYOUT_PRESETS = {
   'local-sky': {
     id: 'local-sky',
     label: 'Local Sky & PWS Foundation',
-    enabled: ['tactical-hud', 'kp', 'solar-cycle', 'aurora-power', 'sun', 'moon', 'local-weather', 'radar-sat', 'sky-watch', 'pws-outdoor', 'pws-aqin', 'pws-zones', 'sky-panorama'],
+    enabled: ['tactical-hud', 'kp', 'solar-cycle', 'aurora-power', 'sun', 'moon', 'local-weather', 'radar-sat', 'sky-watch', 'pws-outdoor', 'pws-zones', 'pws-aqin', 'sky-panorama'],
   },
 };
 
 function _defaultLayout() {
   return {
+    schemaVersion: LAYOUT_SCHEMA_VERSION,
     presetId: 'aurora-chase',
     order: DEFAULT_CARDS.map((c) => c.id),
     enabled: DEFAULT_CARDS.filter((c) => c.defaultEnabled).map((c) => c.id),
@@ -103,6 +105,14 @@ function _normalizeLayout(raw) {
       seen.add(id);
     }
   }
+  // Migrate v8.20.0 cached order where pws-aqin auto-appended before sun when moving sections
+  if ((!raw.schemaVersion || raw.schemaVersion < LAYOUT_SCHEMA_VERSION) && buckets.astro[0] === 'pws-aqin') {
+    buckets.astro.shift();
+    const zonesIdx = buckets.astro.indexOf('pws-zones');
+    if (zonesIdx !== -1) buckets.astro.splice(zonesIdx + 1, 0, 'pws-aqin');
+    else buckets.astro.push('pws-aqin');
+  }
+
   const groupedOrder = SECTION_ORDER.flatMap((sec) => buckets[sec]);
 
   const presetId =
@@ -134,7 +144,7 @@ function _normalizeLayout(raw) {
   const enabledSet = new Set(rawEnabled);
   const orderedEnabled = groupedOrder.filter((id) => enabledSet.has(id));
 
-  return { presetId, order: groupedOrder, enabled: orderedEnabled };
+  return { schemaVersion: LAYOUT_SCHEMA_VERSION, presetId, order: groupedOrder, enabled: orderedEnabled };
 }
 
 export function createCardRegistry(storage = safeStorage) {
