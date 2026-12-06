@@ -144,6 +144,43 @@ function _parseBatteries(rawData) {
   return { map, lowBatteryKeys };
 }
 
+function _parsePmBand(block, valueKeys) {
+  if (!block || typeof block !== 'object') return null;
+  let ugM3 = null;
+  for (const k of valueKeys) {
+    ugM3 = _num(block[k]);
+    if (ugM3 !== null) break;
+  }
+  const aqi = _num(block.real_time_aqi) ?? _num(block.aqi);
+  const aqi24h = _num(block['24_hours_aqi']) ?? _num(block['24h_aqi']);
+  const avg24hUgM3 = _num(block['24_hours_average']) ?? _num(block['24h_average']);
+  return [ugM3, aqi, aqi24h, avg24hUgM3].every((v) => v === null) ? null : { ugM3, aqi, aqi24h, avg24hUgM3 };
+}
+
+function _parseAqin(data) {
+  const nested = data.aqin && typeof data.aqin === 'object' ? data.aqin : {};
+  const co2Block = data.co2_aqi_combo || nested.co2_aqi_combo || data.indoor_co2 || data.pm25_co2 || null;
+  const legacyAq = data.indoor_co2 || data.aqi_combo || data.pm25_co2 || null;
+  const trBlock = data.t_rh_aqi_combo || data.t_rh_p_aqi_combo || nested.t_rh_aqi_combo || legacyAq || data.indoor || null;
+
+  const co2Ppm = _num(co2Block?.co2) ?? _num(co2Block?.value);
+  const co2Avg24hPpm = _num(co2Block?.['24_hours_average']) ?? _num(co2Block?.['24h_average']) ?? _num(legacyAq?.['24h_average']);
+  const pm1 = _parsePmBand(data.pm1_aqi_combo || data.pm1_0_aqi_combo || nested.pm1_aqi_combo, ['pm1', 'pm1_0', 'value']) || _parsePmBand(legacyAq, ['pm1', 'pm1_0']);
+  const pm25 = _parsePmBand(data.pm25_aqi_combo || nested.pm25_aqi_combo, ['pm25', 'value']) || _parsePmBand(data.pm25_ch1 || legacyAq, ['pm25']);
+  const pm4 = _parsePmBand(data.pm4_aqi_combo || data.pm4_0_aqi_combo || nested.pm4_aqi_combo, ['pm4', 'pm4_0', 'value']) || _parsePmBand(legacyAq, ['pm4', 'pm4_0']);
+  const pm10 = _parsePmBand(data.pm10_aqi_combo || nested.pm10_aqi_combo, ['pm10', 'value']) || _parsePmBand(legacyAq, ['pm10']);
+  const tempC = _readTempC(trBlock?.temperature) ?? _readTempC(data.indoor?.temperature);
+  const humidityPct = _num(trBlock?.humidity) ?? _num(data.indoor?.humidity);
+
+  if ([co2Ppm, pm1, pm25, pm4, pm10, tempC, humidityPct].every((v) => v === null)) return null;
+  return {
+    co2Ppm, co2Avg24hPpm, pm1, pm25, pm4, pm10,
+    pm1UgM3: pm1?.ugM3 ?? null, pm25UgM3: pm25?.ugM3 ?? null, pm4UgM3: pm4?.ugM3 ?? null, pm10UgM3: pm10?.ugM3 ?? null,
+    aqi: pm25?.aqi ?? pm10?.aqi ?? pm4?.aqi ?? pm1?.aqi ?? _num(legacyAq?.aqi) ?? _num(co2Block?.aqi) ?? null,
+    tempC, humidityPct,
+  };
+}
+
 function _parseZones(data, battMap) {
   const wh31e = [];
   const wh34 = [];
@@ -252,19 +289,7 @@ export function parseEcowittPayload(raw, now = new Date()) {
         }
       : null;
 
-  const aqSrc = data.indoor_co2 || data.co2_aqi_combo || data.aqi_combo || data.pm25_co2 || data.pm25_ch1 || null;
-  const inSrc = data.indoor || {};
-  const aqCo2 = _num(aqSrc?.co2) ?? _num(data.co2_aqi_combo?.co2);
-  const aqCo2Avg = _num(aqSrc?.['24h_average']) ?? _num(data.co2_aqi_combo?.['24h_average']);
-  const aqPm25 = _num(aqSrc?.pm25) ?? _num(data.pm25_ch1?.pm25) ?? _num(data.aqi_combo?.pm25);
-  const aqPm10 = _num(aqSrc?.pm10) ?? _num(data.aqi_combo?.pm10);
-  const aqAqi = _num(aqSrc?.aqi) ?? _num(data.co2_aqi_combo?.aqi) ?? _num(data.aqi_combo?.aqi);
-  const aqTempC = _readTempC(aqSrc?.temperature) ?? _readTempC(inSrc.temperature);
-  const aqHum = _num(aqSrc?.humidity) ?? _num(inSrc.humidity);
-  const aqin =
-    [aqCo2, aqPm25, aqPm10, aqTempC, aqHum].some((v) => v !== null)
-      ? { co2Ppm: aqCo2, co2Avg24hPpm: aqCo2Avg, pm25UgM3: aqPm25, pm10UgM3: aqPm10, aqi: aqAqi, tempC: aqTempC, humidityPct: aqHum }
-      : null;
+  const aqin = _parseAqin(data);
 
   const batteries = _parseBatteries(data);
   const zones = _parseZones(data, batteries.map);
@@ -289,22 +314,7 @@ export function parseEcowittPayload(raw, now = new Date()) {
     summary.soilCount;
 
   if (summary.totalDetectedSensors === 0 && !wind && !pressure && !solar) return null;
-
-  return {
-    timestamp,
-    ageMin,
-    isStale,
-    outdoor,
-    wind,
-    pressure,
-    solar,
-    rain,
-    lightning,
-    aqin,
-    zones,
-    batteries,
-    summary,
-  };
+  return { timestamp, ageMin, isStale, outdoor, wind, pressure, solar, rain, lightning, aqin, zones, batteries, summary };
 }
 
 export function computePressureTrend(history = [], now = new Date()) {
@@ -323,30 +333,15 @@ export function computePressureTrend(history = [], now = new Date()) {
 }
 
 export const SWMPwsModel = (() => {
+  const _emptyState = () => ({ reading: null, pressureHistory: [], pressureTrend: { trend: null, deltaHpa3h: null }, lastFetch: null, isStale: true, lastError: null });
   let _config = normalizePwsConfig(null);
-  let _state = {
-    reading: null,
-    pressureHistory: [],
-    pressureTrend: { trend: null, deltaHpa3h: null },
-    lastFetch: null,
-    isStale: true,
-    lastError: null,
-  };
+  let _state = _emptyState();
 
   function configure(rawCfg) {
     const next = normalizePwsConfig(rawCfg);
     const changed = JSON.stringify(next) !== JSON.stringify(_config);
     _config = next;
-    if (changed || next.mode === 'disabled') {
-      _state = {
-        reading: null,
-        pressureHistory: [],
-        pressureTrend: { trend: null, deltaHpa3h: null },
-        lastFetch: null,
-        isStale: true,
-        lastError: null,
-      };
-    }
+    if (changed || next.mode === 'disabled') _state = _emptyState();
     return { ..._config };
   }
 

@@ -402,7 +402,7 @@ describe('v8.2.0 Card Reordering, Section Grouping & 3x3/2x2 Grid Balance', () =
     expect(gridAfter[1]).toBe(gridBefore[0]);
   });
 
-  it('index.html uses 3-column telemetry grid (10 cards) and 2-column wide astro/local grid (7 cards)', () => {
+  it('index.html uses 3-column telemetry grid (9 cards) and 2-column wide astro/local grid (8 cards)', () => {
     const html = readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
     const doc = new DOMParser().parseFromString(html, 'text/html');
 
@@ -411,12 +411,12 @@ describe('v8.2.0 Card Reordering, Section Grouping & 3x3/2x2 Grid Balance', () =
 
     expect(cardGrid.className).toContain('lg:grid-cols-3');
     expect(cardGrid.className).not.toContain('2xl:grid-cols-4');
-    expect(cardGrid.querySelectorAll('[data-card-id]').length).toBe(10);
+    expect(cardGrid.querySelectorAll('[data-card-id]').length).toBe(9);
 
     expect(astroGrid.className).toContain('lg:grid-cols-2');
     expect(astroGrid.className).not.toContain('xl:grid-cols-3');
     const astroIds = [...astroGrid.querySelectorAll('[data-card-id]')].map((el) => el.getAttribute('data-card-id'));
-    expect(astroIds).toEqual(['sun', 'moon', 'local-weather', 'radar-sat', 'sky-watch', 'pws-outdoor', 'pws-zones']);
+    expect(astroIds).toEqual(['sun', 'moon', 'local-weather', 'radar-sat', 'sky-watch', 'pws-outdoor', 'pws-aqin', 'pws-zones']);
 
     const panoramaSection = doc.getElementById('panorama-section');
     const panoramaCard = doc.getElementById('sky-panorama-container');

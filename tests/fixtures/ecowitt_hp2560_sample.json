@@ -49,11 +49,31 @@
       "daily_strikes": { "time": "1796565000", "unit": "", "value": "4" },
       "time": { "time": "1796565000", "unit": "", "value": "1796565000" }
     },
-    "indoor_co2": {
+    "co2_aqi_combo": {
       "co2": { "time": "1796566790", "unit": "ppm", "value": "645" },
-      "24h_average": { "time": "1796566790", "unit": "ppm", "value": "590" },
+      "24_hours_average": { "time": "1796566790", "unit": "ppm", "value": "590" }
+    },
+    "pm1_aqi_combo": {
+      "pm1": { "time": "1796566790", "unit": "µg/m³", "value": "3.0" },
+      "real_time_aqi": { "time": "1796566790", "unit": "", "value": "14" },
+      "24_hours_aqi": { "time": "1796566790", "unit": "", "value": "10" }
+    },
+    "pm25_aqi_combo": {
       "pm25": { "time": "1796566790", "unit": "µg/m³", "value": "6.2" },
+      "real_time_aqi": { "time": "1796566790", "unit": "", "value": "16" },
+      "24_hours_aqi": { "time": "1796566790", "unit": "", "value": "12" }
+    },
+    "pm4_aqi_combo": {
+      "pm4": { "time": "1796566790", "unit": "µg/m³", "value": "4.0" },
+      "real_time_aqi": { "time": "1796566790", "unit": "", "value": "16" },
+      "24_hours_aqi": { "time": "1796566790", "unit": "", "value": "13" }
+    },
+    "pm10_aqi_combo": {
       "pm10": { "time": "1796566790", "unit": "µg/m³", "value": "9.1" },
+      "real_time_aqi": { "time": "1796566790", "unit": "", "value": "8" },
+      "24_hours_aqi": { "time": "1796566790", "unit": "", "value": "6" }
+    },
+    "t_rh_aqi_combo": {
       "temperature": { "time": "1796566790", "unit": "℃", "value": "20.4" },
       "humidity": { "time": "1796566790", "unit": "%", "value": "42" }
     },

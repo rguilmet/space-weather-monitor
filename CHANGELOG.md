@@ -4,6 +4,14 @@ All notable changes to **Space Weather Monitor (SWM)** will be documented in thi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.20.2] - 2026-12-06
+
+### Changed & Improved
+- **AQIN 1/2-Width Weather Layout & Full WH46 AQI Combo Support (`index.html`, `src/core/card-registry.js`, `src/models/swm-model-pws.js`, `src/views/swm-view-pws.js`):**
+  - Relocated `pws-aqin` out of the 3-column Solar/Space Weather grid (`#card-grid`, back to symmetric `9` cards) into the 2-column Weather & Astro grid (`#astro-grid`, `8` cards, positioned cleanly between `pws-outdoor` and `pws-zones`).
+  - Expanded `_parseAqin()` in `swm-model-pws.js` (while refactoring `_emptyState` to remain cleanly `< 440` LOC) to normalize all 6 Ecowitt Cloud API v3 combo blocks (`co2_aqi_combo`, `pm1_aqi_combo`, `pm25_aqi_combo`, `pm4_aqi_combo`, `pm10_aqi_combo`, `t_rh_aqi_combo`) plus nested relay and legacy `indoor_co2` fallbacks, extracting real-time concentration, real-time AQI, and 24-hour AQI / average per band.
+  - Upgraded `renderPwsAqinCard()` to a 1/2-width 3×2 tile grid showing **CO₂** (with 24h avg + rating pill), **PM2.5**, **PM1.0**, **PM4.0**, **PM10** (each with `µg/m³`, real-time AQI + rating badge, and `24h AQI`), and **T&RH Indoor** (with synced Metric/Imperial toggle), plus updated fixtures & test assertions across `tests/phase3-physics-and-cards.test.js`, `tests/plan5-wave-a-pws.test.js`, and `tests/plan5-waves-bc-pws-ui.test.js`.
+
 ## [8.20.1] - 2026-12-06
 
 ### Improved

@@ -52,8 +52,28 @@ describe('Plan 5 Wave A (v8.19.0): Ecowitt HP2560 PWS Model, Settings & Security
     expect(parsed.lightning.dailyStrikes).toBe(4);
     expect(parsed.lightning.lastStrikeAgeMin).toBe(31);
 
-    // AQIN indoor air quality + 8x WH31E + 6x WH34 + Soil
-    expect(parsed.aqin).toMatchObject({ co2Ppm: 645, pm25UgM3: 6.2, pm10UgM3: 9.1, tempC: 20.4, humidityPct: 42 });
+    // AQIN indoor air quality (WH46 6-block combo) + 8x WH31E + 6x WH34 + Soil
+    expect(parsed.aqin).toMatchObject({
+      co2Ppm: 645,
+      co2Avg24hPpm: 590,
+      pm1UgM3: 3.0,
+      pm25UgM3: 6.2,
+      pm4UgM3: 4.0,
+      pm10UgM3: 9.1,
+      aqi: 16,
+      tempC: 20.4,
+      humidityPct: 42,
+    });
+    expect(parsed.aqin.pm1).toMatchObject({ ugM3: 3.0, aqi: 14, aqi24h: 10 });
+    expect(parsed.aqin.pm4).toMatchObject({ ugM3: 4.0, aqi: 16, aqi24h: 13 });
+
+    // Legacy indoor_co2 fallback remains backwards-compatible
+    const legacyParsed = parseEcowittPayload({
+      code: 0,
+      time: 1796566800,
+      data: { indoor_co2: { co2: { value: '700' }, pm25: { value: '5.1' } } },
+    }, freshNow);
+    expect(legacyParsed.aqin).toMatchObject({ co2Ppm: 700, pm25UgM3: 5.1 });
     expect(parsed.zones.wh31e).toHaveLength(8);
     expect(parsed.zones.wh34).toHaveLength(6);
     expect(parsed.zones.soil).toHaveLength(1);

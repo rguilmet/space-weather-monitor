@@ -72,7 +72,7 @@ describe('Plan 5 Waves B & C (v8.20.0): PWS Weather/HUD Fusion & 3 Toggleable Da
     expect(ids).toContain('pws-aqin');
     expect(ids).toContain('pws-outdoor');
     expect(ids).toContain('pws-zones');
-    expect(reg.getCards().find((c) => c.id === 'pws-aqin').section).toBe('grid');
+    expect(reg.getCards().find((c) => c.id === 'pws-aqin').section).toBe('astro');
     expect(reg.getCards().find((c) => c.id === 'pws-outdoor').section).toBe('astro');
     expect(reg.getCards().find((c) => c.id === 'pws-zones').section).toBe('astro');
 
@@ -172,6 +172,11 @@ describe('Plan 5 Waves B & C (v8.20.0): PWS Weather/HUD Fusion & 3 Toggleable Da
     const aqinEl = document.getElementById('pws-aqin-container');
     expect(aqinEl.textContent).toContain('645 ppm');
     expect(aqinEl.textContent).toContain('6.2 µg/m³');
+    expect(aqinEl.textContent).toContain('3.0 µg/m³');
+    expect(aqinEl.textContent).toContain('4.0 µg/m³');
+    expect(aqinEl.textContent).toContain('9.1 µg/m³');
+    expect(aqinEl.textContent).toContain('AQI 14');
+    expect(aqinEl.textContent).toContain('24h AQI 10');
     expect(aqinEl.textContent).toContain('68.7°F');
 
     // Unconfigured + SIM mode

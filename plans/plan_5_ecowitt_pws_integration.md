@@ -1,7 +1,7 @@
 # Plan 5: Personal Weather Station (Ecowitt PWS) Integration
 
-**Status:** Complete (`v8.20.0`)  
-**Delivered Releases:** `v8.19.0` (Wave A) → `v8.20.0` (Waves B & C combined)  
+**Status:** Complete (`v8.20.2`)  
+**Delivered Releases:** `v8.19.0` (Wave A) → `v8.20.0` (Waves B & C) → `v8.20.2` (AQIN 1/2-width weather placement & full 6-block WH46 AQI combo)  
 **Parent Index:** [`README.md`](README.md) | **Preceding Active Plan:** [`plan_6_weather_radar_and_satellite.md`](plan_6_weather_radar_and_satellite.md)  
 **Architectural Guardrails:** [`../AGENTS.md`](../AGENTS.md) | [`../.agents/hyper-context-anchor.md`](../.agents/hyper-context-anchor.md)
 
@@ -83,7 +83,7 @@ Follow **Symmetric MVC** (zero DOM or `localStorage` calls inside `src/models/`)
 | Card ID | Section / Width | Included Sensors & Rationale |
 | :--- | :--- | :--- |
 | **`card-pws-outdoor`** | `astro` (`lg:grid-cols-2`, 2 per row) | **Backyard Weather & Sky:** WS90 temp/dew/RH/wind/gust/solar/UVI + Barometer 3h trend + **Dual Rain** (WS90 piezo onset + WH40 tipping-bucket totals) + **WH57 Lightning** (`km`, strike count, last strike age). |
-| **`card-pws-aqin`** | `grid` (`lg:grid-cols-3`, 3 per row) | **Indoor Air Quality (AQIN):** CO₂ (`ppm` color-coded thresholds), PM2.5 / PM10 (`µg/m³`), and indoor Temp/RH. Compact single-card footprint for observatory/home air monitoring. |
+| **`card-pws-aqin`** | `astro` (`lg:grid-cols-2`, 2 per row) | **Indoor Air Quality (AQIN):** Full 6-block WH46/AQIN telemetry (`co2_aqi_combo`, `pm1_aqi_combo`, `pm25_aqi_combo`, `pm4_aqi_combo`, `pm10_aqi_combo`, `t_rh_aqi_combo`) with CO₂ + 24h avg, PM1.0/2.5/4.0/10 `µg/m³` + real-time/24h AQI pills, and indoor Temp/RH in a 3×2 grid paired with the weather cards (`v8.20.2`). |
 | **`card-pws-zones`** | `astro` (`lg:grid-cols-2`, 2 per row) | **Multi-Zone Probes (8× WH31E, 6× WH34, 1× Soil):** Responsive mini-tile grid inside one toggleable card with per-channel show/hide toggles and editable room/zone aliases stored only in `safeStorage` (avoids 15 separate cards in `CardRegistry`). |
 
 *(Preset behavior: all 3 PWS cards default off or auto-appear only once PWS credentials/URL are configured; `Compact Tactical` keeps telemetry lean while `Local Sky & PWS Foundation` showcases them cleanly.)*

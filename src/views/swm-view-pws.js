@@ -45,16 +45,55 @@ function _fmtAge(ageMin) {
   return ageMin <= 0 ? 'Just now' : `${ageMin}m ago`;
 }
 
+function _aqiBadge(aqi) {
+  if (!Number.isFinite(aqi)) return null;
+  if (aqi <= 50) return { label: 'Good', cls: 'text-emerald-300 border-emerald-800/70 bg-emerald-950/30' };
+  if (aqi <= 100) return { label: 'Mod', cls: 'text-amber-300 border-amber-700/70 bg-amber-950/30' };
+  if (aqi <= 150) return { label: 'USG', cls: 'text-orange-300 border-orange-700/70 bg-orange-950/40' };
+  return { label: 'Poor', cls: 'text-red-300 border-red-700/70 bg-red-950/40' };
+}
+
 function _aqinStatus(aqin) {
   const co2 = aqin?.co2Ppm;
   const pm25 = aqin?.pm25UgM3;
-  if ((Number.isFinite(co2) && co2 > 1500) || (Number.isFinite(pm25) && pm25 > 35.4)) {
+  const maxAqi = Math.max(
+    ...[aqin?.pm1?.aqi, aqin?.pm25?.aqi, aqin?.pm4?.aqi, aqin?.pm10?.aqi, aqin?.aqi].filter(Number.isFinite),
+    0
+  );
+  if ((Number.isFinite(co2) && co2 > 1500) || (Number.isFinite(pm25) && pm25 > 35.4) || maxAqi > 100) {
     return { label: 'Ventilate', circle: 'bg-red-500', badge: 'text-red-300 border-red-700/70 bg-red-950/40', card: 'border-red-500/70' };
   }
-  if ((Number.isFinite(co2) && co2 >= 1000) || (Number.isFinite(pm25) && pm25 > 12)) {
+  if ((Number.isFinite(co2) && co2 >= 1000) || (Number.isFinite(pm25) && pm25 > 12) || maxAqi > 50) {
     return { label: 'Moderate', circle: 'bg-yellow-500', badge: 'text-amber-300 border-amber-700/70 bg-amber-950/40', card: 'border-amber-500/60' };
   }
   return { label: 'Good Air', circle: 'bg-green-500', badge: 'text-emerald-300 border-emerald-800/70 bg-emerald-950/30', card: '' };
+}
+
+function _renderPmTile(label, band, fallbackUgM3 = null) {
+  const ug = Number.isFinite(band?.ugM3) ? band.ugM3 : fallbackUgM3;
+  const aqi = band?.aqi;
+  const aqi24h = band?.aqi24h;
+  const avg24h = band?.avg24hUgM3;
+  const rating = _aqiBadge(aqi);
+  const pill = rating
+    ? `<span class="px-1 py-0.2 rounded border text-[9px] font-mono ${rating.cls}">${rating.label}</span>`
+    : '';
+  const ugText = Number.isFinite(ug) ? `${ug.toFixed(1)} <span class="text-xs font-normal text-gray-400">µg/m³</span>` : '--';
+  const subParts = [];
+  if (Number.isFinite(aqi)) subParts.push(`AQI ${Math.round(aqi)}`);
+  if (Number.isFinite(aqi24h)) subParts.push(`24h AQI ${Math.round(aqi24h)}`);
+  else if (Number.isFinite(avg24h)) subParts.push(`24h ${avg24h.toFixed(1)}`);
+  const subText = subParts.length ? subParts.join(' • ') : 'No AQI data';
+
+  return `
+    <div class="p-2.5 rounded-lg bg-slate-900/50 border border-slate-800">
+      <div class="flex items-center justify-between gap-1 mb-0.5">
+        <span class="text-[10px] uppercase tracking-wider text-sky-400">${escapeHtml(label)}</span>
+        ${pill}
+      </div>
+      <div class="text-lg font-bold text-gray-100">${ugText}</div>
+      <div class="text-[10px] font-mono text-gray-400 mt-0.5">${escapeHtml(subText)}</div>
+    </div>`;
 }
 
 function _renderSetupOrPausedState(container, title, pwsState, { isSimulationMode, isCompact }) {
@@ -264,7 +303,7 @@ export const SWMViewPws = (() => {
     lastOptions = { ...lastOptions, ...options };
 
     const { isSimulationMode = false, timezone = 'UTC' } = lastOptions;
-    if (_renderSetupOrPausedState(container, '🌬️ Indoor Air Quality (AQIN)', pwsState, { isSimulationMode, isCompact: true })) {
+    if (_renderSetupOrPausedState(container, '🌬️ Indoor Air Quality (AQIN)', pwsState, { isSimulationMode, isCompact: false })) {
       return;
     }
 
@@ -274,7 +313,7 @@ export const SWMViewPws = (() => {
       container.innerHTML = `
         <div class="metric-card p-5 rounded-xl shadow-lg flex flex-col justify-between h-full card-live">
           <div class="flex items-center justify-between border-b border-gray-700 pb-2 mb-3">
-            <h3 class="text-lg font-semibold text-gray-200">🌬️ Indoor Air Quality (AQIN)</h3>
+            <h3 class="text-xl font-semibold text-gray-200">🌬️ Indoor Air Quality (AQIN)</h3>
             <span class="text-[10px] font-mono text-gray-400">NO AQIN</span>
           </div>
           <p class="text-xs text-gray-400 my-auto">AQIN sensor channel was not present in the latest Ecowitt station payload.</p>
@@ -284,8 +323,8 @@ export const SWMViewPws = (() => {
 
     const isMetric = safeStorage.get('swm_weather_units') !== 'imperial';
     const aqStatus = _aqinStatus(aq);
-    const aqBatt = r.batteries?.map?.aqin;
-    const battText = aqBatt === 'low' ? '🔋 AQIN Low' : 'AQIN OK';
+    const aqBattLow = r.batteries?.lowBatteryKeys?.some((k) => /co2|pm25|pm1|pm4|aqi|wh45|wh46|aqin/i.test(k));
+    const battText = aqBattLow ? '🔋 AQIN Low Batt' : 'AQIN OK';
     const humComfort = !Number.isFinite(aq.humidityPct)
       ? '--'
       : aq.humidityPct < 30
@@ -293,47 +332,54 @@ export const SWMViewPws = (() => {
         : aq.humidityPct > 55
           ? 'Humid'
           : 'Comfortable';
+    const co2Tag = !Number.isFinite(aq.co2Ppm)
+      ? ''
+      : aq.co2Ppm > 1500
+        ? '<span class="px-1 rounded border text-[9px] font-mono text-red-300 border-red-700/70 bg-red-950/40">High</span>'
+        : aq.co2Ppm >= 1000
+          ? '<span class="px-1 rounded border text-[9px] font-mono text-amber-300 border-amber-700/70 bg-amber-950/30">Fair</span>'
+          : '<span class="px-1 rounded border text-[9px] font-mono text-emerald-300 border-emerald-800/70 bg-emerald-950/30">Good</span>';
 
     container.innerHTML = `
       <div class="metric-card p-5 rounded-xl shadow-lg flex flex-col justify-between h-full card-live ${aqStatus.card}">
         <div>
           <div class="flex items-center justify-between mb-3 border-b border-gray-700 pb-2 gap-2">
-            <h3 class="text-lg font-semibold text-gray-200">🌬️ Indoor Air (AQIN)</h3>
+            <h3 class="text-xl font-semibold text-gray-200">🌬️ Indoor Air Quality (AQIN)</h3>
             <div class="flex items-center gap-1.5 shrink-0">
-              <span class="px-1.5 py-0.5 rounded border text-[10px] font-mono ${aqStatus.badge}">${escapeHtml(aqStatus.label)}</span>
+              <span class="px-2 py-0.5 rounded border text-[10px] font-mono ${aqStatus.badge}">${escapeHtml(aqStatus.label)}</span>
               <span class="status-circle ${aqStatus.circle}"></span>
+              <button type="button" data-action="refresh-pws" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-cyan-300 text-xs cursor-pointer" title="Refresh Ecowitt PWS">↻</button>
+              <button type="button" data-action="open-pws-settings" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-gray-300 text-xs cursor-pointer" title="PWS Settings">⚙</button>
             </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-2.5 text-xs">
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
             <div class="p-2.5 rounded-lg bg-slate-900/60 border border-slate-800">
-              <div class="text-[10px] uppercase tracking-wider text-emerald-400">CO₂ Level</div>
-              <div class="text-2xl font-extrabold text-white mt-0.5">${Number.isFinite(aq.co2Ppm) ? `${Math.round(aq.co2Ppm)} <span class="text-xs font-normal text-gray-400">ppm</span>` : '--'}</div>
+              <div class="flex items-center justify-between gap-1 mb-0.5">
+                <span class="text-[10px] uppercase tracking-wider text-emerald-400">CO₂ Level</span>
+                ${co2Tag}
+              </div>
+              <div class="text-lg font-extrabold text-white">${Number.isFinite(aq.co2Ppm) ? `${Math.round(aq.co2Ppm)} <span class="text-xs font-normal text-gray-400">ppm</span>` : '--'}</div>
               <div class="text-[10px] font-mono text-gray-400 mt-0.5">24h Avg: ${Number.isFinite(aq.co2Avg24hPpm) ? `${Math.round(aq.co2Avg24hPpm)} ppm` : '--'}</div>
             </div>
 
-            <div class="p-2.5 rounded-lg bg-slate-900/60 border border-slate-800">
-              <div class="text-[10px] uppercase tracking-wider text-sky-400">Particulates</div>
-              <div class="text-2xl font-extrabold text-white mt-0.5">${Number.isFinite(aq.pm25UgM3) ? `${aq.pm25UgM3.toFixed(1)} <span class="text-xs font-normal text-gray-400">µg/m³</span>` : '--'}</div>
-              <div class="text-[10px] font-mono text-gray-400 mt-0.5">PM10: ${Number.isFinite(aq.pm10UgM3) ? `${aq.pm10UgM3.toFixed(1)}` : '--'}${Number.isFinite(aq.aqi) ? ` • AQI ${Math.round(aq.aqi)}` : ''}</div>
-            </div>
+            ${_renderPmTile('PM2.5', aq.pm25, aq.pm25UgM3)}
 
-            <button type="button" data-action="toggle-pws-units" class="text-left p-2.5 rounded-lg bg-slate-900/40 border border-slate-800/80 hover:border-cyan-600/50 cursor-pointer" title="Click to toggle °F / °C">
-              <div class="text-[10px] uppercase tracking-wider text-gray-400">Indoor Temp ⇄</div>
-              <div class="text-lg font-bold text-gray-100 mt-0.5">${escapeHtml(_fmtTemp(aq.tempC, isMetric))}</div>
+            <button type="button" data-action="toggle-pws-units" class="text-left p-2.5 rounded-lg bg-slate-900/60 border border-slate-800 hover:border-cyan-600/50 cursor-pointer" title="Click to toggle °F / °C">
+              <div class="text-[10px] uppercase tracking-wider text-blue-400 mb-0.5">T&amp;RH Indoor ⇄</div>
+              <div class="text-lg font-bold text-gray-100">${escapeHtml(_fmtTemp(aq.tempC, isMetric))} <span class="text-sm font-mono text-cyan-300">${Number.isFinite(aq.humidityPct) ? `${Math.round(aq.humidityPct)}%` : '--'}</span></div>
+              <div class="text-[10px] text-gray-400 mt-0.5">${humComfort}</div>
             </button>
 
-            <div class="p-2.5 rounded-lg bg-slate-900/40 border border-slate-800/80">
-              <div class="text-[10px] uppercase tracking-wider text-gray-400">Humidity</div>
-              <div class="text-lg font-bold text-gray-100 mt-0.5">${Number.isFinite(aq.humidityPct) ? `${Math.round(aq.humidityPct)}%` : '--'}</div>
-              <div class="text-[10px] text-gray-400">${humComfort}</div>
-            </div>
+            ${_renderPmTile('PM1.0', aq.pm1, aq.pm1UgM3)}
+            ${_renderPmTile('PM4.0', aq.pm4, aq.pm4UgM3)}
+            ${_renderPmTile('PM10', aq.pm10, aq.pm10UgM3)}
           </div>
         </div>
 
         <div class="mt-3 pt-2 border-t border-gray-800 flex items-center justify-between text-[10px] font-mono text-gray-400">
-          <span>${escapeHtml(battText)} &bull; ${escapeHtml(_fmtAge(r.ageMin))}</span>
-          <span>${r.timestamp ? escapeHtml(formatTimeForZone(r.timestamp, timezone)) : '--'}</span>
+          <span>${escapeHtml(battText)} &bull; ${escapeHtml(_fmtAge(r.ageMin))} &bull; ${r.timestamp ? escapeHtml(formatTimeForZone(r.timestamp, timezone)) : '--'}</span>
+          <button type="button" data-action="toggle-pws-units" class="text-cyan-400 hover:text-cyan-300 cursor-pointer">${isMetric ? 'Metric (°C)' : 'Imperial (°F)'} ⇄</button>
         </div>
       </div>`;
   }
