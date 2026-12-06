@@ -1,7 +1,7 @@
 # Session Handoff & Context Baseline
 
 **Last Updated:** December 6, 2026  
-**Release Baseline:** `SWM v8.18.1` (annotated SemVer tags `v8.1.0`–`v8.18.1`; Plan 6 Wave A **Complete**; `8/8` CDR `v2.0.0` findings closed; `0` `npm audit` vulnerabilities; `15` test files / `107` tests passing, ESLint 10 `0` errors/`0` warnings, Vite 6.4+ production build clean, zero secrets, all relative Markdown links verified)  
+**Release Baseline:** `SWM v8.18.2` (annotated SemVer tags `v8.1.0`–`v8.18.2`; Plan 6 Wave A **Complete**; `8/8` CDR `v2.0.0` findings closed; `0` `npm audit` vulnerabilities; `15` test files / `107` tests passing, ESLint 10 `0` errors/`0` warnings, Vite 6.4+ production build clean, zero secrets, all relative Markdown links verified)  
 **Scripts & Tooling:** `scripts/verify.mjs` (`DEP0190` fixed), `scripts/check_secrets.py v1.0.0`, `scripts/verify_docs.py v1.2.0`, `scripts/build_horizon_panorama.py v1.0.0`  
 **Shell / Runtime:** Windows PowerShell 5.1 (use `;`, never `&&`/`||`), Node.js v26 LTS (prepend `C:\Program Files\nodejs;` to `$env:Path`), Python 3  
 **Tracking Policy:** Option A — sanitized `.agents/` tracked in Git and gated by `scripts/check_secrets.py` (zero local user paths, API keys, or personal coordinates)
@@ -14,15 +14,15 @@
 2. **Plan 4 (`v8.13.0`–`v8.16.0` — Complete & Archived):** Closed CDR `v2.0.0` findings `F-1`–`F-7`, tracked sanitized `.agents/` + 3 skills, scrubbed sensitive query params in `public/sw.js` (`toSafeCacheKey()`), eliminated Node `DEP0190`, silenced jsdom `localStorage` test noise (`tests/setup.js`), added US NWS/METAR (`api.weather.gov`) ground truth + 2h manual `"Report Local Sky"` override, extracted `swm-view-hud.js` & `swm-view-sky-editor.js`, and wired ESLint into `npm run verify` + CI.
 3. **Kp Index UTC-Midnight Gap Resilience (`v8.16.1`):** Fixed missing Kp bar chart slots during NOAA JSON rollover gaps by anchoring `generateKpBarChartSVG()` to 3-hour UTC buckets (`.kp-bar-gap` placeholders + `"No NOAA data"` tooltips) and adding `parseKp3DayForecastText()` / `mergeKpGapBackfill()` against NOAA's 3-day text forecast (`tests/kp-gap-resilience.test.js`).
 4. **Cleanup, Tooling Upgrades, Refactors & Plan 5 (`v8.17.0`):** Fixed `F-8`, upgraded ESLint 10 + Vitest 5 (`0` `npm audit` vulns), split `swm-model-nws.js`, `cme-radar-svg.js`, `swm-model-kp.js`, archived Plans 1–4, authored Plan 5.
-5. **Plan 6 Wave A — Weather Radar & GOES Satellite Card (`v8.18.0` → `v8.18.1`):**
+5. **Plan 6 Wave A — Weather Radar & GOES Satellite Card (`v8.18.0` → `v8.18.2`):**
    - Added keyless `card-radar-sat` in `astro` (`lg:grid-cols-2`) beside Viewing Conditions with Option 1 **`Expand ⤢` (`lg:col-span-2`)** toggle persisted in `swm_radar_prefs_v1`.
-   - Shipped `src/models/swm-model-radar.js` and `src/views/swm-view-radar.js` (`Radar + IR`, `Radar`, `GOES IR`, `GOES Sector` modes, `Play/Pause` loop scrubber, opacity & zoom controls, SIM-mode pause), replaced CartoDB tiles in `v8.18.1` with **Esri Dark Gray Base + World Boundaries overlay** (`server.arcgisonline.com`) to eliminate CartoDB's browser-referrer API key watermark, and added `tests/plan6-radar-sat.test.js` (`5` tests).
+   - Shipped `src/models/swm-model-radar.js` and `src/views/swm-view-radar.js` (`Radar + IR`, `Radar`, `GOES IR`, `GOES Sector` modes, `Play/Pause` loop scrubber, `Opac %` & `Z4–Z7` zoom controls, SIM-mode pause), replaced CartoDB tiles with **Esri Dark Gray Base + World Boundaries overlay**, capped max zoom at `Z7` (avoiding RainViewer free-tier `Z8` watermark), and added `tests/plan6-radar-sat.test.js` (`5` tests).
 
 ---
 
 ## 2. Active Workspace State & Cleanups (`2026-12-06`)
 
-* **Repository Sync & Tags:** `main...origin/main` cleanly synced at `v8.18.1` with annotated SemVer tags `v8.1.0` through `v8.18.1`.
+* **Repository Sync & Tags:** `main...origin/main` cleanly synced at `v8.18.2` with annotated SemVer tags `v8.1.0` through `v8.18.2`.
 * **Deferred Validation:** Mobile live UI validation on physical phone / GitHub Pages was intentionally deferred by user request.
 * **Private Capture & Credential Boundary:** Personal yard photos stay strictly under `.gitignore`'d `images/panorama/`, and future Ecowitt PWS credentials/MACs stay exclusively inside browser `safeStorage`.
 

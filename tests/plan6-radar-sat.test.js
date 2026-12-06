@@ -48,10 +48,10 @@ describe('Plan 6 Wave A (v8.18.0): Keyless Weather Radar & GOES Satellite Card',
     expect(expanded.tiles).toHaveLength(15);
     expect(expanded.gridWidthPx).toBe(1280);
 
-    // Antimeridian wrap & zoom clamping
+    // Antimeridian wrap & zoom clamping (MAX_ZOOM capped at Z7 for RainViewer free tier)
     const wrap = latLonToTileViewport(-33.9, 179.9, 99, 3, 3);
-    expect(wrap.z).toBe(8);
-    expect(wrap.tiles.every((t) => t.x >= 0 && t.x < 256)).toBe(true);
+    expect(wrap.z).toBe(7);
+    expect(wrap.tiles.every((t) => t.x >= 0 && t.x < 128)).toBe(true);
     expect(buildBasemapTileUrl(19, 23, 6)).toBe(
       'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/6/23/19'
     );
@@ -161,9 +161,16 @@ describe('Plan 6 Wave A (v8.18.0): Keyless Weather Radar & GOES Satellite Card',
     vi.advanceTimersByTime(600);
     expect(container.querySelector('#radar-frame-step').textContent).toBe('1/5');
 
-    // Zoom out updates viewport zoom
+    // Opacity & Zoom controls reflect Z6 -> Z5 and cap cleanly at Z7
+    expect(container.querySelector('#btn-radar-opacity').textContent).toBe('Opac 72%');
+    expect(container.querySelector('#radar-zoom-badge').textContent).toBe('Z6');
+    container.querySelector('#btn-radar-zoom-in').click();
+    expect(container.querySelector('#radar-zoom-badge').textContent).toBe('Z7');
+    expect(container.querySelector('#btn-radar-zoom-in').disabled).toBe(true);
+    container.querySelector('#btn-radar-zoom-out').click();
     container.querySelector('#btn-radar-zoom-out').click();
     expect(container.querySelector('#radar-viewport').getAttribute('data-zoom')).toBe('5');
+    expect(container.querySelector('#radar-zoom-badge').textContent).toBe('Z5');
 
     // Switch to GOES Sector mode and toggle GeoColor <-> Band 13 + Loop
     container.querySelector('[data-radar-layer="goes-sector"]').click();

@@ -4,6 +4,13 @@ All notable changes to **Space Weather Monitor (SWM)** will be documented in thi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.18.2] - 2026-12-06
+
+### Fixed
+- **Weather Radar Max Zoom & Control Clarity (`src/config/swm-config.js`, `src/views/swm-view-radar.js`):**
+  - Capped `RADAR_CONFIG.MAX_ZOOM` at `7` (`Z4–Z7`) so zooming in does not hit RainViewer's free-tier `Z8` `"Zoom Level Not Supported"` tile watermark.
+  - Relabeled the weather overlay opacity button (`Opac 72%`) and placed the live zoom level badge (`Z6`) directly between `-` and `+` with clear disabled states at `Z4` / `Z7`.
+
 ## [8.18.1] - 2026-12-06
 
 ### Fixed

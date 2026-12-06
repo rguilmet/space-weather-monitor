@@ -1,4 +1,4 @@
-# Hyper-Context Anchor: Space Weather Monitor (`v8.18.1`)
+# Hyper-Context Anchor: Space Weather Monitor (`v8.18.2`)
 
 * **Core Stack, Live APIs & Refresh Cadences:**
   * **Stack & Versioning:** Vite 6 (`^6.4.1`) + Tailwind CSS v4 + Vanilla ES modules + `suncalc` + **ESLint 10** + **Vitest 5** (`jsdom` + `tests/setup.js`); single-source `"version"` in [`../package.json`](../package.json) injected as `__APP_VERSION__` / `__APP_BUILD_DT__` by [`../vite.config.js`](../vite.config.js) (`dist/sw.js` stamped at build time).

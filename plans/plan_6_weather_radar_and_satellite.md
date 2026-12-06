@@ -1,7 +1,7 @@
 # Plan 6: Keyless Weather Radar & GOES Cloud Satellite Card
 
-**Status:** Wave A Complete (`v8.18.1` — Option 1 Confirmed)  
-**Target Release:** `v8.18.1` (Wave A Core Card + Esri Dark Gray Basemap — Complete)  
+**Status:** Wave A Complete (`v8.18.2` — Option 1 Confirmed)  
+**Target Release:** `v8.18.2` (Wave A Core Card + Esri Dark Gray Basemap + Z7 Cap — Complete)  
 **Parent Index:** [`README.md`](README.md) | **Next Queued Plan:** [`plan_5_ecowitt_pws_integration.md`](plan_5_ecowitt_pws_integration.md)  
 **Architectural Guardrails:** [`../AGENTS.md`](../AGENTS.md) | [`../.agents/hyper-context-anchor.md`](../.agents/hyper-context-anchor.md)
 
@@ -46,7 +46,7 @@ All endpoints below were probed live on `2026-12-06` with `Origin: https://rguil
 ### B. Interactive Flight Deck View (`src/views/swm-view-radar.js`, `< 450` LOC)
 - **Controls (Zero Inline Handlers — `addEventListener` only):**
   - Layer mode tabs: **`Radar`** | **`GOES IR`** | **`Radar + IR`** | **`GOES Sector`**.
-  - Zoom steps: **`Wide (z=5)`** | **`Regional (z=6)`** | **`Local (z=7)`** (or `-` / `+` clamp `z=4..8`).
+  - Zoom steps: **`Wide (z=5)`** | **`Regional (z=6)`** | **`Local (z=7)`** (or `-` / `+` clamp `z=4..7` to stay within RainViewer free-tier tile zoom).
   - Playback bar (Radar & Radar+IR): **`Play / Pause`** button (`450 ms` frame step, automatically pauses on `document.hidden` and stops in TEST/SIM mode), frame timestamp label (TZ-aware via `store.state.timezone`), and layer **Opacity** toggle/slider (`65%` default).
   - **`Expand ⤢` Width Toggle** (if Option 1 chosen), persisted in `safeStorage` (`swm_radar_prefs_v1`).
 - **Site Marker & Telemetry Strip:** Pulsing cyan crosshair (`YOUR SITE`) accurately positioned via Web Mercator math, plus compact source/timestamp/status footer (`#ts-radar-sat`) gated on `ok` (`F-5` compliant).

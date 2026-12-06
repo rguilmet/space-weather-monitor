@@ -2,8 +2,8 @@
  * Central configuration, endpoints, visual vocabulary, and physics profiles.
  */
 
-export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'v8.18.1';
-export const APP_BUILD_DT = typeof __APP_BUILD_DT__ !== 'undefined' ? __APP_BUILD_DT__ : '2026-12-06T09:30:00-05:00';
+export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'v8.18.2';
+export const APP_BUILD_DT = typeof __APP_BUILD_DT__ !== 'undefined' ? __APP_BUILD_DT__ : '2026-12-06T09:35:00-05:00';
 
 export const MODULE_MANIFEST = [
   { key: 'swm-config', file: 'src/config/swm-config.js', version: APP_VERSION },
@@ -422,7 +422,7 @@ export const INITIAL_DATA_STATE = {
 export const RADAR_CONFIG = {
   DEFAULT_ZOOM: 6,
   MIN_ZOOM: 4,
-  MAX_ZOOM: 8,
+  MAX_ZOOM: 7,
   DEFAULT_LAYER: 'radar-ir',
   DEFAULT_OPACITY: 0.72,
   RAINVIEWER_ALLOWED_HOSTS: ['tilecache.rainviewer.com'],

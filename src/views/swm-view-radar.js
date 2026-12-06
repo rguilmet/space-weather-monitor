@@ -16,7 +16,7 @@ export const RADAR_PREFS_STORAGE_KEY = 'swm_radar_prefs_v1';
 
 const VALID_LAYERS = new Set(['radar-ir', 'radar', 'ir', 'goes-sector']);
 const OPACITY_STEPS = [0.55, 0.72, 0.9];
-const ZOOM_LABELS = { 4: 'Continental', 5: 'Wide', 6: 'Regional', 7: 'Local', 8: 'Metro' };
+const ZOOM_LABELS = { 4: 'Continental', 5: 'Wide', 6: 'Regional', 7: 'Local' };
 const PLAY_INTERVAL_MS = 550;
 
 function _loadPrefs() {
@@ -373,10 +373,13 @@ export const SWMViewRadar = (() => {
             ${hasRadar && frames.length > 1 ? `<input id="radar-frame-slider" type="range" min="0" max="${frames.length - 1}" value="${Math.max(0, frameIdx)}" aria-label="Radar Timeline Frame" class="w-24 sm:w-32 accent-cyan-400 cursor-pointer" />` : ''}
             ${hasRadar ? `<span id="radar-frame-time" class="font-mono text-cyan-300">${escapeHtml(activeTimeText)}</span><span id="radar-frame-step" class="font-mono text-gray-500">${frames.length > 0 ? `${frameIdx + 1}/${frames.length}` : ''}</span>` : `<span class="font-mono text-cyan-300">${escapeHtml(sector.satellite)} IR Cloud Top</span>`}
           </div>
-          <div class="flex items-center gap-1">
-            <button type="button" id="btn-radar-opacity" class="px-1.5 py-0.5 rounded bg-gray-800 hover:bg-gray-700 border border-gray-700 font-mono text-gray-300" title="Cycle overlay opacity">${Math.round(_prefs.opacity * 100)}%</button>
-            <button type="button" id="btn-radar-zoom-out" class="px-2 py-0.5 rounded bg-gray-800 hover:bg-gray-700 border border-gray-700 font-bold text-gray-200" aria-label="Zoom out" ${_prefs.zoom <= RADAR_CONFIG.MIN_ZOOM ? 'disabled' : ''}>-</button>
-            <button type="button" id="btn-radar-zoom-in" class="px-2 py-0.5 rounded bg-gray-800 hover:bg-gray-700 border border-gray-700 font-bold text-gray-200" aria-label="Zoom in" ${_prefs.zoom >= RADAR_CONFIG.MAX_ZOOM ? 'disabled' : ''}>+</button>
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="btn-radar-opacity" class="px-1.5 py-0.5 rounded bg-gray-800 hover:bg-gray-700 border border-gray-700 font-mono text-gray-300" title="Cycle weather overlay opacity (55% / 72% / 90%)">Opac ${Math.round(_prefs.opacity * 100)}%</button>
+            <div class="flex items-center gap-0.5 pl-1.5 border-l border-gray-700/80">
+              <button type="button" id="btn-radar-zoom-out" class="px-2 py-0.5 rounded bg-gray-800 hover:bg-gray-700 border border-gray-700 font-bold text-gray-200 disabled:opacity-35 disabled:cursor-not-allowed" aria-label="Zoom out" ${vp.z <= RADAR_CONFIG.MIN_ZOOM ? 'disabled' : ''}>-</button>
+              <span id="radar-zoom-badge" class="px-1.5 py-0.5 font-mono text-[10px] text-gray-300" title="Map Zoom Level (Z4–Z7)">Z${vp.z}</span>
+              <button type="button" id="btn-radar-zoom-in" class="px-2 py-0.5 rounded bg-gray-800 hover:bg-gray-700 border border-gray-700 font-bold text-gray-200 disabled:opacity-35 disabled:cursor-not-allowed" aria-label="Zoom in" ${vp.z >= RADAR_CONFIG.MAX_ZOOM ? 'disabled' : ''}>+</button>
+            </div>
           </div>
         </div>
       `;
