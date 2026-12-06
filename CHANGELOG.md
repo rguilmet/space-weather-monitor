@@ -4,6 +4,12 @@ All notable changes to **Space Weather Monitor (SWM)** will be documented in thi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.20.6] - 2026-12-06
+
+### Fixed
+- **WH34 Battery Key Mapping (`src/models/swm-model-pws.js`, `tests/fixtures/ecowitt_hp2560_sample.json`):**
+  - Added Ecowitt Cloud API v3's exact `data.battery.temperature_sensor_ch1..8` key lookup first inside `_parseZones()` so WH34 temperature probes display their battery voltage badges (`1.54V`, low `< 1.25V`) alongside WH31E and Soil channels.
+
 ## [8.20.5] - 2026-12-06
 
 ### Added

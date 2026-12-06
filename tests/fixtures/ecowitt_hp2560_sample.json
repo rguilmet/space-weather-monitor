@@ -100,8 +100,8 @@
       "aqi_combo_sensor": { "unit": "", "value": "6" },
       "temp_humidity_sensor_ch1": { "unit": "", "value": "0" },
       "temp_humidity_sensor_ch2": { "unit": "", "value": "1" },
-      "temp_sensor_ch1": { "unit": "V", "value": "1.54" },
-      "temp_sensor_ch2": { "unit": "V", "value": "1.18" },
+      "temperature_sensor_ch1": { "unit": "V", "value": "1.54" },
+      "temperature_sensor_ch2": { "unit": "V", "value": "1.18" },
       "soilmoisture_sensor_ch1": { "unit": "V", "value": "1.45" }
     }
   }

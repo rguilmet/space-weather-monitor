@@ -237,7 +237,7 @@ function _parseZones(data, battMap) {
     if (s34 && typeof s34 === 'object') {
       const tempC = _readTempC(s34.temperature);
       if (tempC !== null) {
-        wh34.push({ id: `wh34_ch${ch}`, channel: ch, tempC, battery: _resolveZoneBattery(s34.battery, [`temp_sensor_ch${ch}`, k34, `wn34_ch${ch}`, `soil_temp_sensor_ch${ch}`], battMap, false) });
+        wh34.push({ id: `wh34_ch${ch}`, channel: ch, tempC, battery: _resolveZoneBattery(s34.battery, [`temperature_sensor_ch${ch}`, `temp_sensor_ch${ch}`, k34, `wn34_ch${ch}`], battMap, false) });
       }
     }
 
