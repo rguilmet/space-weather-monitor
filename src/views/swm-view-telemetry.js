@@ -49,7 +49,10 @@ function _ensureKpHoverListeners(container) {
       const obs = hit.getAttribute('data-kp-obs') || '';
       const rawPct = parseFloat(hit.getAttribute('data-kp-xpct'));
       const leftPct = Number.isFinite(rawPct) ? Math.max(18, Math.min(82, rawPct)) : 50;
-      tip.textContent = `Kp ${val} ${scale}${time ? ` • ${time}` : ''}${obs ? ` • ${obs}` : ''}`;
+      tip.textContent =
+        val === '--'
+          ? `${obs || 'No NOAA data'}${time ? ` • ${time}` : ''}`
+          : `Kp ${val}${scale ? ` ${scale}` : ''}${time ? ` • ${time}` : ''}${obs ? ` • ${obs}` : ''}`;
       tip.style.left = `${leftPct.toFixed(1)}%`;
       tip.classList.remove('hidden');
     }

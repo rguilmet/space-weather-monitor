@@ -167,15 +167,55 @@ export function generateSparklineSVG(data, color, title, fixedMin = null, fixedM
 export function generateKpBarChartSVG(historyData, currentTimestamp, userLocation, timezone, requiredKp = null) {
   if (!Array.isArray(historyData) || historyData.length === 0) return '';
 
-  let nowIdx = -1;
-  if (currentTimestamp) {
-    nowIdx = historyData.findIndex((d) => {
-      if (!d || !d.time) return false;
-      const start = d.time.getTime();
-      return currentTimestamp.getTime() >= start && currentTimestamp.getTime() < start + 10800000;
-    });
+  const SLOT_MS = 3 * 3600000;
+  const fixedNowSlot = 7;
+  const OBS_RANK = { observed: 3, estimated: 2, predicted: 1 };
+
+  const slotMap = new Map();
+  let minSlotMs = Infinity;
+  let maxSlotMs = -Infinity;
+  for (const entry of historyData) {
+    if (!entry?.time) continue;
+    const ms = entry.time instanceof Date ? entry.time.getTime() : new Date(entry.time).getTime();
+    if (!Number.isFinite(ms)) continue;
+    const bucketMs = Math.floor(ms / SLOT_MS) * SLOT_MS;
+    const prev = slotMap.get(bucketMs);
+    const rank = OBS_RANK[entry.observed] || 0;
+    const prevRank = prev ? OBS_RANK[prev.observed] || 0 : -1;
+    if (!prev || rank > prevRank) {
+      slotMap.set(bucketMs, { ...entry, time: new Date(bucketMs) });
+    }
+    if (bucketMs < minSlotMs) minSlotMs = bucketMs;
+    if (bucketMs > maxSlotMs) maxSlotMs = bucketMs;
   }
-  if (nowIdx === -1) nowIdx = historyData.length - 1;
+
+  let nowSlotMs = maxSlotMs;
+  if (slotMap.size > 0) {
+    const rawNowMs =
+      currentTimestamp instanceof Date
+        ? currentTimestamp.getTime()
+        : currentTimestamp
+          ? new Date(currentTimestamp).getTime()
+          : NaN;
+    if (Number.isFinite(rawNowMs)) {
+      const exactMatch = historyData.find((d) => {
+        if (!d?.time) return false;
+        const start = d.time instanceof Date ? d.time.getTime() : new Date(d.time).getTime();
+        return Number.isFinite(start) && rawNowMs >= start && rawNowMs < start + SLOT_MS;
+      });
+      if (exactMatch) {
+        const startMs = exactMatch.time instanceof Date ? exactMatch.time.getTime() : new Date(exactMatch.time).getTime();
+        nowSlotMs = Math.floor(startMs / SLOT_MS) * SLOT_MS;
+      } else if (
+        rawNowMs >= minSlotMs - fixedNowSlot * SLOT_MS &&
+        rawNowMs <= maxSlotMs + (23 - fixedNowSlot) * SLOT_MS
+      ) {
+        nowSlotMs = Math.floor(rawNowMs / SLOT_MS) * SLOT_MS;
+      } else {
+        nowSlotMs = rawNowMs < minSlotMs ? minSlotMs : maxSlotMs;
+      }
+    }
+  }
 
   const viewW = 300;
   const drawH = 100;
@@ -205,32 +245,49 @@ export function generateKpBarChartSVG(historyData, currentTimestamp, userLocatio
     return '#090d16';
   };
 
-  const fixedNowSlot = 7;
   for (let i = 0; i < 24; i++) {
-    const d = historyData[nowIdx - fixedNowSlot + i];
-    if (!d) continue;
+    let slotTime = null;
+    let d = null;
+    if (slotMap.size > 0) {
+      const slotMs = nowSlotMs + (i - fixedNowSlot) * SLOT_MS;
+      slotTime = new Date(slotMs);
+      d = slotMap.get(slotMs) || null;
+    } else {
+      d = historyData[historyData.length - 1 - fixedNowSlot + i] || null;
+      slotTime = d?.time || null;
+    }
+
+    if (!d && !slotTime) continue;
+
     const x = i * barSlot;
-    const safeH = Math.max(4, (d.kp / 9) * drawH);
-    const y = drawH - safeH;
-    const color = SWMViewUtils.getKpColorRGB(d.kp);
-    const opacity = d.observed === 'observed' ? 1.0 : d.observed === 'estimated' ? 0.8 : 0.5;
-    const gScale = SWMViewUtils.getGScale(d.kp).scale;
-    const timeStr = d.time ? formatShortDate(d.time, timezone) : '';
-    const obsLabel = d.observed === 'observed' ? 'Observed' : d.observed === 'estimated' ? 'Estimated' : 'Predicted';
     const xPct = (((x + barW / 2) / viewW) * 100).toFixed(2);
-    const titleTxt = `Kp ${d.kp.toFixed(2)} ${gScale}${timeStr ? ` • ${timeStr}` : ''} (${obsLabel})`;
+    const timeStr = slotTime ? formatShortDate(slotTime, timezone) : '';
 
-    bars += `<rect class="kp-bar" data-kp-slot="${i}" x="${x}" y="${y}" width="${barW}" height="${safeH}" fill="${color}" opacity="${opacity}" />`;
-    hitTargets += `<rect class="kp-bar-hit cursor-pointer" x="${x.toFixed(2)}" y="0" width="${barSlot.toFixed(2)}" height="108" fill="transparent" data-kp-slot="${i}" data-kp-val="${d.kp.toFixed(2)}" data-kp-scale="${escapeHtml(gScale)}" data-kp-time="${escapeHtml(timeStr)}" data-kp-obs="${escapeHtml(obsLabel)}" data-kp-xpct="${xPct}"><title>${escapeHtml(titleTxt)}</title></rect>`;
+    if (d) {
+      const safeH = Math.max(4, (d.kp / 9) * drawH);
+      const y = drawH - safeH;
+      const color = SWMViewUtils.getKpColorRGB(d.kp);
+      const opacity = d.observed === 'observed' ? 1.0 : d.observed === 'estimated' ? 0.8 : 0.5;
+      const gScale = SWMViewUtils.getGScale(d.kp).scale;
+      const obsLabel = d.observed === 'observed' ? 'Observed' : d.observed === 'estimated' ? 'Estimated' : 'Predicted';
+      const titleTxt = `Kp ${d.kp.toFixed(2)} ${gScale}${timeStr ? ` • ${timeStr}` : ''} (${obsLabel})`;
 
-    if (d.time) {
-      strip += `<rect x="${x}" y="102" width="${barW}" height="6" fill="${getStripColor(d.time)}" />`;
+      bars += `<rect class="kp-bar" data-kp-slot="${i}" x="${x}" y="${y}" width="${barW}" height="${safeH}" fill="${color}" opacity="${opacity}" />`;
+      hitTargets += `<rect class="kp-bar-hit cursor-pointer" x="${x.toFixed(2)}" y="0" width="${barSlot.toFixed(2)}" height="108" fill="transparent" data-kp-slot="${i}" data-kp-val="${d.kp.toFixed(2)}" data-kp-scale="${escapeHtml(gScale)}" data-kp-time="${escapeHtml(timeStr)}" data-kp-obs="${escapeHtml(obsLabel)}" data-kp-xpct="${xPct}"><title>${escapeHtml(titleTxt)}</title></rect>`;
+    } else {
+      const gapTitle = `No NOAA data${timeStr ? ` • ${timeStr}` : ''}`;
+      bars += `<rect class="kp-bar-gap" data-kp-slot="${i}" x="${x}" y="${drawH - 10}" width="${barW}" height="10" fill="#1e293b" stroke="#475569" stroke-width="0.6" stroke-dasharray="1.5,1.5" opacity="0.7" />`;
+      hitTargets += `<rect class="kp-bar-hit cursor-pointer" x="${x.toFixed(2)}" y="0" width="${barSlot.toFixed(2)}" height="108" fill="transparent" data-kp-slot="${i}" data-kp-val="--" data-kp-scale="" data-kp-time="${escapeHtml(timeStr)}" data-kp-obs="No NOAA data" data-kp-xpct="${xPct}"><title>${escapeHtml(gapTitle)}</title></rect>`;
     }
-    if (i === 0 && d.time) {
-      textLabels += `<text x="${x}" y="124" fill="#9ca3af" font-size="8" text-anchor="start">${escapeHtml(formatShortDate(d.time, timezone))}</text>`;
-    }
-    if (i === 23 && d.time) {
-      textLabels += `<text x="${x + barW}" y="124" fill="#9ca3af" font-size="8" text-anchor="end">${escapeHtml(formatShortDate(d.time, timezone))}</text>`;
+
+    if (slotTime) {
+      strip += `<rect x="${x}" y="102" width="${barW}" height="6" fill="${getStripColor(slotTime)}" />`;
+      if (i === 0) {
+        textLabels += `<text x="${x}" y="124" fill="#9ca3af" font-size="8" text-anchor="start">${escapeHtml(timeStr)}</text>`;
+      }
+      if (i === 23) {
+        textLabels += `<text x="${x + barW}" y="124" fill="#9ca3af" font-size="8" text-anchor="end">${escapeHtml(timeStr)}</text>`;
+      }
     }
   }
 

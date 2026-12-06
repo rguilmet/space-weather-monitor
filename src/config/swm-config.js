@@ -2,7 +2,7 @@
  * Central configuration, endpoints, visual vocabulary, and physics profiles.
  */
 
-export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'v8.16.0';
+export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'v8.16.1';
 export const APP_BUILD_DT = typeof __APP_BUILD_DT__ !== 'undefined' ? __APP_BUILD_DT__ : '2026-12-05T09:00:00-05:00';
 
 export const MODULE_MANIFEST = [
@@ -88,6 +88,7 @@ export const CELESTIAL_CONFIG = {
 
 export const API_ENDPOINTS = {
   NOAA_KP: 'https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json',
+  NOAA_KP_3DAY_TEXT: 'https://services.swpc.noaa.gov/text/3-day-geomag-forecast.txt',
   NOAA_WIND: 'https://services.swpc.noaa.gov/products/geospace/propagated-solar-wind.json',
   NOAA_HPI: 'https://services.swpc.noaa.gov/text/aurora-nowcast-hemi-power.txt',
   NOAA_OVATION: 'https://services.swpc.noaa.gov/json/ovation_aurora_latest.json',

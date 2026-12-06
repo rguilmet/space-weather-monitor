@@ -4,6 +4,13 @@ All notable changes to **Space Weather Monitor (SWM)** will be documented in thi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.16.1] - 2026-12-05
+
+### Fixed
+- **Kp Index 3-Day Bar Chart Missing Data During NOAA Rollover Gaps (`src/views/swm-charts.js`, `src/models/swm-model.js`, `src/views/swm-view-telemetry.js`):**
+  - Anchored `generateKpBarChartSVG()` to uniform 3-hour UTC buckets rather than array indices so upstream NOAA JSON gaps no longer jump the `NOW` cursor 3 days forward or collapse the 24-slot timeline; renders dashed placeholder bars (`.kp-bar-gap`) with clean `"No NOAA data • ..."` tooltips when any slot remains unpopulated.
+  - Added `parseKp3DayForecastText()` and `mergeKpGapBackfill()` (`API_ENDPOINTS.NOAA_KP_3DAY_TEXT`) inside `SWMModel.updateKpStream()` to backfill missing 3-hour forecast buckets automatically from NOAA's companion 3-day text forecast whenever the primary JSON feed has a gap, while preserving recent observed/estimated `kpIndex` values cleanly (`tests/kp-gap-resilience.test.js`).
+
 ## [8.16.0] - 2026-12-05
 
 ### Added
