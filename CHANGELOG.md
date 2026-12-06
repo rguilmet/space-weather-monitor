@@ -4,6 +4,14 @@ All notable changes to **Space Weather Monitor (SWM)** will be documented in thi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.20.1] - 2026-12-06
+
+### Improved
+- **Sun & Moon Diurnal Arc Polish (`src/views/swm-view-astro.js`, `tests/phase3-physics-and-cards.test.js`):**
+  - Switched both **Sun Data** and **Moon Data** charts to a fixed `0°–90°` vertical elevation scale plotted against true compass azimuth (`N / NE / E / SE / S / SW / W / NW / N` for Northern Hemisphere; flipped `S / SE / E / NE / N / NW / W / SW / S` for Southern Hemisphere) with clean wrap-around segment breaks.
+  - Added a faint-but-detectable `9 × 6` Azimuth/Elevation reference grid (`15°` elevation intervals labeled at `30°, 60°, 90°`, plus `45°` azimuth intervals) behind both curves.
+  - Added memoized **Highest Solstice**, **Equinox (Spring / Fall)**, and **Lowest Solstice** background reference arcs (`buildSolarSeasonalArcs()`) with non-overlapping micro-tags on the **Sun Data** card.
+
 ## [8.20.0] - 2026-12-06
 
 ### Added

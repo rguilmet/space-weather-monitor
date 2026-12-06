@@ -1,7 +1,7 @@
 # Session Handoff & Context Baseline
 
 **Last Updated:** December 6, 2026  
-**Release Baseline:** `SWM v8.20.0` (annotated SemVer tags `v8.1.0`–`v8.20.0`; Plan 5 Waves A–C **Complete** & Plan 6 Wave A **Complete**; `8/8` CDR `v2.0.0` findings closed; `0` `npm audit` vulnerabilities; `17` test files / `116` tests passing, ESLint 10 `0` errors/`0` warnings, Vite 6.4+ production build clean, zero secrets, all relative Markdown links verified)  
+**Release Baseline:** `SWM v8.20.1` (annotated SemVer tags `v8.1.0`–`v8.20.1`; Plan 5 Waves A–C **Complete** & Plan 6 Wave A **Complete**; `8/8` CDR `v2.0.0` findings closed; `0` `npm audit` vulnerabilities; `17` test files / `116` tests passing, ESLint 10 `0` errors/`0` warnings, Vite 6.4+ production build clean, zero secrets, all relative Markdown links verified)  
 **Scripts & Tooling:** `scripts/verify.mjs` (`DEP0190` fixed), `scripts/check_secrets.py v1.1.0`, `scripts/verify_docs.py v1.2.0`, `scripts/build_horizon_panorama.py v1.0.0`  
 **Shell / Runtime:** Windows PowerShell 5.1 (use `;`, never `&&`/`||`), Node.js v26 LTS (prepend `C:\Program Files\nodejs;` to `$env:Path`), Python 3  
 **Tracking Policy:** Option A — sanitized `.agents/` tracked in Git and gated by `scripts/check_secrets.py` (zero local user paths, API keys, or personal coordinates)
@@ -17,13 +17,13 @@
 5. **Plan 6 Wave A — Weather Radar & GOES Satellite Card (`v8.18.0` → `v8.18.2`):** Added keyless `card-radar-sat` in `astro` (`lg:grid-cols-2`) with Option 1 `Expand ⤢`, Esri Dark Gray Base + World Boundaries overlay, RainViewer (`Z4–Z7`) + IEM NEXRAD/GOES-IR + NOAA STAR GOES-19/18 sectors, and `Opac %` / `Z` controls.
 6. **Plan 5 — Ecowitt HP2560 PWS Integration (`v8.19.0` Wave A → `v8.20.0` Waves B & C Complete):**
    - **Wave A (`v8.19.0`):** Pure `src/models/swm-model-pws.js` (Option A Direct Cloud API v3 + Option B Custom HTTPS Relay), Settings → PWS tab with live **Test Connection** discovery, `60 s` polling, CSP/SW cache-key scrubbing, and `check_secrets.py v1.1.0`.
-   - **Waves B & C (`v8.20.0`):** Fused fresh WS90/WH40 readings into *Viewing Conditions* & *Tactical HUD* (`Manual` > `PWS Rain` > `NWS METAR` > `Open-Meteo`, suppressed in TEST/SIM mode via `extractPwsSurfaceObservation()`), and shipped 3 toggleable PWS cards (`pws-outdoor` Backyard Weather, `pws-aqin` Indoor Air Quality, and `pws-zones` Property & Soil Zones with inline editable labels/visibility in `swm_pws_labels_v1`) across `21` total cards (`40`-entry `MODULE_MANIFEST`) and `tests/plan5-waves-bc-pws-ui.test.js`.
+   - **Waves B & C (`v8.20.0`) & Sun/Moon Arc Polish (`v8.20.1`):** Fused fresh WS90/WH40 readings into *Viewing Conditions* & *Tactical HUD* (`Manual` > `PWS Rain` > `NWS METAR` > `Open-Meteo`, suppressed in TEST/SIM mode via `extractPwsSurfaceObservation()`), shipped 3 toggleable PWS cards (`pws-outdoor`, `pws-aqin`, `pws-zones` with `swm_pws_labels_v1`) across `21` total cards (`40`-entry `MODULE_MANIFEST`), and refined Sun/Moon cards to a fixed `0°–90°` Az/El grid with Highest/Equinox/Lowest seasonal solar reference arcs.
 
 ---
 
 ## 2. Active Workspace State & Cleanups (`2026-12-06`)
 
-* **Repository Sync & Tags:** `main...origin/main` cleanly synced at `v8.20.0` with annotated SemVer tags `v8.1.0` through `v8.20.0`.
+* **Repository Sync & Tags:** `main...origin/main` cleanly synced at `v8.20.1` with annotated SemVer tags `v8.1.0` through `v8.20.1`.
 * **Deferred Validation:** Mobile live UI validation on physical phone / GitHub Pages was intentionally deferred by user request.
 * **Private Capture & Credential Boundary:** Personal yard photos stay strictly under `.gitignore`'d `images/panorama/`, and Ecowitt PWS credentials, MACs, and custom channel labels (`swm_pws_config_v1`, `swm_pws_labels_v1`) stay exclusively inside browser `safeStorage`.
 
@@ -31,8 +31,8 @@
 
 ## 3. Immediate Next Priorities
 
-1. **Live User Validation of Plan 5 PWS Cards (`v8.20.0`):**
-   - Reload the live dashboard and confirm **Backyard Weather (`pws-outdoor`)**, **Indoor Air (`pws-aqin`)**, **Property & Soil Zones (`pws-zones`)**, and *Viewing Conditions* fusion match the HP2560 station readouts cleanly; customize room/probe labels using **✏ Edit Labels**.
+1. **Live User Validation of Plan 5 PWS Cards (`v8.20.0`) & Sun/Moon Arc Grid (`v8.20.1`):**
+   - Reload the live dashboard and confirm **Backyard Weather (`pws-outdoor`)**, **Indoor Air (`pws-aqin`)**, **Property & Soil Zones (`pws-zones`)**, *Viewing Conditions* fusion, and the fixed `0°–90°` Az/El grid + seasonal solar arcs render cleanly.
 2. **Plan 6 Wave B (Optional Polish):** Animated GOES IR loops or METAR station pins on the radar map if desired after live use of Wave A.
 3. **Deferred Mobile Live Validation:** Whenever ready on a phone, test GitHub Pages responsive layout, NWS/METAR ground truth, 2h manual sky overrides, Auto Day/Night panorama lighting, `card-radar-sat`, and the 3 PWS cards.
 

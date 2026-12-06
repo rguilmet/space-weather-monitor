@@ -18,7 +18,7 @@ import {
   raDecToAltAz,
 } from '../src/models/swm-model-sky.js';
 import { CMEView, computeCmeRadarState } from '../src/views/cme-view.js';
-import { SWMViewAstro, buildCelestialArcGeometry } from '../src/views/swm-view-astro.js';
+import { SWMViewAstro, buildCelestialArcGeometry, buildSolarSeasonalArcs } from '../src/views/swm-view-astro.js';
 import { SWMViewChrome } from '../src/views/swm-view-chrome.js';
 import { SWMViewScope } from '../src/views/swm-view-scope.js';
 import { SWMViewSky } from '../src/views/swm-view-sky.js';
@@ -454,12 +454,23 @@ describe('v8.2.1 Real Celestial Diurnal Arcs', () => {
     expect(winter.peakAltDeg).toBeLessThan(24);
     expect(summer.peakAltDeg).toBeGreaterThan(66);
     expect(summer.peakAltDeg).toBeLessThan(71);
-    expect(winter.maxScaleDeg).toBe(45);
+    expect(winter.maxScaleDeg).toBe(90);
     expect(summer.maxScaleDeg).toBe(90);
     expect(winter.peakY).toBeGreaterThan(summer.peakY);
     expect(winter.abovePath).toContain('M ');
     expect(winter.belowPath).toContain('M ');
     expect(winter.abovePath).not.toContain('A 48 48');
+
+    const seasonal = buildSolarSeasonalArcs(new Date('2026-12-05T15:00:00Z'), loc);
+    expect(seasonal.map((s) => s.id)).toEqual(['high', 'equinox', 'low']);
+    expect(seasonal[0].peakAltDeg).toBeGreaterThan(seasonal[1].peakAltDeg);
+    expect(seasonal[1].peakAltDeg).toBeGreaterThan(seasonal[2].peakAltDeg);
+    expect(seasonal[0].peakY).toBeLessThan(seasonal[1].peakY);
+    expect(seasonal[1].peakY).toBeLessThan(seasonal[2].peakY);
+
+    const southSeasonal = buildSolarSeasonalArcs(new Date('2026-12-05T15:00:00Z'), { latitude: -45, longitude: 170 });
+    expect(southSeasonal).toHaveLength(3);
+    expect(southSeasonal[0].peakAltDeg).toBeGreaterThan(southSeasonal[2].peakAltDeg);
 
     const nightSun = buildCelestialArcGeometry('sun', new Date('2026-12-05T05:00:00Z'), loc);
     expect(nightSun.nowAltDeg).toBeLessThan(0);
@@ -501,6 +512,15 @@ describe('v8.2.1 Real Celestial Diurnal Arcs', () => {
     expect(moonEl.innerHTML).not.toContain('A 48 48');
     expect(sunEl.innerHTML).toContain('>S</text>');
     expect(moonEl.innerHTML).toContain('>S</text>');
+    expect(sunEl.querySelectorAll('.solar-ref-arc')).toHaveLength(3);
+    expect(sunEl.querySelector('.solar-ref-high')).not.toBeNull();
+    expect(sunEl.querySelector('.solar-ref-equinox')).not.toBeNull();
+    expect(sunEl.querySelector('.solar-ref-low')).not.toBeNull();
+    expect(moonEl.querySelectorAll('.solar-ref-arc')).toHaveLength(0);
+    expect(sunEl.querySelectorAll('.celestial-grid-el')).toHaveLength(6);
+    expect(sunEl.querySelectorAll('.celestial-grid-az')).toHaveLength(9);
+    expect(moonEl.querySelectorAll('.celestial-grid-el')).toHaveLength(6);
+    expect(moonEl.querySelectorAll('.celestial-grid-az')).toHaveLength(9);
   });
 });
 
