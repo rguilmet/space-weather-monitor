@@ -1,7 +1,7 @@
 # Plan 4: CDR `v2.0.0` Remediation & Sky Truth Enhancements
 
 **Status:** Complete (`v8.16.0`)  
-**Source Audit:** [`../doc/critical_design_review_v2.md`](../doc/critical_design_review_v2.md) (`v2.0.0`)  
+**Source Audit:** [`../../doc/critical_design_review_v2.md`](../../doc/critical_design_review_v2.md) (`v2.0.0`)  
 **Baseline:** `main @ 334af47` (`v8.12.0`)
 
 ---

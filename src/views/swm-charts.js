@@ -246,8 +246,8 @@ export function generateKpBarChartSVG(historyData, currentTimestamp, userLocatio
   };
 
   for (let i = 0; i < 24; i++) {
-    let slotTime = null;
-    let d = null;
+    let slotTime;
+    let d;
     if (slotMap.size > 0) {
       const slotMs = nowSlotMs + (i - fixedNowSlot) * SLOT_MS;
       slotTime = new Date(slotMs);

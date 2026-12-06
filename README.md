@@ -10,7 +10,7 @@ Originally developed to monitor conditions from **Standish, Maine**, the project
 
 It allows users to answer the ultimate question: *"Is there an aurora right now, is the sky clear, and is it dark enough to see it?"*
 
-### **Current Release (`v8.16.0`)**
+### **Current Release (`v8.17.0`)**
 
 Modernized on **Symmetric MVC** with a reconfigurable 17-card workspace and PWA support (`dist/sw.js`):
 
@@ -22,9 +22,9 @@ Modernized on **Symmetric MVC** with a reconfigurable 17-card workspace and PWA 
 ## **📚 Documentation**
 
 * [**Flight Manual (v2)**](doc/FLIGHT%20MANUAL%20%5Bv2%5D.pdf) — Detailed user guide, science primers, and troubleshooting tips.
-* [**Critical Design Review (v2.0.0)**](doc/critical_design_review_v2.md) — Updated engineering audit of `v8.12.0` (`main @ 334af47`), CDR `v1.0.0` closure verification, and Plan 4 remediation waves.
+* [**Critical Design Review (v2.0.0)**](doc/critical_design_review_v2.md) — Updated engineering audit of `v8.12.0` (`main @ 334af47`), CDR `v1.0.0` closure verification, and Plan 4 closure (`8/8` findings resolved at `v8.17.0`).
 * [**Critical Design Review (v1.0.0)**](doc/critical_design_review.md) — Historical baseline audit of `v7.11.0` and modernization roadmap.
-* [**Engineering Plans**](plans/README.md) — Active roadmap ([**Plan 4**](plans/plan_4_cdr_v2_remediation.md): Complete across Waves A–D at `v8.16.0`; historical [**Plan 1**](plans/plan_1_swm_hardening_and_modernization.md) complete at `v8.2.0`).
+* [**Engineering Plans**](plans/README.md) — Active roadmap ([**Plan 5**](plans/plan_5_ecowitt_pws_integration.md): Ecowitt PWS integration draft; archived [**Plans 1–4**](plans/archive/README.md) complete across `v8.0.0`–`v8.16.0`).
 * [**Engineering Charter**](AGENTS.md) & [**Changelog**](CHANGELOG.md) — Repository architecture rules, tiered docs discipline, and SemVer release history.
 
 ## **✨ Key Features**
@@ -63,7 +63,7 @@ Modernized on **Symmetric MVC** with a reconfigurable 17-card workspace and PWA 
 ## **🛠 Technology Stack**
 
 * **Core & Build:** HTML5, Vanilla ES6+ modules, **Vite 6**, **Tailwind CSS v4**, PWA Service Worker (`public/sw.js`).
-* **Testing & Quality:** **ESLint 9** (`eslint.config.js`), **Vitest 3** (`jsdom` + `tests/setup.js`), offline API fixtures, `scripts/check_secrets.py`, `scripts/verify_docs.py`.
+* **Testing & Quality:** **ESLint 10** (`eslint.config.js`), **Vitest 5** (`jsdom` + `tests/setup.js`), offline API fixtures, `scripts/check_secrets.py`, `scripts/verify_docs.py`.
 * **Architecture:** **Symmetric MVC** (Model-View-Controller) with dirty-flag selective rendering (`src/core/store.js`).
   * *Models* (`src/models/`) handle fetching (`fetchWithTimeout`), normalization, and physics.
   * *Views* (`src/views/`) handle the "Flight Deck" DOM & SVG visualization.
@@ -75,11 +75,12 @@ Modernized on **Symmetric MVC** with a reconfigurable 17-card workspace and PWA 
   * [**NOAA NWS (`api.weather.gov`)**](https://www.weather.gov/documentation/services-web-api)**:** Nearest US airport METAR ceilometer & precipitation ground truth (plus 2-hour manual sky override).
   * [**SunCalc**](https://github.com/mourner/suncalc)**:** Celestial twilight, solar/lunar arcs, and illumination calculations.
 
-## **🔮 Roadmap (Plan 4 Complete at `v8.16.0`)**
+## **🔮 Roadmap (Plan 5 Draft — Ecowitt PWS)**
 
-Roadmap execution is tracked in [`plans/plan_4_cdr_v2_remediation.md`](plans/plan_4_cdr_v2_remediation.md) (`Waves A–D` complete at `v8.16.0`):
+Active roadmap execution is tracked in [`plans/plan_5_ecowitt_pws_integration.md`](plans/plan_5_ecowitt_pws_integration.md), while completed Plans 1–4 live under [`plans/archive/`](plans/archive/README.md):
 
-* **Completed Foundations (`v8.0.0`–`v8.16.0`):** Vite/Tailwind modularization, 17-card Card Registry, HPI & OVATION oval, Sky Watch events, Sky Panorama + Auto Day/Night photo lighting & horizon CLI, 4-model 15-minute weather consensus, Plan 3 LIVE CME prioritization, and CDR `v2.0.0` Waves A–D (including NWS/METAR ground truth + manual `"Report Local Sky"` override, `< 500`-LOC HUD/Sky Editor view splits, and **ESLint 9** static verification gate).
+* **Completed Foundations (`v8.0.0`–`v8.17.0`):** Vite/Tailwind modularization, 17-card Card Registry, HPI & OVATION oval, Sky Watch events, Sky Panorama + Auto Day/Night photo lighting & horizon CLI, 4-model 15-minute weather consensus, Plan 3 LIVE CME prioritization, CDR `v2.0.0` `8/8` remediation (NWS/METAR ground truth + manual `"Report Local Sky"`, Kp UTC-midnight gap resilience + 3-day backfill, `< 550`-LOC model/view splits, `F-8` double-fetch fix), **ESLint 10**, and **Vitest 5** (`0` `npm audit` vulnerabilities).
+* **Next ([Plan 5](plans/plan_5_ecowitt_pws_integration.md)):** Personal Weather Station (**Ecowitt PWS**) surface telemetry fusion & optional `card-pws` observatory card.
 
 ## **🤝 Development Workflow & AI Collaboration**
 

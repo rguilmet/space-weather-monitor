@@ -76,7 +76,7 @@ SWM follows **Symmetric MVC** wired from `src/main.js` and `src/core/store.js` i
 | **F-5** | **P2** | `src/main.js:236-248`, `src/ui/settings-controller.js:47-51` | **False-Green Footer Timestamps on Failure:** `runCme`, `runSolar`, and `updateLocation()` call `updateFooterTimestamp()` unconditionally even if fetches fail or hit HTTP `429`. |
 | **F-6** | **P2** | `src/config/swm-config.js:47`, `src/main.js:280-290` | **Over-Polling Open-Meteo (16×/hr):** Both a 5-min `setInterval` (`LOCAL_WEATHER: 300000`) and 15-min `scheduleWeatherRollover()` run concurrently, firing `4` four-model requests every 15 minutes (`16/hr` instead of `4/hr`). |
 | **F-7** | **P2** | All 8 `fetch()` call sites | **Zero Request Timeouts / Cancellation:** No `AbortSignal.timeout()` or `AbortController`. Stalled sockets hang indefinitely, and rapid location edits risk out-of-order overwrites. |
-| **F-8** | **P3** | `src/ui/settings-controller.js:92-106, 168-170` | **Double Fetch on Settings Save:** Changing coordinates triggers `change` → `updateLocation()` (fetches weather), and clicking **Save & Refresh** immediately calls `startFetchers()` (re-fetches weather and all other feeds). |
+| **F-8** | **P3** | `src/ui/settings-controller.js`, `src/main.js` | **Resolved (`v8.17.0`):** *Previously:* changing coordinates triggered `change` → `updateLocation()` (fetches weather), and clicking **Save & Refresh** immediately called `startFetchers()` (re-fetching weather). Fixed by skipping weather fetches on name-only edits and passing `{ skipWeather: true }` to `startFetchers()` when coordinates already fetched while the modal was open — closing `8/8` findings. |
 
 ### Deep Dive on `F-3`: Why Cloud Cover Updates Hourly Today (Design vs. Weather Source)
 
@@ -114,7 +114,7 @@ Live API verification against Open-Meteo `/v1/forecast` on December 5, 2026 conf
 3. **Node Deprecation Warning (`scripts/verify.mjs:16-17`):** `spawnSync(..., { shell: true })` triggers Node `DEP0190`.
 4. **Documentation & Manifest Drift:**
    - [`README.md`](../README.md) still highlights `v7.11.0`, references deleted `manifesto.js` & `Golden Session` protocol, and links pre-`v8` screenshots / `FLIGHT MANUAL [v2].pdf`.
-   - [`plans/README.md`](../plans/README.md) leaves [`plan_1_swm_hardening_and_modernization.md`](../plans/plan_1_swm_hardening_and_modernization.md) marked **`Draft / Awaiting Sign-Off`** despite completion through Phase 3.
+   - [`plans/README.md`](../plans/README.md) still had [`plan_1_swm_hardening_and_modernization.md`](../plans/archive/plan_1_swm_hardening_and_modernization.md) marked **`Draft / Awaiting Sign-Off`** despite completion through Phase 3.
    - `src/config/swm-config.js` `MODULE_MANIFEST` hardcodes stale module versions (`v8.0.0`–`v8.1.1`) and omits `src/utils/`; `src/styles/main.css:78-81` retains dead `.btn-ai` / `.dynamic-time` CSS; `0` annotated SemVer Git tags exist.
 
 ---
@@ -137,7 +137,7 @@ Live API verification against Open-Meteo `/v1/forecast` on December 5, 2026 conf
 ## 9. Suggested Next Roadmap (`Plan 4` Candidates)
 
 > [!NOTE]
-> **Update (`v8.16.0`):** **Plan 4 is now Complete across all 4 waves (`A–D`, `v8.13.0`–`v8.16.0`)** in [`../plans/plan_4_cdr_v2_remediation.md`](../plans/plan_4_cdr_v2_remediation.md) — closing `F-1`–`F-7`, `.agents/` + skills & SW/test hygiene, NWS/METAR ground truth + manual sky report override, HUD/Sky Editor view splits, and the ESLint 9 verify gate.
+> **Update (`v8.17.0`):** **Plan 4 is Complete & Archived** in [`../plans/archive/plan_4_cdr_v2_remediation.md`](../plans/archive/plan_4_cdr_v2_remediation.md) (`Waves A–D`, `v8.13.0`–`v8.16.0`), and the final minor finding `F-8` closed in `v8.17.0` (`8/8` findings resolved). Active future work is scoped in [`../plans/plan_5_ecowitt_pws_integration.md`](../plans/plan_5_ecowitt_pws_integration.md).
 
 1. **Wave A — Quick Accuracy, Nowcast & Perf Fix (`v8.13.0` — Complete):**
    - Switch `SWMWeatherModel` nowcast extraction to Open-Meteo `minutely_15=` multi-model consensus (`forecast_minutely_15=2`) so 4-model cloud cover steps every 15 minutes in sync with the egg timer (`F-3`).
@@ -152,7 +152,9 @@ Live API verification against Open-Meteo `/v1/forecast` on December 5, 2026 conf
 
 - [`critical_design_review.md`](critical_design_review.md) — Baseline CDR `v1.0.0` (`v7.11.0`)
 - [`../plans/README.md`](../plans/README.md) — Engineering Plans Index
-- [`../plans/plan_1_swm_hardening_and_modernization.md`](../plans/plan_1_swm_hardening_and_modernization.md) — Hardening & Modernization Plan
-- [`../plans/plan_2_card_ux_and_observatory_polish.md`](../plans/plan_2_card_ux_and_observatory_polish.md) — Card UX & Observatory Polish (`v8.5.0`–`v8.7.0`)
-- [`../plans/plan_3_cme_list_and_flight_deck_polish.md`](../plans/plan_3_cme_list_and_flight_deck_polish.md) — LIVE CME List & Flight Deck Polish (`v8.10.0`)
+- [`../plans/plan_1_swm_hardening_and_modernization.md`](../plans/archive/plan_1_swm_hardening_and_modernization.md) — Hardening & Modernization Plan (Archived)
+- [`../plans/plan_2_card_ux_and_observatory_polish.md`](../plans/archive/plan_2_card_ux_and_observatory_polish.md) — Card UX & Observatory Polish (`v8.5.0`–`v8.7.0`, Archived)
+- [`../plans/plan_3_cme_list_and_flight_deck_polish.md`](../plans/archive/plan_3_cme_list_and_flight_deck_polish.md) — LIVE CME List & Flight Deck Polish (`v8.10.0`, Archived)
+- [`../plans/plan_4_cdr_v2_remediation.md`](../plans/archive/plan_4_cdr_v2_remediation.md) — CDR `v2.0.0` Remediation (`v8.13.0`–`v8.16.0`, Archived)
+- [`../plans/plan_5_ecowitt_pws_integration.md`](../plans/plan_5_ecowitt_pws_integration.md) — Active Plan 5: Ecowitt PWS Integration
 - [`../README.md`](../README.md) — Project Overview

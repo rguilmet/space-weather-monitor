@@ -94,8 +94,8 @@ export function buildCelestialArcGeometry(body, now = new Date(), userLocation =
   const rawSamples = [];
   let peakAltDeg = -90;
   let peakX = ARC_WIDTH / 2;
-  let nowX = ARC_WIDTH / 2;
-  let nowAltDeg = 0;
+  let nowX;
+  let nowAltDeg;
 
   if (hasLoc) {
     const lat = userLocation.latitude;

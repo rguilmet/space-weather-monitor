@@ -8,12 +8,16 @@ import { safeStorage } from '../utils/storage.js';
 import { SWMViewChrome } from '../views/swm-view-chrome.js';
 
 export function createSettingsController({ store, cardRegistry, SWMModel, startFetchers, tick }) {
+  let weatherFetchedWhileOpen = false;
+
   function updateLocation() {
     const latInput = document.getElementById('user-latitude-input');
     const lonInput = document.getElementById('user-longitude-input');
     const nameInput = document.getElementById('user-location-name');
     if (!latInput || !lonInput) return;
 
+    const prevLat = store.state.location.latitude;
+    const prevLon = store.state.location.longitude;
     const lat = parseFloat(latInput.value);
     const lon = parseFloat(lonInput.value);
     const name = nameInput ? nameInput.value.trim() : '';
@@ -37,6 +41,9 @@ export function createSettingsController({ store, cardRegistry, SWMModel, startF
       safeStorage.set('userLocationName', name);
     }
 
+    const coordsChanged =
+      store.state.location.latitude !== prevLat || store.state.location.longitude !== prevLon;
+
     store.state.geomagneticLat = calculateGeomagneticLatitude(
       store.state.location.latitude,
       store.state.location.longitude
@@ -45,11 +52,14 @@ export function createSettingsController({ store, cardRegistry, SWMModel, startF
     if (mlatDisplay) mlatDisplay.textContent = `Mag. Lat: ${store.state.geomagneticLat.toFixed(1)}°`;
     SWMAuroraModel.recomputeLocation(store.state.location);
 
-    SWMWeatherModel.updateData(store.state.location).then((ok) => {
-      if (ok) SWMViewChrome.updateFooterTimestamp('ts-weather');
-      store.markDirty('weather', 'telemetry');
-      tick(false);
-    });
+    if (coordsChanged) {
+      weatherFetchedWhileOpen = true;
+      SWMWeatherModel.updateData(store.state.location).then((ok) => {
+        if (ok) SWMViewChrome.updateFooterTimestamp('ts-weather');
+        store.markDirty('weather', 'telemetry');
+        tick(false);
+      });
+    }
     store.markDirty('all');
     tick(true);
   }
@@ -80,6 +90,7 @@ export function createSettingsController({ store, cardRegistry, SWMModel, startF
   function openSettings(initialTab = 'location') {
     const modal = document.getElementById('settings-modal');
     if (!modal) return;
+    weatherFetchedWhileOpen = false;
     const nInput = document.getElementById('input-nasa-key');
     if (nInput) nInput.value = safeStorage.get('nasa_api_key') || '';
     switchSettingsTab(initialTab);
@@ -102,8 +113,10 @@ export function createSettingsController({ store, cardRegistry, SWMModel, startF
       SECRETS.NASA_API_KEY = 'DEMO_KEY';
       store.state.nasaApiKey = 'DEMO_KEY';
     }
+    const skipWeather = weatherFetchedWhileOpen;
+    weatherFetchedWhileOpen = false;
     closeSettings();
-    startFetchers();
+    startFetchers({ skipWeather });
   }
 
   async function downloadRawSource(kind) {

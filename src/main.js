@@ -228,7 +228,8 @@ function tick(forceFull = false) {
   }
 }
 
-function startFetchers() {
+function startFetchers(options = {}) {
+  const { skipWeather = false } = options;
   clearFetchIntervals();
 
   const runKp = () =>
@@ -314,7 +315,7 @@ function startFetchers() {
   runWind();
   runCme();
   runSolar();
-  runWeather();
+  if (!skipWeather) runWeather();
   runHpi();
   runOvation();
   scheduleWeatherRollover();

@@ -4,7 +4,7 @@
 **Application Baseline:** `Space Weather Monitor v7.11.0` (`src/Solar Weather Monitor-v7.11.0.html`, Build `2025-12-16T13:30:00-05:00`, GitHub `main @ d2237c4`)  
 **Reference Engineering Benchmark:** `RTK-Rover v0.14.6` | `Magnetic_Field_Scanner v6.0.1` | `Field_Instrument_Core v1.2.5` | `RTK-Rover-Mobile v0.5.16`  
 **Review Date:** December 5, 2026  
-**Status:** Initial CDR Complete — Remediation Planned in [`plans/plan_1_swm_hardening_and_modernization.md`](../plans/plan_1_swm_hardening_and_modernization.md)  
+**Status:** Initial CDR Complete — Remediated in [`plans/archive/plan_1_swm_hardening_and_modernization.md`](../plans/archive/plan_1_swm_hardening_and_modernization.md)  
 **Author:** Engineering Team (Flight Director & Antigravity Pair Review)
 
 ---
@@ -193,6 +193,6 @@ Applying the security standards forged in **`RTK-Rover` (`check_secrets.py v1.1.
 | :--- | :--- | :--- |
 | **Automated Secrets & Privacy Gate** | `scripts/check_secrets.py` + `install_git_hooks.py` + `sample.secrets.local` | Scan for API keys, personal GPS coords, and local paths before every push. |
 | **Host Unit Tests & Replay Fixtures** | `test_rover_core_math.py`, `stage2_bench_verify.py`, recorded CSV logs | Save live NOAA/NASA/Open-Meteo JSON fixtures; run automated parser + physics tests on every change. |
-| **Structured `plans/` Lifecycle** | `docs/plans/plan_*.md` with Verification Gates & `archive/` | Replace ad-hoc web-chat prompts with `plans/plan_1_swm_hardening_and_modernization.md`. |
+| **Structured `plans/` Lifecycle** | `docs/plans/plan_*.md` with Verification Gates & `archive/` | Replace ad-hoc web-chat prompts with `plans/archive/plan_1_swm_hardening_and_modernization.md`. |
 | **Repo-Native AI Guardrails** | Concise architectural rules + strict verification rules | Replace `Golden Session` + `manifesto.js` runtime string with a concise `AGENTS.md` + `docs/architecture.md`. |
 | **Hardware & Ecosystem Synergy** | Shared `Field_Instrument_Core v1.2.5` (`ESP32-S3 3.5B`, `MFS` RM3100) | Future Phase 5 option: PWA dark-sky mobile mode, Waveshare 3.5B desktop Aurora Monitor, or `MFS` RM3100 local $\Delta B/\Delta t$ magnetometer substorm correlation. |

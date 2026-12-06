@@ -70,6 +70,6 @@ Following the Phase 3 observatory upgrades (`v8.1.0`–`v8.4.1`), a full card-by
 
 ## References
 
-- [Plans Index](README.md)
-- [Critical Design Review](../doc/critical_design_review.md)
+- [Plans Index](../README.md)
+- [Critical Design Review](../../doc/critical_design_review.md)
 - [Plan 1: Hardening & Modernization](plan_1_swm_hardening_and_modernization.md)

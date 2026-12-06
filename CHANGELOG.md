@@ -4,6 +4,25 @@ All notable changes to **Space Weather Monitor (SWM)** will be documented in thi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.17.0] - 2026-12-06
+
+### Added
+- **Modular Source Splits (`src/models/swm-model-nws.js`, `src/views/cme-radar-svg.js`, `src/models/swm-model-kp.js`):**
+  - Extracted NWS/METAR ground-truth parsing, discrepancy checks, and manual sky overrides into [`src/models/swm-model-nws.js`](src/models/swm-model-nws.js) while preserving full backwards-compatible re-exports on [`src/models/swm-model-weather.js`](src/models/swm-model-weather.js).
+  - Extracted CME SVG radar drawing primitives into [`src/views/cme-radar-svg.js`](src/views/cme-radar-svg.js) from [`src/views/cme-view.js`](src/views/cme-view.js).
+  - Extracted Kp payload/3-day forecast parsing, gap backfill, and nightly peak helpers into [`src/models/swm-model-kp.js`](src/models/swm-model-kp.js) with full re-exports on [`src/models/swm-model.js`](src/models/swm-model.js).
+  - Registered all three modules in `MODULE_MANIFEST` (`35` entries) and added regression coverage in `tests/v8-17-maintenance.test.js`.
+- **Plan 5 & Archive Lifecycle ([`plans/plan_5_ecowitt_pws_integration.md`](plans/plan_5_ecowitt_pws_integration.md)):**
+  - Authored Plan 5 for personal **Ecowitt PWS** integration (CORS-verified Cloud API v3 primary transport + optional relay/LAN proxy, Local Sky & HUD surface fusion, optional `card-pws` telemetry card, and SW/CSP/secrets hardening).
+  - Archived completed Plans 1–4 into [`plans/archive/`](plans/archive/README.md) and updated all repo-wide Markdown links and `scripts/verify_docs.py` (`v1.2.0`).
+
+### Fixed
+- **Settings Save Double Weather Fetch (`F-8` — `src/ui/settings-controller.js`, `src/main.js`):** Skipped weather refetches on location-name-only edits and passed `{ skipWeather: true }` to `startFetchers()` when coordinates were already fetched while the Settings modal was open — closing `8/8` findings in CDR `v2.0.0`.
+- **ESLint 10 Static Analysis Cleanup (`src/views/swm-charts.js`, `src/views/swm-view-astro.js`):** Cleared pre-existing `no-useless-assignment` initializers surfaced by ESLint 10 (`0` errors, `0` warnings).
+
+### Changed
+- **Dev Tooling & Security Maintenance (`package.json`, `package-lock.json`):** Upgraded `eslint` + `@eslint/js` to `10.x`, `vite` to `^6.4.1`, and `vitest` to `^5.1.2`, resolving all `3` dev-only `npm audit` vulnerabilities (`0` vulnerabilities).
+
 ## [8.16.1] - 2026-12-05
 
 ### Fixed

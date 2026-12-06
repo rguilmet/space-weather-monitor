@@ -3,7 +3,7 @@
 > [!NOTE]
 > **Status:** Active Execution Plan (`v1.1.0` — All 5 Decisions Approved)  
 > **Baseline:** `Space Weather Monitor v7.11.0` (`main @ d2237c4`)  
-> **Source Audit:** [`../doc/critical_design_review.md`](../doc/critical_design_review.md) (`v1.0.0`, December 5, 2026)  
+> **Source Audit:** [`../../doc/critical_design_review.md`](../../doc/critical_design_review.md) (`v1.0.0`, December 5, 2026)  
 > **Target Release:** `v8.0.0` (Vite + Compiled Tailwind + Vitest + Reconfigurable Card Architecture + GitHub Pages)
 
 ---
@@ -27,7 +27,7 @@ This plan resolves every verified **P0**, **P1**, **Security**, and **Collaborat
    * Update `.gitignore` (Windows, Node/Python test caches, `.secrets.local`, `playwright-report/`, local overrides) and add `.gitattributes` (consistent LF normalization for source/scripts/markdown).
    * Add `CHANGELOG.md` (backfilling `v7.11.0` baseline), `CONTRIBUTING.md`, and `AGENTS.md` (distilling the timeless architectural principles from `src/manifesto.js` and `protocol/Golden Session Startup Prompt-v2.0.3.md`).
    * Retain `protocol/` and `examples/` in an archive or clearly mark them as historical December 2025 artifacts.
-   * Fix [`README.md`](../README.md): replace broken `google.com/search?q=...` links with relative links to `doc/FLIGHT MANUAL [v2].pdf` and `LICENSE`, fix installation instructions (`src/` multi-file or GitHub Pages URL), update copyright/roadmap, and fix the `Diagnstics.png` image typo (renaming `images/Solar Weather Monitor - Settings - Diagnstics.png` -> `Diagnostics.png`).
+   * Fix [`README.md`](../../README.md): replace broken `google.com/search?q=...` links with relative links to `doc/FLIGHT MANUAL [v2].pdf` and `LICENSE`, fix installation instructions (`src/` multi-file or GitHub Pages URL), update copyright/roadmap, and fix the `Diagnstics.png` image typo (renaming `images/Solar Weather Monitor - Settings - Diagnstics.png` -> `Diagnostics.png`).
 3. **Secrets & Privacy Gate (Ported from `RTK-Rover` / `Field_Instrument_Core`):**
    * Add `scripts/check_secrets.py`, `scripts/install_git_hooks.py`, and `sample.secrets.local`, tuned to catch Gemini/NASA API keys, private coordinates, Windows `C:\Users\...` paths, and `file:///` URIs before push.
    * Scrub exact 14-decimal coordinates and location label from `src/swm-config.js` (`USER_DEFAULTS`), replacing them with a generic regional/educational placeholder (e.g., `0.0, 0.0` or `"Observatory Default (Set Location)"` + optional Browser Geolocation / `localStorage` persistence).

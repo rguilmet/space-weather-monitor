@@ -9,7 +9,7 @@ import sys
 from urllib.parse import unquote
 
 __filename__ = os.path.basename(__file__)
-__version__ = "v1.1.0"
+__version__ = "v1.2.0"
 
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 MD_FILES = [
@@ -19,10 +19,12 @@ MD_FILES = [
     "doc/critical_design_review.md",
     "doc/critical_design_review_v2.md",
     "plans/README.md",
-    "plans/plan_1_swm_hardening_and_modernization.md",
-    "plans/plan_2_card_ux_and_observatory_polish.md",
-    "plans/plan_3_cme_list_and_flight_deck_polish.md",
-    "plans/plan_4_cdr_v2_remediation.md",
+    "plans/plan_5_ecowitt_pws_integration.md",
+    "plans/archive/README.md",
+    "plans/archive/plan_1_swm_hardening_and_modernization.md",
+    "plans/archive/plan_2_card_ux_and_observatory_polish.md",
+    "plans/archive/plan_3_cme_list_and_flight_deck_polish.md",
+    "plans/archive/plan_4_cdr_v2_remediation.md",
     ".agents/hyper-context-anchor.md",
     ".agents/session_handoff.md",
     ".agents/archive/README.md",

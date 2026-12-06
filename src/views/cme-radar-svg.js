@@ -1,0 +1,507 @@
+import { CME_CONFIG } from '../config/swm-config.js';
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function _getGeo() {
+  return CME_CONFIG.CONSTANTS.RADAR_GEOMETRY;
+}
+
+export function rgbToRgba(rgb, alpha) {
+  if (!rgb) return `rgba(156, 163, 184, ${alpha})`;
+  if (rgb.startsWith('#')) {
+    const r = parseInt(rgb.slice(1, 3), 16);
+    const g = parseInt(rgb.slice(3, 5), 16);
+    const b = parseInt(rgb.slice(5, 7), 16);
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+  return rgb.replace('rgb', 'rgba').replace(')', `, ${alpha})`);
+}
+
+export function generateStars(container, count) {
+  container.innerHTML = '';
+  for (let i = 0; i < count; i++) {
+    const star = document.createElement('div');
+    star.className = 'star';
+    const size = Math.random() * 2 + 0.5;
+    star.style.width = `${size}px`;
+    star.style.height = `${size}px`;
+    star.style.left = `${Math.random() * 100}%`;
+    star.style.top = `${Math.random() * 100}%`;
+    star.style.opacity = String(Math.random() * 0.5 + 0.5);
+    container.appendChild(star);
+  }
+}
+
+export function raiseSunElements(svgId) {
+  const svg = document.getElementById(svgId);
+  if (!svg) return;
+  const sunGlow = svg.querySelector('circle[filter*="sunGlow"]');
+  const sunBody = svg.querySelector('circle[fill*="gradSun"]');
+  if (sunGlow) svg.appendChild(sunGlow);
+  if (sunBody) svg.appendChild(sunBody);
+}
+
+export function clearDynamicLayers() {
+  document
+    .querySelectorAll(
+      '.wedge-path, .wedge-line, .cme-shell-path, .cme-uncertainty-band, .transit-arc, .transit-label, .transit-tether, .ghost-transit-arc, .ghost-transit-label'
+    )
+    .forEach((el) => el.remove());
+}
+
+export function clearShockwaves() {
+  document.querySelectorAll('.shockwave-ring').forEach((el) => el.remove());
+  for (const id of ['svg-ecliptic', 'svg-meridional']) {
+    const svg = document.getElementById(id);
+    if (svg) delete svg.dataset.shockwaveColor;
+  }
+}
+
+export function annularArcD(cx, cy, rInner, rOuter, startRad, endRad) {
+  const ox1 = cx + rOuter * Math.cos(startRad);
+  const oy1 = cy + rOuter * Math.sin(startRad);
+  const ox2 = cx + rOuter * Math.cos(endRad);
+  const oy2 = cy + rOuter * Math.sin(endRad);
+  const ix2 = cx + rInner * Math.cos(endRad);
+  const iy2 = cy + rInner * Math.sin(endRad);
+  const ix1 = cx + rInner * Math.cos(startRad);
+  const iy1 = cy + rInner * Math.sin(startRad);
+  return `M ${ox1.toFixed(1)} ${oy1.toFixed(1)} A ${rOuter.toFixed(1)} ${rOuter.toFixed(1)} 0 0 1 ${ox2.toFixed(1)} ${oy2.toFixed(1)} L ${ix2.toFixed(1)} ${iy2.toFixed(1)} A ${rInner.toFixed(1)} ${rInner.toFixed(1)} 0 0 0 ${ix1.toFixed(1)} ${iy1.toFixed(1)} Z`;
+}
+
+export function drawRadarGuides(svgId, isMeridional, bowShockX, windSpeed) {
+  const svg = document.getElementById(svgId);
+  if (!svg) return;
+  svg.querySelectorAll('.radar-guides').forEach((el) => el.remove());
+
+  const GEO = _getGeo();
+  const sunX = GEO.SUN_X;
+  const earthX = GEO.EARTH_X;
+  const centerY = isMeridional ? GEO.MERIDIONAL_CENTER_Y : GEO.ECLIPTIC_CENTER_Y;
+  const ref = isMeridional
+    ? document.getElementById('magnetotail-meridional')
+    : document.getElementById('magnetotail-ecliptic');
+
+  const g = document.createElementNS(SVG_NS, 'g');
+  g.setAttribute('class', 'radar-guides');
+
+  // Parker spiral IMF lines in Ecliptic (top-down) plane scaling with solar wind speed
+  if (!isMeridional) {
+    const safeV = Math.max(250, Math.min(1200, parseFloat(windSpeed) || 400));
+    const spiralTwist = (400 / safeV) * 0.78;
+    const baseAngles = [-0.55, -0.18, 0.18, 0.55];
+    for (const a0 of baseAngles) {
+      const pts = [];
+      const steps = 16;
+      for (let i = 0; i <= steps; i++) {
+        const frac = i / steps;
+        const r = 28 + frac * (earthX - sunX + 35);
+        const theta = a0 + spiralTwist * frac;
+        const px = sunX + r * Math.cos(theta);
+        const py = centerY - r * Math.sin(theta);
+        pts.push(`${i === 0 ? 'M' : 'L'} ${px.toFixed(1)} ${py.toFixed(1)}`);
+      }
+      const sp = document.createElementNS(SVG_NS, 'path');
+      sp.setAttribute('class', 'parker-spiral');
+      sp.setAttribute('d', pts.join(' '));
+      sp.setAttribute('fill', 'none');
+      sp.setAttribute('stroke', '#475569');
+      sp.setAttribute('stroke-width', '0.9');
+      sp.setAttribute('stroke-dasharray', '3,5');
+      sp.setAttribute('opacity', '0.65');
+      g.appendChild(sp);
+    }
+  }
+
+  // Heliocentric radial distance ticks (0.25, 0.50, 0.75 AU)
+  const sunSurface = sunX + (GEO.SUN_RADIUS_PX || 25);
+  const span = earthX - sunSurface;
+  for (const au of [0.25, 0.5, 0.75]) {
+    const r = (GEO.SUN_RADIUS_PX || 25) + span * au;
+    const arc = document.createElementNS(SVG_NS, 'path');
+    const aSpan = isMeridional ? 0.35 : 0.65;
+    const ax1 = sunX + r * Math.cos(-aSpan);
+    const ay1 = centerY + r * Math.sin(-aSpan);
+    const ax2 = sunX + r * Math.cos(aSpan);
+    const ay2 = centerY + r * Math.sin(aSpan);
+    arc.setAttribute('d', `M ${ax1.toFixed(1)} ${ay1.toFixed(1)} A ${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 ${ax2.toFixed(1)} ${ay2.toFixed(1)}`);
+    arc.setAttribute('fill', 'none');
+    arc.setAttribute('stroke', '#334155');
+    arc.setAttribute('stroke-width', '1');
+    arc.setAttribute('stroke-dasharray', '2,4');
+    arc.setAttribute('opacity', '0.85');
+    g.appendChild(arc);
+
+    if (!isMeridional) {
+      const lbl = document.createElementNS(SVG_NS, 'text');
+      lbl.setAttribute('x', (sunX + r).toFixed(1));
+      lbl.setAttribute('y', String(centerY + 78));
+      lbl.setAttribute('text-anchor', 'middle');
+      lbl.setAttribute('fill', '#94a3b8');
+      lbl.setAttribute('font-size', '10');
+      lbl.setAttribute('font-family', 'monospace');
+      lbl.textContent = `${au.toFixed(2)} AU`;
+      g.appendChild(lbl);
+    }
+  }
+
+  // L1 Lagrange Sentinel upstream of Earth's bow shock
+  const l1X = Math.max(sunSurface + 40, bowShockX - 16);
+  const diamond = document.createElementNS(SVG_NS, 'polygon');
+  diamond.setAttribute('points', `${l1X},${centerY - 4} ${l1X + 4},${centerY} ${l1X},${centerY + 4} ${l1X - 4},${centerY}`);
+  diamond.setAttribute('fill', '#22d3ee');
+  diamond.setAttribute('opacity', '0.85');
+  g.appendChild(diamond);
+
+  if (!isMeridional) {
+    const l1Lbl = document.createElementNS(SVG_NS, 'text');
+    l1Lbl.setAttribute('x', String(l1X));
+    l1Lbl.setAttribute('y', String(centerY - 9));
+    l1Lbl.setAttribute('text-anchor', 'middle');
+    l1Lbl.setAttribute('fill', '#22d3ee');
+    l1Lbl.setAttribute('font-size', '9');
+    l1Lbl.setAttribute('font-family', 'monospace');
+    l1Lbl.setAttribute('font-weight', 'bold');
+    l1Lbl.textContent = 'L1';
+    g.appendChild(l1Lbl);
+  }
+
+  // Orthogonal limb orientation markers positioned inside centerY +/- 85 viewBox and clear of bullseye medallion
+  const topAxis = document.createElementNS(SVG_NS, 'text');
+  topAxis.setAttribute('x', '155');
+  topAxis.setAttribute('y', String(centerY - 70));
+  topAxis.setAttribute('text-anchor', 'start');
+  topAxis.setAttribute('fill', '#94a3b8');
+  topAxis.setAttribute('font-size', '10');
+  topAxis.setAttribute('font-family', 'monospace');
+  topAxis.textContent = isMeridional ? 'N (+LAT)' : 'SOLAR W (+LON)';
+  g.appendChild(topAxis);
+
+  const botAxis = document.createElementNS(SVG_NS, 'text');
+  botAxis.setAttribute('x', '155');
+  botAxis.setAttribute('y', String(centerY + 78));
+  botAxis.setAttribute('text-anchor', 'start');
+  botAxis.setAttribute('fill', '#94a3b8');
+  botAxis.setAttribute('font-size', '10');
+  botAxis.setAttribute('font-family', 'monospace');
+  botAxis.textContent = isMeridional ? 'S (-LAT)' : 'SOLAR E (-LON)';
+  g.appendChild(botAxis);
+
+  svg.insertBefore(g, ref);
+}
+
+export function drawWedge(svgId, geo, isMeridional, colorStr, phase) {
+  const svg = document.getElementById(svgId);
+  if (!svg) return;
+  svg.querySelectorAll('.wedge-path, .wedge-line').forEach((e) => e.remove());
+
+  const GEO = _getGeo();
+  const sunX = GEO.SUN_X;
+  const centerY = isMeridional ? GEO.MERIDIONAL_CENTER_Y : GEO.ECLIPTIC_CENTER_Y;
+  const radius = (GEO.MAX_DIST_PX || 900) - sunX;
+  const angle = geo.halfAngle;
+  const offsetDeg = isMeridional ? -geo.latitude : -geo.longitude;
+
+  const startAngleRad = (offsetDeg - angle) * (Math.PI / 180);
+  const endAngleRad = (offsetDeg + angle) * (Math.PI / 180);
+  const centerAngleRad = offsetDeg * (Math.PI / 180);
+
+  const x1 = sunX + radius * Math.cos(startAngleRad);
+  const y1 = centerY + radius * Math.sin(startAngleRad);
+  const x2 = sunX + radius * Math.cos(endAngleRad);
+  const y2 = centerY + radius * Math.sin(endAngleRad);
+  const xc = sunX + radius * Math.cos(centerAngleRad);
+  const yc = centerY + radius * Math.sin(centerAngleRad);
+
+  const ref = isMeridional
+    ? document.getElementById('magnetotail-meridional')
+    : document.getElementById('magnetotail-ecliptic');
+
+  // Faint trajectory corridor instead of permanent floodlight
+  const corridorAlpha = phase === 'PASSED' ? 0.04 : 0.09;
+  const path = document.createElementNS(SVG_NS, 'path');
+  path.setAttribute('class', 'wedge-path');
+  path.setAttribute('d', `M ${sunX} ${centerY} L ${x1} ${y1} A ${radius} ${radius} 0 0 1 ${x2} ${y2} Z`);
+  path.setAttribute('fill', rgbToRgba(colorStr, corridorAlpha));
+  path.setAttribute('stroke', 'none');
+  svg.insertBefore(path, ref);
+
+  for (const [tx, ty, cls] of [
+    [xc, yc, 'wedge-line center'],
+    [x1, y1, 'wedge-line'],
+    [x2, y2, 'wedge-line'],
+  ]) {
+    const line = document.createElementNS(SVG_NS, 'line');
+    line.setAttribute('x1', sunX);
+    line.setAttribute('y1', centerY);
+    line.setAttribute('x2', tx);
+    line.setAttribute('y2', ty);
+    line.setAttribute('class', cls);
+    svg.insertBefore(line, ref);
+  }
+}
+
+export function drawTransitShell(svgId, record, radarState, sunX, centerY, simTime, isMeridional, colorStr, totalVisualDistance, bowShockX) {
+  const svg = document.getElementById(svgId);
+  if (!svg) return;
+  svg
+    .querySelectorAll('.cme-shell-path, .cme-uncertainty-band, .transit-arc, .transit-label, .transit-tether')
+    .forEach((e) => e.remove());
+
+  if (!radarState || !radarState.showShell) return;
+
+  const progress = radarState.transitProgress;
+  if (progress < 0 || progress > 1.38) return;
+
+  const SUN_RADIUS_PX = _getGeo().SUN_RADIUS_PX || 25;
+  const frontR = Math.max(SUN_RADIUS_PX, SUN_RADIUS_PX + totalVisualDistance * progress);
+  const backR = Math.max(SUN_RADIUS_PX, frontR - totalVisualDistance * 0.24);
+  const fade = progress <= 1.05 ? 1.0 : Math.max(0.15, 1 - (progress - 1.05) / 0.33);
+
+  const geo = record.geometry;
+  const angle = geo.halfAngle;
+  const offsetDeg = isMeridional ? -geo.latitude : -geo.longitude;
+  const centerAngleRad = offsetDeg * (Math.PI / 180);
+  const startAngleRad = (offsetDeg - angle) * (Math.PI / 180);
+  const endAngleRad = (offsetDeg + angle) * (Math.PI / 180);
+
+  const ref = isMeridional
+    ? document.getElementById('magnetotail-meridional')
+    : document.getElementById('magnetotail-ecliptic');
+
+  // Soft +/-6h ENLIL uncertainty swath while in transit
+  if (radarState.phase === 'IN_TRANSIT') {
+    const uPx = totalVisualDistance * radarState.uncertaintyHalfFrac;
+    const uInner = Math.max(SUN_RADIUS_PX, frontR - uPx);
+    const uOuter = frontR + uPx;
+    const band = document.createElementNS(SVG_NS, 'path');
+    band.setAttribute('class', 'cme-uncertainty-band');
+    band.setAttribute('d', annularArcD(sunX, centerY, uInner, uOuter, startAngleRad, endAngleRad));
+    band.setAttribute('fill', rgbToRgba(colorStr, 0.14 * fade));
+    band.setAttribute('stroke', 'none');
+    svg.insertBefore(band, ref);
+  }
+
+  // Moving finite-thickness CME plasma shell
+  if (frontR > backR + 1) {
+    const shell = document.createElementNS(SVG_NS, 'path');
+    shell.setAttribute('class', 'cme-shell-path');
+    shell.setAttribute('d', annularArcD(sunX, centerY, backR, frontR, startAngleRad, endAngleRad));
+    shell.setAttribute('fill', rgbToRgba(colorStr, 0.36 * fade));
+    shell.setAttribute('stroke', rgbToRgba(colorStr, 0.35 * fade));
+    shell.setAttribute('stroke-width', '0.8');
+    svg.insertBefore(shell, ref);
+  }
+
+  // Crisp leading shock front arc
+  const x1 = sunX + frontR * Math.cos(startAngleRad);
+  const y1 = centerY + frontR * Math.sin(startAngleRad);
+  const x2 = sunX + frontR * Math.cos(endAngleRad);
+  const y2 = centerY + frontR * Math.sin(endAngleRad);
+  const frontArc = document.createElementNS(SVG_NS, 'path');
+  frontArc.setAttribute('class', 'transit-arc');
+  frontArc.setAttribute('d', `M ${x1} ${y1} A ${frontR} ${frontR} 0 0 1 ${x2} ${y2}`);
+  frontArc.setAttribute('fill', 'none');
+  frontArc.setAttribute('stroke', rgbToRgba(colorStr, 0.95 * fade));
+  frontArc.setAttribute('stroke-width', '2.4');
+  frontArc.setAttribute('stroke-linecap', 'round');
+  frontArc.style.filter = `drop-shadow(0 0 4px ${colorStr})`;
+  svg.insertBefore(frontArc, ref);
+
+  const dx = Math.cos(centerAngleRad);
+  const dy = Math.sin(centerAngleRad);
+  const noseX = sunX + frontR * dx;
+  const isThreat = radarState.isHit;
+
+  let lx;
+  let ly;
+  let anchor;
+
+  if (isThreat) {
+    ly = centerY;
+    if (frontR < 85) {
+      lx = noseX + 10;
+      anchor = 'start';
+    } else {
+      lx = noseX - 10;
+      anchor = 'end';
+      if (bowShockX) lx = Math.min(lx, bowShockX - 16);
+    }
+  } else {
+    const viewW = 800;
+    let tMax = 9999;
+    if (dx > 0.001) tMax = Math.min(tMax, (viewW - 40 - sunX) / dx);
+    if (Math.abs(dy) > 0.001) {
+      tMax = Math.min(tMax, 70 / Math.abs(dy));
+    }
+    const labelR = Math.max(sunX + 25, Math.min(frontR - 15, tMax));
+    lx = sunX + labelR * dx;
+    ly = centerY + labelR * dy;
+    anchor = 'middle';
+  }
+
+  const hoursLeft = (radarState.arrivalMs - simTime.getTime()) / 36e5;
+  const sign = hoursLeft >= 0 ? '-' : '+';
+
+  const text = document.createElementNS(SVG_NS, 'text');
+  text.setAttribute('x', lx);
+  text.setAttribute('y', ly);
+  text.setAttribute('class', 'transit-label');
+  text.setAttribute('text-anchor', anchor);
+  text.setAttribute('dominant-baseline', 'middle');
+  text.setAttribute('fill', '#ffffff');
+  text.setAttribute('font-size', '13');
+  text.setAttribute('font-weight', '900');
+  text.setAttribute('font-family', 'monospace');
+  text.setAttribute('opacity', fade.toFixed(2));
+  text.style.textShadow = '0px 0px 4px rgba(0,0,0,0.85)';
+  text.textContent = `T${sign}${Math.abs(hoursLeft).toFixed(1)}`;
+  svg.appendChild(text);
+}
+
+export function drawGhostThreats(
+  svgId,
+  masterList,
+  selectedId,
+  simTime,
+  isMeridional,
+  totalVisualDistance,
+  computeRadarStateFn
+) {
+  const svg = document.getElementById(svgId);
+  if (!svg) return;
+  svg.querySelectorAll('.ghost-transit-arc, .ghost-transit-label').forEach((e) => e.remove());
+  if (!Array.isArray(masterList) || masterList.length === 0) return;
+
+  const GEO = _getGeo();
+  const sunX = GEO.SUN_X;
+  const centerY = isMeridional ? GEO.MERIDIONAL_CENTER_Y : GEO.ECLIPTIC_CENTER_Y;
+  const SUN_RADIUS_PX = GEO.SUN_RADIUS_PX || 25;
+  const nowMs = simTime.getTime();
+  const ref = isMeridional
+    ? document.getElementById('magnetotail-meridional')
+    : document.getElementById('magnetotail-ecliptic');
+
+  for (const evt of masterList) {
+    if (!evt || evt.activityID === selectedId || !evt.geometry || !evt.startTime || !evt.arrivalTime) continue;
+    const type = String(evt.impactType || 'MISS').toUpperCase();
+    // Show concurrent Earth-directed threats only so TEST mode never clutters with off-axis misses
+    if (!(type.includes('DIRECT') || type.includes('GLANCING') || type.includes('HIT'))) continue;
+
+    const st = computeRadarStateFn(evt, simTime);
+    if (!st || st.transitProgress < 0.02 || st.transitProgress > 1.08) continue;
+
+    const r = Math.max(SUN_RADIUS_PX, SUN_RADIUS_PX + totalVisualDistance * st.transitProgress);
+    const offsetDeg = isMeridional ? -evt.geometry.latitude : -evt.geometry.longitude;
+    const half = Math.min(evt.geometry.halfAngle || 30, 50);
+    const a1 = (offsetDeg - half) * (Math.PI / 180);
+    const a2 = (offsetDeg + half) * (Math.PI / 180);
+    const x1 = sunX + r * Math.cos(a1);
+    const y1 = centerY + r * Math.sin(a1);
+    const x2 = sunX + r * Math.cos(a2);
+    const y2 = centerY + r * Math.sin(a2);
+
+    const ghost = document.createElementNS(SVG_NS, 'path');
+    ghost.setAttribute('class', 'ghost-transit-arc');
+    ghost.setAttribute('d', `M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`);
+    ghost.setAttribute('fill', 'none');
+    ghost.setAttribute('stroke', '#94a3b8');
+    ghost.setAttribute('stroke-width', '1.4');
+    ghost.setAttribute('stroke-dasharray', '4,4');
+    ghost.setAttribute('opacity', '0.65');
+    svg.insertBefore(ghost, ref);
+
+    if (!isMeridional) {
+      const hrs = ((st.arrivalMs - nowMs) / 3600000).toFixed(0);
+      const lbl = document.createElementNS(SVG_NS, 'text');
+      lbl.setAttribute('class', 'ghost-transit-label');
+      lbl.setAttribute('x', (sunX + r).toFixed(1));
+      lbl.setAttribute('y', String(centerY - 12));
+      lbl.setAttribute('text-anchor', 'middle');
+      lbl.setAttribute('fill', '#94a3b8');
+      lbl.setAttribute('font-size', '9');
+      lbl.setAttribute('font-family', 'monospace');
+      lbl.textContent = `T${Number(hrs) >= 0 ? '-' : '+'}${Math.abs(Number(hrs))}h`;
+      svg.appendChild(lbl);
+    }
+  }
+}
+
+export function updateShadows(geo) {
+  const showShadow = Math.abs(geo.longitude) < geo.halfAngle && Math.abs(geo.latitude) < geo.halfAngle;
+  const tailE = document.getElementById('magnetotail-ecliptic');
+  const tailM = document.getElementById('magnetotail-meridional');
+  if (tailE) tailE.style.opacity = showShadow ? '1' : '0';
+  if (tailM) tailM.style.opacity = showShadow ? '1' : '0';
+}
+
+export function drawBowshock(id, distRe, earthX, centerY) {
+  const pathEl = document.getElementById(id);
+  if (!pathEl) return;
+  const bowX = earthX - Math.max(5, distRe * 3.0);
+  pathEl.setAttribute('d', `M ${earthX} ${centerY - 25} Q ${bowX} ${centerY} ${earthX} ${centerY + 25}`);
+  pathEl.classList.toggle('breach', distRe < 6.6);
+}
+
+export function drawMagnetotail(id, earthX, centerY) {
+  const pathEl = document.getElementById(id);
+  if (!pathEl) return;
+  const tailLen = 100;
+  const spread = 12;
+  pathEl.setAttribute(
+    'd',
+    `M ${earthX} ${centerY - spread} L ${earthX + tailLen} ${centerY - spread * 1.5} L ${earthX + tailLen} ${centerY + spread * 1.5} L ${earthX} ${centerY + spread} Z`
+  );
+}
+
+export function drawShockwave(svgId, record, earthX, centerY) {
+  const svg = document.getElementById(svgId);
+  if (!svg) return;
+
+  const type = record.impactType || '';
+  let color = '#94a3b8';
+  if (type === 'DIRECT') color = '#ef4444';
+  else if (type === 'GLANCING') color = '#f97316';
+  else if (type.includes('HIT')) color = '#facc15';
+
+  // Preserve existing ring nodes when color matches so 2s SMIL animations run smoothly without 1 Hz reset
+  const existing = svg.querySelectorAll('.shockwave-ring');
+  if (existing.length === 3 && svg.dataset.shockwaveColor === color) {
+    return;
+  }
+
+  existing.forEach((e) => e.remove());
+  svg.dataset.shockwaveColor = color;
+
+  const ref = svg.querySelector('.bowshock-path');
+  for (let i = 0; i < 3; i++) {
+    const circle = document.createElementNS(SVG_NS, 'circle');
+    circle.setAttribute('cx', earthX);
+    circle.setAttribute('cy', centerY);
+    circle.setAttribute('r', '10');
+    circle.setAttribute('fill', 'none');
+    circle.setAttribute('stroke', color);
+    circle.setAttribute('stroke-width', '2');
+    circle.setAttribute('class', 'shockwave-ring');
+
+    const animR = document.createElementNS(SVG_NS, 'animate');
+    animR.setAttribute('attributeName', 'r');
+    animR.setAttribute('from', '10');
+    animR.setAttribute('to', '60');
+    animR.setAttribute('dur', '2s');
+    animR.setAttribute('begin', `${i * 0.5}s`);
+    animR.setAttribute('repeatCount', 'indefinite');
+
+    const animOp = document.createElementNS(SVG_NS, 'animate');
+    animOp.setAttribute('attributeName', 'opacity');
+    animOp.setAttribute('from', '1');
+    animOp.setAttribute('to', '0');
+    animOp.setAttribute('dur', '2s');
+    animOp.setAttribute('begin', `${i * 0.5}s`);
+    animOp.setAttribute('repeatCount', 'indefinite');
+
+    circle.appendChild(animR);
+    circle.appendChild(animOp);
+    svg.insertBefore(circle, ref);
+  }
+}
