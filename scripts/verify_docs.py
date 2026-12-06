@@ -19,6 +19,7 @@ MD_FILES = [
     "doc/USER_GUIDE.md",
     "doc/critical_design_review.md",
     "doc/critical_design_review_v2.md",
+    "doc/critical_design_review_v3.md",
     "doc/archive/README.md",
     "plans/README.md",
     "plans/archive/README.md",

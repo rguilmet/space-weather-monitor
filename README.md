@@ -12,9 +12,9 @@ Originally developed to monitor conditions from **Standish, Maine**, the project
 
 It allows users to answer the ultimate question: *"Is there an aurora right now, is the sky clear, and is it dark enough to see it?"*
 
-### **Current Release (`v8.20.6`)**
+### **Current Release (`v8.20.7`)**
 
-Modernized on **Symmetric MVC** with a reconfigurable **21-card** workspace (3 layout presets) and PWA support (`dist/sw.js`):
+Modernized on **Symmetric MVC** with a reconfigurable **21-card** workspace (3 layout presets), dark/Night-Vision-safe **Quick Guide** modal (`?` beside Settings), and PWA support (`dist/sw.js`):
 
 1. **The Core Monitor & Tactical HUD:** Real-time solar wind/IMF tracking, HPI/OVATION auroral oval, dynamic `°M` aurora reach, and calibrated verdict states.
 2. **The CME Radar:** A Dual-View (Ecliptic/Meridional) visualization of NASA's Enlil spiral with moving plasma shell, hit-cone bullseye, and LIVE threat prioritization.
@@ -30,7 +30,8 @@ Modernized on **Symmetric MVC** with a reconfigurable **21-card** workspace (3 l
 
 * [**User Guide & Aurora Science Primer**](doc/USER_GUIDE.md) ([**PDF**](doc/USER_GUIDE.pdf)) — Plain-English guide to how the solar wind creates the aurora, a 60-second "Should I Go Outside Tonight?" checklist, and a card-by-card walkthrough of every instrument.
 * [**Historical Archive**](doc/archive/README.md) — Superseded `v7` Flight Manual (`FLIGHT MANUAL [v2].pdf`), early development reports, and December 2025 collaboration prompts. *(This `README.md` and [`CHANGELOG.md`](CHANGELOG.md) now serve as the up-to-date `v8` guide.)*
-* [**Critical Design Review (v2.0.0)**](doc/critical_design_review_v2.md) — Updated engineering audit of `v8.12.0` (`main @ 334af47`), CDR `v1.0.0` closure verification, and Plan 4 closure (`8/8` findings resolved at `v8.17.0`).
+* [**Critical Design Review (v3.0.0) & Retrospective**](doc/critical_design_review_v3.md) — Current architecture, security, and retrospective audit at `v8.20.7` (`0` P0/P1/P2 findings; `117/117` tests; Plans 1–6 archived).
+* [**Critical Design Review (v2.0.0)**](doc/critical_design_review_v2.md) — Mid-cycle engineering audit of `v8.12.0` (`main @ 334af47`) and Plan 4 closure (`8/8` findings resolved at `v8.17.0`).
 * [**Critical Design Review (v1.0.0)**](doc/critical_design_review.md) — Historical baseline audit of `v7.11.0` and modernization roadmap.
 * [**Engineering Plans**](plans/README.md) — Completed **Plans 1–6** (`v8.0.0`–`v8.20.6`, including [**Plan 5**](plans/archive/plan_5_ecowitt_pws_integration.md) Ecowitt PWS and [**Plan 6**](plans/archive/plan_6_weather_radar_and_satellite.md) Weather Radar & GOES Satellite) are archived under [`plans/archive/`](plans/archive/README.md).
 * [**Engineering Charter**](AGENTS.md) & [**Changelog**](CHANGELOG.md) — Repository architecture rules, tiered docs discipline, and SemVer release history.
@@ -81,7 +82,7 @@ Modernized on **Symmetric MVC** with a reconfigurable **21-card** workspace (3 l
 ## **🛠 Technology Stack**
 
 * **Core & Build:** HTML5, Vanilla ES6+ modules, **Vite 6**, **Tailwind CSS v4**, PWA Service Worker (`public/sw.js`).
-* **Testing & Quality:** **ESLint 10** (`eslint.config.js`), **Vitest 5** (`jsdom` + `tests/setup.js`, 17 test files / 116 tests), offline API fixtures, `scripts/check_secrets.py`, `scripts/verify_docs.py`.
+* **Testing & Quality:** **ESLint 10** (`eslint.config.js`), **Vitest 5** (`jsdom` + `tests/setup.js`, 17 test files / 117 tests), offline API fixtures, `scripts/check_secrets.py`, `scripts/verify_docs.py`.
 * **Architecture:** **Symmetric MVC** (Model-View-Controller) with dirty-flag selective rendering (`src/core/store.js`).
   * *Models* (`src/models/`) handle fetching (`fetchWithTimeout`), normalization, and physics.
   * *Views* (`src/views/`) handle the "Flight Deck" DOM & SVG visualization.

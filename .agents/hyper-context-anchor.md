@@ -1,4 +1,4 @@
-# Hyper-Context Anchor: Space Weather Monitor (`v8.20.6`)
+# Hyper-Context Anchor: Space Weather Monitor (`v8.20.7`)
 
 * **Core Stack, Live APIs & Refresh Cadences:**
   * **Stack & Versioning:** Vite 6 (`^6.4.1`) + Tailwind CSS v4 + Vanilla ES modules + `suncalc` + **ESLint 10** + **Vitest 5** (`jsdom` + `tests/setup.js`); single-source `"version"` in [`../package.json`](../package.json) injected as `__APP_VERSION__` / `__APP_BUILD_DT__` by [`../vite.config.js`](../vite.config.js) (`dist/sw.js` stamped at build time).
@@ -21,4 +21,4 @@
   * **PowerShell 5.1 Verify:** `$env:Path = 'C:\Program Files\nodejs;' + $env:Path; npm run verify` (runs `eslint .`, `vitest run`, `vite build`, `check_secrets.py`, `verify_docs.py`; use `;`, never `&&` or `||`).
   * **Pre-Push Hook Safety:** Stage new files (`git add`) before `check_secrets.py` (`git ls-files`); keep personal sky photos under `.gitignore`'d `images/panorama/`.
   * **Skills:** [`skills/swm-release-verify/SKILL.md`](skills/swm-release-verify/SKILL.md) | [`skills/swm-horizon-panorama/SKILL.md`](skills/swm-horizon-panorama/SKILL.md) | [`skills/swm-api-diagnostics/SKILL.md`](skills/swm-api-diagnostics/SKILL.md).
-  * **Roadmap & Docs:** [`../plans/README.md`](../plans/README.md) | [`../plans/archive/README.md`](../plans/archive/README.md) (Plans 1–6 archived) | [`../doc/critical_design_review_v2.md`](../doc/critical_design_review_v2.md) | [`session_handoff.md`](session_handoff.md).
+  * **Roadmap & Docs:** [`../plans/README.md`](../plans/README.md) | [`../plans/archive/README.md`](../plans/archive/README.md) (Plans 1–6 archived) | [`../doc/critical_design_review_v3.md`](../doc/critical_design_review_v3.md) | [`../doc/critical_design_review_v2.md`](../doc/critical_design_review_v2.md) | [`../doc/USER_GUIDE.md`](../doc/USER_GUIDE.md) | [`session_handoff.md`](session_handoff.md).
