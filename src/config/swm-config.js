@@ -2,8 +2,8 @@
  * Central configuration, endpoints, visual vocabulary, and physics profiles.
  */
 
-export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'v8.18.2';
-export const APP_BUILD_DT = typeof __APP_BUILD_DT__ !== 'undefined' ? __APP_BUILD_DT__ : '2026-12-06T09:35:00-05:00';
+export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'v8.19.0';
+export const APP_BUILD_DT = typeof __APP_BUILD_DT__ !== 'undefined' ? __APP_BUILD_DT__ : '2026-12-06T09:45:00-05:00';
 
 export const MODULE_MANIFEST = [
   { key: 'swm-config', file: 'src/config/swm-config.js', version: APP_VERSION },
@@ -24,6 +24,7 @@ export const MODULE_MANIFEST = [
   { key: 'weather-model', file: 'src/models/swm-model-weather.js', version: APP_VERSION },
   { key: 'nws-model', file: 'src/models/swm-model-nws.js', version: APP_VERSION },
   { key: 'radar-model', file: 'src/models/swm-model-radar.js', version: APP_VERSION },
+  { key: 'pws-model', file: 'src/models/swm-model-pws.js', version: APP_VERSION },
   { key: 'cme-model', file: 'src/models/cme-model.js', version: APP_VERSION },
   { key: 'solar-model', file: 'src/models/swm-model-solar.js', version: APP_VERSION },
   { key: 'sky-model', file: 'src/models/swm-model-sky.js', version: APP_VERSION },
@@ -57,6 +58,7 @@ export const CONFIG = {
     SOLAR_CYCLE: 300000,
     LOCAL_WEATHER: 1800000,
     RADAR_SAT: 600000,
+    PWS: 60000,
     HPI: 300000,
     OVATION: 600000,
   },
@@ -105,6 +107,7 @@ export const API_ENDPOINTS = {
   OPEN_METEO_BASE: 'https://api.open-meteo.com/v1/forecast',
   NWS_BASE: 'https://api.weather.gov',
   RAINVIEWER_MAPS: 'https://api.rainviewer.com/public/weather-maps.json',
+  ECOWITT_V3_REALTIME: 'https://api.ecowitt.net/api/v3/device/real_time',
   SOLAR: {
     XRAY_1M: 'https://services.swpc.noaa.gov/json/goes/primary/xrays-1-day.json',
     REGIONS: 'https://services.swpc.noaa.gov/json/solar_regions.json',
@@ -431,4 +434,13 @@ export const RADAR_CONFIG = {
   IEM_TILE_BASE: 'https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0',
   GOES_CDN_BASE: 'https://cdn.star.nesdis.noaa.gov',
   NEXRAD_FRAME_OFFSETS: [50, 45, 40, 35, 30, 25, 20, 15, 10, 5, 0],
+};
+
+export const PWS_CONFIG = {
+  STORAGE_KEY: 'swm_pws_config_v1',
+  LABELS_STORAGE_KEY: 'swm_pws_labels_v1',
+  MAX_AGE_MIN: 30,
+  PRESSURE_HISTORY_MAX_MS: 3 * 60 * 60 * 1000,
+  PRESSURE_TREND_THRESHOLD_HPA: 1.0,
+  UNIT_PARAMS: 'call_back=all&temp_unitid=1&wind_speed_unitid=7&pressure_unitid=3&rainfall_unitid=12&solar_irradiance_unitid=16',
 };

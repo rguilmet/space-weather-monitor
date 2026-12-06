@@ -4,6 +4,15 @@ All notable changes to **Space Weather Monitor (SWM)** will be documented in thi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.19.0] - 2026-12-06
+
+### Added
+- **Plan 5 Wave A — Ecowitt HP2560 PWS Model, Dual Transport (A/B), Settings UI & Security Hardening:**
+  - Added pure model [`src/models/swm-model-pws.js`](src/models/swm-model-pws.js) supporting **Option A (Default: Direct Ecowitt Cloud API v3)** and **Option B (Optional: Custom HTTPS Relay URL)**, full normalization for **HP2560 + WS90 piezo rain + WH40 tipping bucket + WH57 lightning + AQIN + 8× WH31E + 6× WH34 + Soil Probe**, automatic imperial-to-metric conversion, 30-minute staleness gating, 3-hour barometric trend calculation, and credential redaction (`redactPwsUrl()`).
+  - Added the **PWS** tab inside `#settings-modal` ([`index.html`](index.html), [`src/ui/settings-controller.js`](src/ui/settings-controller.js)) with masked keys, Option A/B selector, live **Test Connection** sensor discovery readout, **Clear PWS Credentials**, and wired `60 s` PWS polling inside [`src/main.js`](src/main.js).
+  - Added `https://api.ecowitt.net` to CSP `connect-src`, registered `pws-model` in `MODULE_MANIFEST` (`38` entries), hardened `public/sw.js` with `NETWORK_ONLY_HOSTS = ['api.ecowitt.net']` + `application_key`/`mac` cache-key scrubbing, and upgraded `scripts/check_secrets.py` (`v1.1.0`) to detect Ecowitt keys and station MACs.
+  - Added sanitized HP2560 fixture `tests/fixtures/ecowitt_hp2560_sample.json` and `5` regression tests in `tests/plan5-wave-a-pws.test.js`.
+
 ## [8.18.2] - 2026-12-06
 
 ### Fixed

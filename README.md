@@ -10,7 +10,7 @@ Originally developed to monitor conditions from **Standish, Maine**, the project
 
 It allows users to answer the ultimate question: *"Is there an aurora right now, is the sky clear, and is it dark enough to see it?"*
 
-### **Current Release (`v8.18.2`)**
+### **Current Release (`v8.19.0`)**
 
 Modernized on **Symmetric MVC** with a reconfigurable 18-card workspace and PWA support (`dist/sw.js`):
 
@@ -76,12 +76,12 @@ Modernized on **Symmetric MVC** with a reconfigurable 18-card workspace and PWA 
   * [**Esri Dark Gray / RainViewer / IEM NEXRAD & GOES**](https://www.rainviewer.com/)**:** Keyless dark-sky basemap & border labels, animated precipitation radar, and North America GOES-East/West Band 13 IR & sector cloud imagery.
   * [**SunCalc**](https://github.com/mourner/suncalc)**:** Celestial twilight, solar/lunar arcs, and illumination calculations.
 
-## **🔮 Roadmap (Plan 6 Wave A Complete — Plan 5 Next)**
+## **🔮 Roadmap (Plan 5 Wave A Complete — Wave B Next)**
 
-Active roadmaps live in [`plans/plan_6_weather_radar_and_satellite.md`](plans/plan_6_weather_radar_and_satellite.md) and [`plans/plan_5_ecowitt_pws_integration.md`](plans/plan_5_ecowitt_pws_integration.md), while completed Plans 1–4 are archived under [`plans/archive/`](plans/archive/README.md):
+Active roadmaps live in [`plans/plan_5_ecowitt_pws_integration.md`](plans/plan_5_ecowitt_pws_integration.md) (`Wave A` complete at `v8.19.0`) and [`plans/plan_6_weather_radar_and_satellite.md`](plans/plan_6_weather_radar_and_satellite.md) (`Wave A` complete at `v8.18.2`), while completed Plans 1–4 are archived under [`plans/archive/`](plans/archive/README.md):
 
-* **Completed Foundations (`v8.0.0`–`v8.18.0`):** Vite/Tailwind modularization, 18-card Card Registry, HPI & OVATION oval, Sky Watch events, Sky Panorama + Auto Day/Night photo lighting & horizon CLI, 4-model 15-minute weather consensus, Plan 3 LIVE CME prioritization, CDR `v2.0.0` `8/8` remediation, ESLint 10 + Vitest 5 (`0` `npm audit` vulns), and Plan 6 Wave A (**Weather Radar & GOES Satellite** card).
-* **Next ([Plan 5](plans/plan_5_ecowitt_pws_integration.md)):** Personal Weather Station (**Ecowitt PWS** — HP2560/WS90/WH40/WH57/AQIN/WH31E/WH34/Soil) surface telemetry fusion & 3 toggleable PWS cards.
+* **Completed Foundations (`v8.0.0`–`v8.19.0`):** Vite/Tailwind modularization, 18-card Card Registry, HPI & OVATION oval, Sky Watch events, Sky Panorama + Auto Day/Night photo lighting & horizon CLI, 4-model 15-minute weather consensus, Plan 3 LIVE CME prioritization, CDR `v2.0.0` `8/8` remediation, ESLint 10 + Vitest 5 (`0` `npm audit` vulns), Plan 6 Wave A (**Weather Radar & GOES Satellite** card with Esri Dark Gray base), and **Plan 5 Wave A** (Ecowitt HP2560 PWS model, Option A/B Settings tab + Test Connection, SW `network-only` + secret scanner hardening).
+* **Next ([Plan 5 Waves B–C](plans/plan_5_ecowitt_pws_integration.md)):** Fuse live WS90/WH40 telemetry into *Viewing Conditions* & *Tactical HUD*, and add the 3 toggleable PWS cards (`card-pws-outdoor`, `card-pws-aqin`, `card-pws-zones`).
 
 ## **🤝 Development Workflow & AI Collaboration**
 

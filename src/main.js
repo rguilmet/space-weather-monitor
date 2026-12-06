@@ -3,6 +3,7 @@ import {
   APP_BUILD_DT,
   APP_VERSION,
   CONFIG,
+  PWS_CONFIG,
   SECRETS,
   USER_DEFAULTS,
 } from './config/swm-config.js';
@@ -12,6 +13,7 @@ import { CMEModel } from './models/cme-model.js';
 import { SWMModel } from './models/swm-model.js';
 import { computeSkyWatchEvents } from './models/swm-model-astro-events.js';
 import { SWMAuroraModel } from './models/swm-model-aurora.js';
+import { isPwsConfigured, SWMPwsModel } from './models/swm-model-pws.js';
 import { SWMRadarModel } from './models/swm-model-radar.js';
 import { SWMSolarModel } from './models/swm-model-solar.js';
 import { SWMWeatherModel } from './models/swm-model-weather.js';
@@ -70,6 +72,7 @@ function hydrateKeys() {
   const key = storedNasa || 'DEMO_KEY';
   SECRETS.NASA_API_KEY = key;
   store.state.nasaApiKey = key;
+  SWMPwsModel.configure(safeStorage.getJson(PWS_CONFIG.STORAGE_KEY, null));
 }
 
 function hydrateLocation() {
@@ -316,6 +319,19 @@ function startFetchers(options = {}) {
       tick(false);
     });
 
+  const runPws = () => {
+    if (!isPwsConfigured(SWMPwsModel.getConfig())) {
+      const el = document.getElementById('ts-pws');
+      if (el) el.textContent = 'Not Configured';
+      return Promise.resolve();
+    }
+    return SWMPwsModel.updateData().then((ok) => {
+      if (ok) SWMViewChrome.updateFooterTimestamp('ts-pws');
+      store.markDirty('pws', 'weather', 'telemetry');
+      tick(false);
+    });
+  };
+
   triggerWeatherRefresh = runWeather;
   triggerRadarRefresh = runRadar;
 
@@ -337,6 +353,7 @@ function startFetchers(options = {}) {
   runSolar();
   if (!skipWeather) runWeather();
   runRadar();
+  runPws();
   runHpi();
   runOvation();
   scheduleWeatherRollover();
@@ -347,6 +364,7 @@ function startFetchers(options = {}) {
   fetchIntervals.push(setInterval(runSolar, CONFIG.REFRESH_RATES.SOLAR_CYCLE));
   fetchIntervals.push(setInterval(runWeather, CONFIG.REFRESH_RATES.LOCAL_WEATHER));
   fetchIntervals.push(setInterval(runRadar, CONFIG.REFRESH_RATES.RADAR_SAT));
+  fetchIntervals.push(setInterval(runPws, CONFIG.REFRESH_RATES.PWS));
   fetchIntervals.push(setInterval(runHpi, CONFIG.REFRESH_RATES.HPI));
   fetchIntervals.push(setInterval(runOvation, CONFIG.REFRESH_RATES.OVATION));
 }

@@ -1,7 +1,8 @@
-const CACHE_NAME = 'swm-v8.18.2';
+const CACHE_NAME = 'swm-v8.19.0';
 const STATIC_SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 const API_HOSTS = ['services.swpc.noaa.gov', 'api.nasa.gov', 'api.open-meteo.com', 'api.weather.gov', 'api.rainviewer.com'];
-const SENSITIVE_PARAMS = new Set(['api_key', 'apikey', 'key', 'token']);
+const NETWORK_ONLY_HOSTS = ['api.ecowitt.net'];
+const SENSITIVE_PARAMS = new Set(['api_key', 'apikey', 'application_key', 'mac', 'key', 'token']);
 
 function toSafeCacheKey(requestUrl) {
   const safeUrl = new URL(requestUrl.href);
@@ -36,6 +37,11 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
+  if (NETWORK_ONLY_HOSTS.includes(url.hostname)) {
+    event.respondWith(fetch(request));
+    return;
+  }
+
   if (API_HOSTS.includes(url.hostname)) {
     const cacheKey = toSafeCacheKey(url);
     // Network-first with offline cache fallback for live telemetry

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0d1117">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://server.arcgisonline.com https://tilecache.rainviewer.com https://mesonet.agron.iastate.edu https://cdn.star.nesdis.noaa.gov; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://services.swpc.noaa.gov https://api.nasa.gov https://api.open-meteo.com https://api.weather.gov https://api.rainviewer.com; base-uri 'self'; form-action 'self';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://server.arcgisonline.com https://tilecache.rainviewer.com https://mesonet.agron.iastate.edu https://cdn.star.nesdis.noaa.gov; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://services.swpc.noaa.gov https://api.nasa.gov https://api.open-meteo.com https://api.weather.gov https://api.rainviewer.com https://api.ecowitt.net; base-uri 'self'; form-action 'self';">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <title>Space Weather Monitor</title>
@@ -149,6 +149,7 @@
           <button type="button" id="btn-tab-location" data-settings-tab="location" class="settings-tab-btn flex-1 py-3 text-xs font-bold text-center border-b-2 border-blue-500 text-blue-400 bg-gray-800/30 hover:bg-gray-800/50 transition-colors whitespace-nowrap px-3">LOCATION</button>
           <button type="button" id="btn-tab-cards" data-settings-tab="cards" class="settings-tab-btn flex-1 py-3 text-xs font-bold text-center border-b-2 border-transparent text-gray-400 hover:text-gray-200 hover:bg-gray-800/50 transition-colors whitespace-nowrap px-3">CARDS</button>
           <button type="button" id="btn-tab-system" data-settings-tab="system" class="settings-tab-btn flex-1 py-3 text-xs font-bold text-center border-b-2 border-transparent text-gray-400 hover:text-gray-200 hover:bg-gray-800/50 transition-colors whitespace-nowrap px-3">SYSTEM</button>
+          <button type="button" id="btn-tab-pws" data-settings-tab="pws" class="settings-tab-btn flex-1 py-3 text-xs font-bold text-center border-b-2 border-transparent text-gray-400 hover:text-gray-200 hover:bg-gray-800/50 transition-colors whitespace-nowrap px-3">PWS</button>
           <button type="button" id="btn-tab-raw" data-settings-tab="raw" class="settings-tab-btn flex-1 py-3 text-xs font-bold text-center border-b-2 border-transparent text-gray-400 hover:text-gray-200 hover:bg-gray-800/50 transition-colors whitespace-nowrap px-3">RAW DATA</button>
           <button type="button" id="btn-tab-diagnostics" data-settings-tab="diagnostics" class="settings-tab-btn flex-1 py-3 text-xs font-bold text-center border-b-2 border-transparent text-gray-400 hover:text-gray-200 hover:bg-gray-800/50 transition-colors whitespace-nowrap px-3">DIAGNOSTICS</button>
           <button type="button" id="btn-tab-manifest" data-settings-tab="manifest" class="settings-tab-btn flex-1 py-3 text-xs font-bold text-center border-b-2 border-transparent text-gray-400 hover:text-gray-200 hover:bg-gray-800/50 transition-colors whitespace-nowrap px-3">MANIFEST</button>
@@ -206,6 +207,46 @@
             <p class="text-xs text-gray-500">Keys are stored strictly in this browser's localStorage. Leave blank to revert to DEMO_KEY.</p>
           </div>
 
+          <div id="tab-pws" class="settings-tab-content space-y-3 hidden">
+            <div>
+              <label for="pws-mode-select" class="text-xs-caps block mb-1 text-blue-400">Personal Weather Station Source (Ecowitt HP2560)</label>
+              <select id="pws-mode-select" class="w-full bg-gray-900 border border-gray-700 rounded p-2 text-sm text-white">
+                <option value="disabled">Disabled</option>
+                <option value="ecowitt-v3">Option A: Direct Ecowitt Cloud API v3 (Default)</option>
+                <option value="relay">Option B: Custom HTTPS Relay URL</option>
+              </select>
+            </div>
+            <div id="pws-cloud-fields" class="space-y-3 hidden">
+              <div class="flex items-center justify-between">
+                <span class="text-xs-caps text-gray-400">Ecowitt Cloud v3 Credentials</span>
+                <button type="button" id="btn-toggle-pws-keys" class="text-[11px] font-bold text-blue-400 hover:text-blue-300">Show / Hide Keys</button>
+              </div>
+              <div>
+                <label for="input-pws-app-key" class="text-xs-caps block mb-1 text-blue-400">Application Key</label>
+                <input type="password" id="input-pws-app-key" class="w-full bg-gray-900 border border-gray-700 rounded p-2 text-sm text-white font-mono" placeholder="Ecowitt Application Key">
+              </div>
+              <div>
+                <label for="input-pws-api-key" class="text-xs-caps block mb-1 text-blue-400">API Key</label>
+                <input type="password" id="input-pws-api-key" class="w-full bg-gray-900 border border-gray-700 rounded p-2 text-sm text-white font-mono" placeholder="Ecowitt User API Key">
+              </div>
+              <div>
+                <label for="input-pws-mac" class="text-xs-caps block mb-1 text-blue-400">Console MAC Address</label>
+                <input type="text" id="input-pws-mac" class="w-full bg-gray-900 border border-gray-700 rounded p-2 text-sm text-white font-mono" placeholder="AA:BB:CC:DD:EE:FF">
+              </div>
+            </div>
+            <div id="pws-relay-fields" class="space-y-2 hidden">
+              <label for="input-pws-relay-url" class="text-xs-caps block mb-1 text-blue-400">Custom HTTPS Relay Endpoint</label>
+              <input type="url" id="input-pws-relay-url" class="w-full bg-gray-900 border border-gray-700 rounded p-2 text-sm text-white font-mono" placeholder="https://your-worker.example.workers.dev/ecowitt">
+              <p class="text-[11px] text-gray-400">Relay endpoints must use HTTPS with CORS enabled for this origin. Option A works directly on GitHub Pages without a proxy.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <button type="button" id="btn-pws-test" class="px-3 py-1.5 rounded text-xs font-bold bg-cyan-800/80 hover:bg-cyan-700 text-white border border-cyan-600 transition-colors">Test Connection</button>
+              <button type="button" id="btn-pws-clear" class="px-3 py-1.5 rounded text-xs font-bold bg-gray-800 hover:bg-red-900/70 text-gray-300 hover:text-white border border-gray-600 transition-colors">Clear PWS Credentials</button>
+            </div>
+            <p id="pws-test-status" class="text-xs font-mono text-gray-300 min-h-[18px]"></p>
+            <p class="text-[11px] text-gray-500">Credentials stay strictly in this browser's localStorage, bypass Service Worker Cache Storage, and are never sent to SWM servers.</p>
+          </div>
+
           <div id="tab-raw" class="settings-tab-content space-y-3 hidden">
             <div class="space-y-1 max-h-[300px] overflow-y-auto pr-2">
               <div class="flex justify-between items-baseline border-b border-gray-800 py-1">
@@ -235,6 +276,10 @@
               <div class="flex justify-between items-baseline border-b border-gray-800 py-1">
                 <button type="button" data-raw-download="radar" class="text-sm font-bold text-blue-400 hover:text-blue-300 text-left">Weather Radar Manifest <span class="text-[10px] text-gray-400 font-normal ml-2 uppercase">(RainViewer)</span></button>
                 <span id="ts-radar" class="text-xs font-mono text-gray-400">Waiting...</span>
+              </div>
+              <div class="flex justify-between items-baseline border-b border-gray-800 py-1">
+                <span class="text-sm font-bold text-gray-300 text-left">Personal Weather Station <span class="text-[10px] text-gray-400 font-normal ml-2 uppercase">(Ecowitt PWS)</span></span>
+                <span id="ts-pws" class="text-xs font-mono text-gray-400">Not Configured</span>
               </div>
             </div>
             <p class="text-[10px] text-gray-500 italic">Downloads JSON payloads directly without exposing API keys in link URLs.</p>

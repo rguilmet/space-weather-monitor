@@ -19,7 +19,7 @@ import subprocess
 import argparse
 
 __filename__ = os.path.basename(__file__)
-__version__ = "v1.0.0"
+__version__ = "v1.1.0"
 
 DEFAULT_FORBIDDEN_FILENAMES = {
     ".secrets.local",
@@ -37,6 +37,8 @@ DEFAULT_FORBIDDEN_PATTERNS = [
     (re.compile(r'(?:NASA_API_KEY|GEMINI_API_KEY)\s*[:=]\s*["\'](?!DEMO_KEY|Your-|sample_|"|"|\s*$)[A-Za-z0-9_-]{12,}["\']'), "Hardcoded NASA/Gemini API key"),
     (re.compile(r"file:///[A-Za-z]:[/\\]Users[/\\]", re.IGNORECASE), "Absolute Windows user file URI"),
     (re.compile(r"[A-Za-z]:\\Users\\[A-Za-z0-9_.-]+\\", re.IGNORECASE), "Absolute Windows user directory path"),
+    (re.compile(r"(?:application_key|ecowitt_api_key)\s*[:=]\s*['\"]?(?!TEST_|DEMO_|SAMPLE_|YOUR_)[0-9A-Fa-f]{24,}['\"]?", re.IGNORECASE), "Hardcoded Ecowitt API / application key"),
+    (re.compile(r"(?:ecowitt_mac|(?:\?|&)mac=)(?!00:00:00:00:00:00|AA:BB:CC:DD:EE:FF|11:22:33:44:55:66)(?:[0-9A-Fa-f]{2}[:\-]){5}[0-9A-Fa-f]{2}", re.IGNORECASE), "Hardcoded Ecowitt station MAC address"),
 ]
 
 DEFAULT_EXCLUDED_FILES = {

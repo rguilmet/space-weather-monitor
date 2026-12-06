@@ -1,7 +1,8 @@
-import { API_ENDPOINTS, SECRETS, WEATHER_CONFIG } from '../config/swm-config.js';
+import { API_ENDPOINTS, PWS_CONFIG, SECRETS, WEATHER_CONFIG } from '../config/swm-config.js';
 import { SWMDiagnostics } from '../diagnostics/swm-diagnostics.js';
 import { calculateGeomagneticLatitude } from '../models/swm-model.js';
 import { SWMAuroraModel } from '../models/swm-model-aurora.js';
+import { normalizePwsConfig, SWMPwsModel } from '../models/swm-model-pws.js';
 import { SWMWeatherModel } from '../models/swm-model-weather.js';
 import { fetchWithTimeout } from '../utils/network.js';
 import { safeStorage } from '../utils/storage.js';
@@ -87,12 +88,61 @@ export function createSettingsController({ store, cardRegistry, SWMModel, startF
     document.getElementById('btn-settings-close')?.classList.toggle('hidden', !readOnly);
   }
 
+  function _syncPwsModeFields(mode) {
+    document.getElementById('pws-cloud-fields')?.classList.toggle('hidden', mode !== 'ecowitt-v3');
+    document.getElementById('pws-relay-fields')?.classList.toggle('hidden', mode !== 'relay');
+  }
+
+  function _readPwsFormConfig() {
+    const modeEl = document.getElementById('pws-mode-select');
+    if (!modeEl) return null;
+    return normalizePwsConfig({
+      mode: modeEl.value,
+      applicationKey: document.getElementById('input-pws-app-key')?.value || '',
+      apiKey: document.getElementById('input-pws-api-key')?.value || '',
+      mac: document.getElementById('input-pws-mac')?.value || '',
+      relayUrl: document.getElementById('input-pws-relay-url')?.value || '',
+    });
+  }
+
+  function _writePwsFormConfig(cfg) {
+    const norm = normalizePwsConfig(cfg);
+    const modeEl = document.getElementById('pws-mode-select');
+    if (modeEl) modeEl.value = norm.mode;
+    const appEl = document.getElementById('input-pws-app-key');
+    if (appEl) appEl.value = norm.applicationKey;
+    const apiEl = document.getElementById('input-pws-api-key');
+    if (apiEl) apiEl.value = norm.apiKey;
+    const macEl = document.getElementById('input-pws-mac');
+    if (macEl) macEl.value = norm.mac;
+    const relayEl = document.getElementById('input-pws-relay-url');
+    if (relayEl) relayEl.value = norm.relayUrl;
+    _syncPwsModeFields(norm.mode);
+  }
+
+  function _formatPwsDiscoverySummary(summary) {
+    if (!summary) return 'Connected (no sensor details).';
+    const found = [];
+    if (summary.hasOutdoor) found.push('WS90 Outdoor');
+    if (summary.hasPiezoRain) found.push('Piezo Rain');
+    if (summary.hasBucketRain) found.push('WH40 Rain');
+    if (summary.hasLightning) found.push('WH57 Lightning');
+    if (summary.hasAqin) found.push('AQIN');
+    if (summary.wh31eCount) found.push(`${summary.wh31eCount}× WH31E`);
+    if (summary.wh34Count) found.push(`${summary.wh34Count}× WH34`);
+    if (summary.soilCount) found.push(`${summary.soilCount}× Soil`);
+    return `Connected! Detected: ${found.join(', ') || 'station online'}.`;
+  }
+
   function openSettings(initialTab = 'location') {
     const modal = document.getElementById('settings-modal');
     if (!modal) return;
     weatherFetchedWhileOpen = false;
     const nInput = document.getElementById('input-nasa-key');
     if (nInput) nInput.value = safeStorage.get('nasa_api_key') || '';
+    _writePwsFormConfig(safeStorage.getJson(PWS_CONFIG.STORAGE_KEY, null));
+    const pwsStatus = document.getElementById('pws-test-status');
+    if (pwsStatus) pwsStatus.textContent = '';
     switchSettingsTab(initialTab);
     modal.showModal();
   }
@@ -112,6 +162,12 @@ export function createSettingsController({ store, cardRegistry, SWMModel, startF
       safeStorage.remove('nasa_api_key');
       SECRETS.NASA_API_KEY = 'DEMO_KEY';
       store.state.nasaApiKey = 'DEMO_KEY';
+    }
+    const pwsCfg = _readPwsFormConfig();
+    if (pwsCfg) {
+      if (pwsCfg.mode === 'disabled') safeStorage.remove(PWS_CONFIG.STORAGE_KEY);
+      else safeStorage.setJson(PWS_CONFIG.STORAGE_KEY, pwsCfg);
+      SWMPwsModel.configure(pwsCfg);
     }
     const skipWeather = weatherFetchedWhileOpen;
     weatherFetchedWhileOpen = false;
@@ -210,6 +266,33 @@ export function createSettingsController({ store, cardRegistry, SWMModel, startF
       input.type = show ? 'text' : 'password';
       icon.classList.toggle('text-blue-400', show);
       icon.classList.toggle('text-gray-400', !show);
+    });
+
+    document.getElementById('pws-mode-select')?.addEventListener('change', (e) => {
+      _syncPwsModeFields(e.target.value);
+    });
+    document.getElementById('btn-toggle-pws-keys')?.addEventListener('click', () => {
+      const appEl = document.getElementById('input-pws-app-key');
+      const apiEl = document.getElementById('input-pws-api-key');
+      const show = appEl?.type === 'password';
+      if (appEl) appEl.type = show ? 'text' : 'password';
+      if (apiEl) apiEl.type = show ? 'text' : 'password';
+    });
+    document.getElementById('btn-pws-test')?.addEventListener('click', async () => {
+      const statusEl = document.getElementById('pws-test-status');
+      const cfg = _readPwsFormConfig();
+      if (statusEl) statusEl.textContent = 'Testing Ecowitt PWS connection...';
+      const res = await SWMPwsModel.testConnection(cfg);
+      if (statusEl) {
+        statusEl.textContent = res.ok ? _formatPwsDiscoverySummary(res.summary) : `Connection failed: ${res.error}`;
+      }
+    });
+    document.getElementById('btn-pws-clear')?.addEventListener('click', () => {
+      safeStorage.remove(PWS_CONFIG.STORAGE_KEY);
+      _writePwsFormConfig(null);
+      SWMPwsModel.configure(null);
+      const statusEl = document.getElementById('pws-test-status');
+      if (statusEl) statusEl.textContent = 'PWS credentials cleared.';
     });
 
     document.getElementById('btn-export-wind')?.addEventListener('click', () => {

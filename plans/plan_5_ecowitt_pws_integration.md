@@ -1,7 +1,7 @@
 # Plan 5: Personal Weather Station (Ecowitt PWS) Integration
 
-**Status:** Approved Architecture — Queued Behind Plan 6  
-**Target Releases:** `v8.19.0` (Wave A) → `v8.21.0` (Wave C)  
+**Status:** Wave A Complete (`v8.19.0`) — Wave B Next  
+**Target Releases:** `v8.19.0` (Wave A — Complete) → `v8.21.0` (Wave C)  
 **Parent Index:** [`README.md`](README.md) | **Preceding Active Plan:** [`plan_6_weather_radar_and_satellite.md`](plan_6_weather_radar_and_satellite.md)  
 **Architectural Guardrails:** [`../AGENTS.md`](../AGENTS.md) | [`../.agents/hyper-context-anchor.md`](../.agents/hyper-context-anchor.md)
 
@@ -102,7 +102,7 @@ Follow **Symmetric MVC** (zero DOM or `localStorage` calls inside `src/models/`)
 
 ## 6. Phased Execution Waves & Verification Gates
 
-### Wave A — Core PWS Model, Dual Transport (A/B), Settings UI & Security (`v8.19.0`)
+### Wave A — Core PWS Model, Dual Transport (A/B), Settings UI & Security (`v8.19.0` — Complete)
 - Implement `src/models/swm-model-pws.js` (Option A Cloud v3 + Option B relay adapter), `CONFIG.REFRESH_RATES.PWS`, CSP/SW hardening, `check_secrets.py` patterns, and Settings PWS tab + Test Connection.
 - **Gate:** Offline Vitest suite covering HP2560/WS90/WH40/WH57/AQIN/8×WH31E/6×WH34/Soil JSON fixtures, stale checks, credential redaction, and `toSafeCacheKey()`; `npm run verify` clean.
 
