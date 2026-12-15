@@ -52,7 +52,7 @@ $r.minutely_15.time
 | :--- | :--- | :--- |
 | Clear `0%` cloud despite overcast sky | Open-Meteo `current=` returns unsuffixed first model (`GFS/HRRR`) only | Confirm `swm-model-weather.js` uses 4-model suffixed `minutely_15=` + median consensus & disagreement badge (`>= 30` spread) |
 | Light drizzle missed (`cloud` high, `weather_code=3`) | `precipitation >= 0.1 mm` not reflected in WMO code | Check `_seriesEnsemble()` drizzle bump (`weather_code = 51`) and precip `>= half` rule |
-| Models identical across 15 m steps except GFS/HRRR | `ECMWF`/`ICON`/`GEM` run 1–3 h grids interpolated onto `15 m` steps | Expected NWP behavior; use egg-timer tooltip cadence (`15m` / `1h`) and check model spread badge |
+| Models identical across 15 m steps except GFS/HRRR | `ECMWF`/`ICON`/`GEM` run 1-3 h grids interpolated onto `15 m` steps | Expected NWP behavior; use egg-timer tooltip cadence (`15m` / `1h`) and check model spread badge |
 | Out-of-order location weather overwrite | Rapid Settings changes race slower responses | Verify monotonic `_fetchSeq` in `SWMWeatherModel` |
 | Missing `10-200 GW` or GOES dip near equinox | GOES eclipse `<= 0` readings or stale NOAA packet | Check `energy === '0.1-0.8nm'` filter (`flux > 0`) and stale footer timestamp gating |
 | NASA `429 Too Many Requests` / SW cache leak | `DEMO_KEY` rate limit or `api_key` in SW cache URL | Set personal key in Settings; confirm `toSafeCacheKey()` in `public/sw.js` strips `api_key` |

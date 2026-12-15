@@ -8,7 +8,7 @@ description: >-
 
 # Space Weather Monitor Horizon & Panorama Workflow
 
-Follow this runbook when generating a custom 360°×90° equirectangular sky panorama and 5°-azimuth horizon mask via [`../../../scripts/build_horizon_panorama.py`](../../../scripts/build_horizon_panorama.py).
+Follow this runbook when generating a custom 360 degx90 deg equirectangular sky panorama and 5 deg-azimuth horizon mask via [`../../../scripts/build_horizon_panorama.py`](../../../scripts/build_horizon_panorama.py).
 
 ## 1. Privacy & File Staging
 
@@ -46,8 +46,8 @@ Optional overrides when EXIF metadata is unavailable or custom optics are used:
 1. Inspect `qa_overlay.jpg` before importing:
    * Check solar glare alignment against the yellow `SUN Az / Alt` crosshair.
    * Check East/West blend seams for clean alignment across horizons.
-   * Confirm the green traced `72`-bin (`5°` step) horizon curve hugs local trees/ridges without false sky cutouts.
-2. Start `npm run dev` (or open the deployed app) and open **Sky Panorama → Edit Horizon**:
+   * Confirm the green traced `72`-bin (`5 deg` step) horizon curve hugs local trees/ridges without false sky cutouts.
+2. Start `npm run dev` (or open the deployed app) and open **Sky Panorama -> Edit Horizon**:
    * Load `skyline_360x90.jpg` as the custom background panorama and import `swm-horizon-profile.json`.
    * Toggle **TEST** mode across noon, golden hour, twilight, moonlit night, and moonless night to verify `#sky-photo-auto-lighting` (**Auto Day/Night**) transitions (`Day` / `Twilight` / `Moonlit` / `Night` / `Raw`) and `#skyPhotoNightMask` sky fade.
 

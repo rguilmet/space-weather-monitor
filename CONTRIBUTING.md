@@ -48,4 +48,4 @@ Copy `sample.secrets.local` to `.secrets.local` (gitignored) and add any private
    python scripts/verify_docs.py
    ```
 5. Update `CHANGELOG.md` and relevant `plans/` milestones for user-facing changes.
-6. Screenshots live in `images/v8/` (previous set in `images/v7/`). Before adding one, make sure it does not reveal API keys, Ecowitt console MAC addresses (visible on Settings → PWS), or private coordinates — `check_secrets.py` does not scan images.
+6. Screenshots live in `images/v8/` (previous set in `images/v7/`). Before adding one, make sure it does not reveal API keys, Ecowitt console MAC addresses (visible on Settings -> PWS), or private coordinates -- `check_secrets.py` does not scan images.

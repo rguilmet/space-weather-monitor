@@ -12,7 +12,7 @@ Follow this runbook whenever modifying code, tests, docs, or cutting a SemVer re
 
 ## 1. Version Bump & Pre-Flight Safety Audit
 
-1. Bump `"version"` in [`../../../package.json`](../../../package.json) (`vX.Y.Z` SemVer — Vite stamps `__APP_VERSION__`, `index.html`, and `dist/sw.js` `CACHE_NAME` automatically at build time; keep fallback `'vX.Y.Z'` in `src/config/swm-config.js` and `public/sw.js` aligned on minor/major updates).
+1. Bump `"version"` in [`../../../package.json`](../../../package.json) (`vX.Y.Z` SemVer -- Vite stamps `__APP_VERSION__`, `index.html`, and `dist/sw.js` `CACHE_NAME` automatically at build time; keep fallback `'vX.Y.Z'` in `src/config/swm-config.js` and `public/sw.js` aligned on minor/major updates).
 2. Whenever adding, renaming, or removing `src/` files, update `MODULE_MANIFEST` in [`../../../src/config/swm-config.js`](../../../src/config/swm-config.js) so `Plan 4 Wave B` manifest checks stay green.
 3. Verify modified code respects all non-negotiable SWM invariants:
    * **Symmetric MVC:** Zero DOM/`localStorage` calls in `src/models/`; zero `fetch()`/model mutations in `src/views/`.
@@ -47,7 +47,7 @@ Synchronize docs according to the change scope defined in [`../../../AGENTS.md`]
 
 ## 4. Atomic Commit, Annotated Tag & Push
 
-Commit cleanly, create an annotated SemVer tag (`vX.Y.Z`), and push with tags (PowerShell 5.1 syntax — never `&&` or `||`):
+Commit cleanly, create an annotated SemVer tag (`vX.Y.Z`), and push with tags (PowerShell 5.1 syntax -- never `&&` or `||`):
 
 ```powershell
 git commit -m "chore(release): ... (vX.Y.Z)"

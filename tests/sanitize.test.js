@@ -16,9 +16,9 @@ describe('sanitize utilities', () => {
     );
     expect(safeExternalUrl('javascript:alert(1)')).toBe('#');
     expect(safeExternalUrl('data:text/html,<script>alert(1)</script>')).toBe('#');
-    expect(safeExternalUrl('http://192.168.1.50/data.json')).toBe('#');
-    expect(safeExternalUrl('http://192.168.1.50/data.json', { allowHttp: true })).toBe(
-      'http://192.168.1.50/data.json'
+    expect(safeExternalUrl('http://192.0.2.50/data.json')).toBe('#');
+    expect(safeExternalUrl('http://192.0.2.50/data.json', { allowHttp: true })).toBe(
+      'http://192.0.2.50/data.json'
     );
   });
 

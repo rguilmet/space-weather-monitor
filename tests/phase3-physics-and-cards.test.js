@@ -251,6 +251,8 @@ describe('v8.1.1 Regressions (CME Cycling, Card Migration, Version UI)', () => {
       json: async () => mockRaw,
     });
 
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-05T12:00:00Z'));
     try {
       await CMEModel.updateData('TEST_KEY');
       const s0 = CMEModel.getState();
@@ -273,6 +275,7 @@ describe('v8.1.1 Regressions (CME Cycling, Card Migration, Version UI)', () => {
       const sTest = CMEModel.getState();
       expect(sTest.isTestMode).toBe(true);
     } finally {
+      vi.useRealTimers();
       CMEModel.refreshSimulation(new Date(), false);
       globalThis.fetch = origFetch;
     }

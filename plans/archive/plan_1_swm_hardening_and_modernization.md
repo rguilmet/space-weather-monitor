@@ -1,7 +1,7 @@
 # Plan 1: Space Weather Monitor Hardening, Live API Recovery & Modernization
 
 > [!NOTE]
-> **Status:** Active Execution Plan (`v1.1.0` — All 5 Decisions Approved)  
+> **Status:** Active Execution Plan (`v1.1.0` -- All 5 Decisions Approved)  
 > **Baseline:** `Space Weather Monitor v7.11.0` (`main @ d2237c4`)  
 > **Source Audit:** [`../../doc/critical_design_review.md`](../../doc/critical_design_review.md) (`v1.0.0`, December 5, 2026)  
 > **Target Release:** `v8.0.0` (Vite + Compiled Tailwind + Vitest + Reconfigurable Card Architecture + GitHub Pages)
@@ -18,7 +18,7 @@ This plan resolves every verified **P0**, **P1**, **Security**, and **Collaborat
 
 ## 2. Phased Execution Roadmap
 
-### Phase 0 — Repository Hygiene, Security Gates & Collaboration Baseline
+### Phase 0 -- Repository Hygiene, Security Gates & Collaboration Baseline
 **Addresses:** CDR Sections 5 & 6 (Git/docs drift, Google Drive `.git` hazard, missing secrets scanner, public GPS coordinates, legacy web-chat protocol debt)
 
 1. **Relocate Active Working Clone (Approved):**
@@ -39,14 +39,14 @@ This plan resolves every verified **P0**, **P1**, **Security**, and **Collaborat
 
 ---
 
-### Phase 1 — Emergency Stabilization & Live API Schema Resilience
+### Phase 1 -- Emergency Stabilization & Live API Schema Resilience
 **Addresses:** `P0-1..P0-5`, `P1-1..P1-4`, `P1-7`, `P1-8`, `P1-10` (solar stale flag, manifest omission, duplicate init)
 
 1. **NOAA SWPC Parser Hardening (`src/swm-model.js`):**
    * **`P0-1` (Kp Forecast):** Support both current NOAA object-array format (`[{time_tag, kp, observed, noaa_scale}]`) and legacy header-row array-of-arrays format behind a clean normalizer helper.
    * **`P0-2` (Solar Wind Timestamps):** Replace fragile `.replace(' ', 'T') + 'Z'` with a dedicated `parseUtcTimestamp()` helper that handles ISO-8601 strings already ending in `Z` or offsets as well as legacy space-separated timestamps.
 2. **Location, Weather & Night Gate Fixes (`src/swm-controller.js`, `src/swm-model-weather.js`, `src/swm-view-telemetry.js`):**
-   * **`P0-3`:** Fix `APP_DEFAULTS` -> `USER_DEFAULTS` reference in `_hydrateLocation()`, and replace truthiness checks (`!lat || !lon`) in `swm-model-weather.js` with `Number.isFinite()` checks so `0°` Equator/Prime Meridian coordinates work properly.
+   * **`P0-3`:** Fix `APP_DEFAULTS` -> `USER_DEFAULTS` reference in `_hydrateLocation()`, and replace truthiness checks (`!lat || !lon`) in `swm-model-weather.js` with `Number.isFinite()` checks so `0 deg` Equator/Prime Meridian coordinates work properly.
    * **`P0-4`:** Change `current.cloud_cover || 100` to `current.cloud_cover ?? 100` (and guard `wind_speed_10m ?? 0`).
    * **`P0-5`:** Pass `Boolean(data.celestial?.isNight)` into `getPersonalizedAuroraStatus()` instead of unused `celestialTimes.isNightTime`, and remove dead `celestialTimes` global from `swm-config.js`.
 3. **Solar Cycle Model Fixes (`src/swm-model-solar.js`, `src/swm-view-chrome.js`, HTML):**
@@ -68,10 +68,10 @@ This plan resolves every verified **P0**, **P1**, **Security**, and **Collaborat
 
 ---
 
-### Phase 2 — Security, Vite + Tailwind Build, Reconfigurable Card Architecture & Rendering Modernization
-**Addresses:** CDR Section 5 (XSS, key leakage, CSV injection, CDN/SRI/CSP, `localStorage` boundary), `P1-9` (1 Hz DOM thrashing + shockwave reset), `P1-10` (dead AI removal, dead chrome selectors, versioned filename), **Decisions 2–4**
+### Phase 2 -- Security, Vite + Tailwind Build, Reconfigurable Card Architecture & Rendering Modernization
+**Addresses:** CDR Section 5 (XSS, key leakage, CSV injection, CDN/SRI/CSP, `localStorage` boundary), `P1-9` (1 Hz DOM thrashing + shockwave reset), `P1-10` (dead AI removal, dead chrome selectors, versioned filename), **Decisions 2-4**
 
-1. **Vite + Compiled Tailwind CSS + Card Registry Architecture (Decision 3 — Option B):**
+1. **Vite + Compiled Tailwind CSS + Card Registry Architecture (Decision 3 -- Option B):**
    * Scaffold `package.json`, `vite.config.js` (relative `./` base so the same `dist/` bundle runs on GitHub Pages AND local PC/LAN servers), Tailwind CSS compilation into `src/styles/main.css` (removing `cdn.tailwindcss.com`), and `vitest` configuration.
    * Rename `src/Solar Weather Monitor-v7.11.0.html` -> root `index.html` and migrate all modules from global `var`/IIFE namespaces to native **ES Modules** (`src/`), eliminating implicit globals (`window.userLocation`, `isSimulationMode`, `currentTimezone`) in favor of explicit reactive state store subscriptions.
    * Introduce a **Card Registry + Layout Profile** system: each widget registers with `{ id, category, title, defaultSize, render() }` across categories (`Space Weather`, `Local Weather / PWS`, `Astronomical Events`, and future `AI Summary`), allowing users to toggle/reorder cards and save named workspace profiles (*Aurora Chase*, *Daily Weather*, *Sky Watch*, *Kiosk*) in `localStorage` with JSON export/import.
@@ -85,10 +85,10 @@ This plan resolves every verified **P0**, **P1**, **Security**, and **Collaborat
    * Harden `swm-diagnostics.js`: prefix spreadsheet formula triggers (`=`, `+`, `-`, `@`, `\t`, `\r`) with `'` before CSV quoting, and call `URL.revokeObjectURL(url)` after triggering downloads.
    * Route `swm-view-weather.js` unit persistence through `safeStorage`.
    * Bundle `suncalc` locally via `npm` so core celestial math works 100% offline.
-4. **Dead Gemini AI Baseline Removal + Future Plug-In Card Spec (`P1-10`, Decision 2 — Option A):**
+4. **Dead Gemini AI Baseline Removal + Future Plug-In Card Spec (`P1-10`, Decision 2 -- Option A):**
    * Remove dead Gemini key/model/UI plumbing and `marked.min.js` cleanly in Phase 1/2 (`Option A`).
    * Reserve a plug-in **"AI Sky & Aurora Brief" Card** specification for Phase 3/5: an opt-in, button-triggered summary card that synthesizes active **Local Weather** (cloud cover, wind, visibility), **Space Weather** ($K_p$, $B_z$, solar wind, inbound CMEs), and **Astronomical Events** (twilight, Moon Veil, upcoming celestial events) into a viewing-likelihood brief, sanitized with `DOMPurify` (using either BYOK Gemini or a future local PWS/PC hub proxy).
-5. **GitHub Pages Static Deployment (Decision 4 — Option A):**
+5. **GitHub Pages Static Deployment (Decision 4 -- Option A):**
    * Configure `.github/workflows/ci.yml` to build `dist/` with Vite and deploy to `https://rguilmet.github.io/space-weather-monitor/` via `actions/deploy-pages` on pushes to `main`.
 
 * **Verification Gate 2:**
@@ -100,7 +100,7 @@ This plan resolves every verified **P0**, **P1**, **Security**, and **Collaborat
 
 ---
 
-### Phase 3 — Space Physics, Visual Accuracy & Offline Field Readiness — Complete (v8.1.0)
+### Phase 3 -- Space Physics, Visual Accuracy & Offline Field Readiness -- Complete (v8.1.0)
 **Addresses:** `P1-5`, `P1-6`, remaining `P1-10` visual/physics items, and field usability
 
 - **Status:** Implemented, verified with Phase 3 Vitest suite (`tests/phase3-physics-and-cards.test.js`), production build (`dist/`), and secret/doc gates on `v8.1.0`.
@@ -108,10 +108,10 @@ This plan resolves every verified **P0**, **P1**, **Security**, and **Collaborat
 1. **Visual & Physics Precision Fixes:**
    * **`P1-5`:** Replace `Math.max(...slice)` sparkline downsampling with min-max envelope buckets (or signed extrema) so negative southward $B_z$ spikes are never masked.
    * **`P1-6`:** Plot North Scope `YOU` marker using **geomagnetic latitude** (matching `auroraReachLat`), and fix `.you-marker` `display: flex` override.
-   * Fix `generateFlareDialSVG()` semicircle math (`180° -> 0°` left-to-right) and render the dial indicator needle.
+   * Fix `generateFlareDialSVG()` semicircle math (`180 deg -> 0 deg` left-to-right) and render the dial indicator needle.
    * Fix `@keyframes glow` CSS variable mismatch (`--status-color` vs `--card-color`).
    * Fix Kp night-strip colors so `Night` is darker than `Astro Twilight` (`#090d16` vs `#1e293b`).
-   * Make Sun/Moon horizon labels hemisphere-aware (`E/S/W` in North, `E/N/W` in South), fix `°K` -> `K`, apply Test Mode styling to Local Conditions card, add seeded PRNG to `_generateScenarioTape()` for deterministic scenario replay, and surface `propagated_time_tag` directly from NOAA's propagated solar wind feed alongside raw L1 transit estimates.
+   * Make Sun/Moon horizon labels hemisphere-aware (`E/S/W` in North, `E/N/W` in South), fix ` degK` -> `K`, apply Test Mode styling to Local Conditions card, add seeded PRNG to `_generateScenarioTape()` for deterministic scenario replay, and surface `propagated_time_tag` directly from NOAA's propagated solar wind feed alongside raw L1 transit estimates.
 2. **Dark-Sky Field Enhancements (Optional Roadmap Items):**
    * Integrate NOAA SWPC **Hemispheric Power Index (HPI)** / OVATION Aurora probability feed (already listed on the `README.md` roadmap).
    * Add a lightweight **PWA** (`manifest.webmanifest` + Service Worker caching static assets and last-known telemetry/ephemeris) plus a red-preserving **Night Vision / Dark-Sky Mode** for field aurora photography.
@@ -121,7 +121,7 @@ This plan resolves every verified **P0**, **P1**, **Security**, and **Collaborat
 
 ---
 
-### Phase 4 — Automated Testing & CI Pipeline
+### Phase 4 -- Automated Testing & CI Pipeline
 **Addresses:** CDR Section 6 ("Zero Automated Verification Gates", bringing `RTK-Rover` `-Target All` / `test_rover_core_math.py` discipline to `SWM`)
 
 1. **Unit & Fixture Test Suite (`tests/`):**
@@ -138,7 +138,7 @@ This plan resolves every verified **P0**, **P1**, **Security**, and **Collaborat
 
 ---
 
-### Phase 5 — Hardware & Ecosystem Synergy (Future Vector)
+### Phase 5 -- Hardware & Ecosystem Synergy (Future Vector)
 **Addresses:** Cross-pollination with `Field_Instrument_Core`, `RTK-Rover`, and `Magnetic_Field_Scanner`
 
 1. **Desktop / Field Aurora Beacon (Waveshare ESP32-S3-Touch-LCD-3.5B):**

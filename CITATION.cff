@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+title: "Space Weather Monitor: Modular Space Weather, Local Weather & Sky Observatory Dashboard"
+message: "If you use this software or documentation, please cite it using the metadata below. Code is MIT licensed; authored documentation is CC-BY-4.0 licensed."
+type: software
+authors:
+  - family-names: "Guilmet"
+    given-names: "Roland"
+    alias: "rguilmet"
+repository-code: "https://github.com/rguilmet/space-weather-monitor"
+url: "https://github.com/rguilmet/space-weather-monitor"
+license: "MIT"
+version: "8.21.2"
+date-released: "2026-12-15"
+keywords:
+  - "space-weather"
+  - "solar-observatory"
+  - "javascript"
+  - "vite"
+  - "noaa"
